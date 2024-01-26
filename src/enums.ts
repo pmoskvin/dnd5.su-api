@@ -1,4 +1,28 @@
 import {Field, Int, ObjectType, registerEnumType} from 'type-graphql';
+import {Any} from './Any';
+
+export enum DistanceType {
+	Feet = 'feet',
+	Miles = 'miles',
+	Self = 'self',
+	Sight = 'sight',
+	Touch = 'touch',
+	Unlimited = 'unlimited',
+}
+
+export enum DurationUnit {
+	Day = 'day',
+	Hour = 'hour',
+	Minute = 'minute',
+	Round = 'round',
+}
+
+export enum DurationType {
+	Instant = 'instant',
+	Permanent = 'permanent',
+	Special = 'special',
+	Timed = 'timed',
+}
 
 export enum ArticleType {
 	Action = 'Action',
@@ -39,20 +63,20 @@ export enum Size {
 	Tiny = 'Tiny',
 }
 
-export enum School {
-	Abjuration = 'Abjuration',
-	Conjuration = 'Conjuration',
-	Divination = 'Divination',
-	Enchantment = 'Enchantment',
-	Evocation = 'Evocation',
-	Illusion = 'Illusion',
-	Necromancy = 'Necromancy',
-	Transmutation = 'Transmutation',
+export enum SpellSchool {
+	Abjuration = 'A',
+	Conjuration = 'C',
+	Divination = 'D',
+	Enchantment = 'E',
+	Evocation = 'V',
+	Illusion = 'I',
+	Necromancy = 'N',
+	Transmutation = 'T',
 }
 
 export enum AttackType {
-	Melee = 'Melee',
-	Ranged = 'Ranged',
+	Melee = 'M',
+	Ranged = 'R',
 }
 
 export enum ImpactType {
@@ -92,29 +116,31 @@ export enum ImpactType {
 	Deafened = 'Deafened',
 }
 
-export enum Area {
-	Cube = 'Cube',
-	Line = 'Line',
-	Sphere = 'Sphere',
-	Cylinder = 'Cylinder',
-	Cone = 'Cone',
-	square = 'square',
+export enum RangeType {
+	Cone = 'cone',
+	Cube = 'cube',
+	Hemisphere = 'hemisphere',
+	Line = 'line',
+	Point = 'point',
+	Radius = 'radius',
+	Special = 'special',
+	Sphere = 'sphere',
 }
 
 export enum DamageType {
-	Acid = 'Acid',
-	Bludgeoning = 'Bludgeoning',
-	Cold = 'Cold',
-	Fire = 'Fire',
-	Force = 'Force',
-	Lightning = 'Lightning',
-	Necrotic = 'Necrotic',
-	Piercing = 'Piercing',
-	Poison = 'Poison',
-	Psychic = 'Psychic',
-	Radiant = 'Radiant',
-	Slashing = 'Slashing',
-	Thunder = 'Thunder',
+	Acid = 'acid',
+	Bludgeoning = 'bludgeoning',
+	Cold = 'cold',
+	Fire = 'fire',
+	Force = 'force',
+	Lightning = 'lightning',
+	Necrotic = 'necrotic',
+	Piercing = 'piercing',
+	Poison = 'poison',
+	Psychic = 'psychic',
+	Radiant = 'radiant',
+	Slashing = 'slashing',
+	Thunder = 'thunder',
 }
 
 export enum FeatureType {
@@ -233,10 +259,18 @@ export enum AgeType {
 	Futuristic = 'Futuristic',
 }
 
+export enum CastingTimeUnit {
+	Action = 'action',
+	Bonus = 'bonus',
+	Hour = 'hour',
+	Minute = 'minute',
+	Reaction = 'reaction',
+}
+
 registerEnumType(FeatureType, {name: 'FeatureType'});
-registerEnumType(School, {name: 'School'});
+registerEnumType(SpellSchool, {name: 'SpellSchool'});
 registerEnumType(DamageType, {name: 'DamageType'});
-registerEnumType(Area, {name: 'Area'});
+registerEnumType(RangeType, {name: 'RangeType'});
 registerEnumType(ImpactType, {name: 'ImpactType'});
 registerEnumType(AttackType, {name: 'AttackType'});
 registerEnumType(Size, {name: 'Size'});
@@ -253,6 +287,10 @@ registerEnumType(WeaponCategory, {name: 'WeaponCategory'});
 registerEnumType(WeaponProperty, {name: 'WeaponProperty'});
 registerEnumType(RechargeTime, {name: 'RechargeTime'});
 registerEnumType(AgeType, {name: 'AgeType'});
+registerEnumType(DistanceType, {name: 'DistanceType'});
+registerEnumType(DurationType, {name: 'DurationType'});
+registerEnumType(DurationUnit, {name: 'DurationUnit'});
+registerEnumType(CastingTimeUnit, {name: 'CastingTimeUnit'});
 
 @ObjectType()
 export class Source {
@@ -261,4 +299,79 @@ export class Source {
 
 	@Field(() => Int)
 	page: number;
+}
+
+@ObjectType()
+export class SpellMaterialComponent {
+	@Field({nullable: true})
+	text: string;
+
+	@Field(() => Any, {nullable: true})
+	consume: boolean | string;
+
+	@Field(() => Int, {nullable: true})
+	coast: number;
+}
+
+@ObjectType()
+export class SpellComponent {
+	@Field({nullable: true})
+	v: boolean;
+
+	@Field({nullable: true})
+	s: boolean;
+
+	@Field(() => SpellMaterialComponent, {nullable: true})
+	m: SpellMaterialComponent;
+}
+
+@ObjectType()
+export class SpellTime {
+	@Field({nullable: true})
+	condition: string;
+
+	@Field(() => CastingTimeUnit)
+	unit: CastingTimeUnit;
+
+	@Field(() => Int)
+	number: number;
+}
+
+@ObjectType()
+export class SpellDistance {
+	@Field(() => DistanceType)
+	type: DistanceType;
+
+	@Field(() => Int, {nullable: true})
+	amount: number;
+}
+
+@ObjectType()
+export class SpellRange {
+	@Field(() => RangeType)
+	type: RangeType;
+
+	@Field(() => SpellDistance, {nullable: true})
+	distance: SpellDistance;
+}
+
+@ObjectType()
+export class SpellDuration {
+	@Field(() => DurationType)
+	type: DurationType;
+
+	@Field(() => DurationUnit, {nullable: true})
+	units: DurationUnit;
+
+	@Field({nullable: true})
+	concentration: boolean;
+
+	@Field({nullable: true})
+	upTo: boolean;
+
+	@Field(() => Int, {nullable: true})
+	amount: number;
+
+	@Field(() => [String], {nullable: true})
+	ends: string[];
 }

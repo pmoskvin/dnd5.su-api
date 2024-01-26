@@ -1,15 +1,15 @@
-import {Arg, InputType, Mutation, Query, Resolver} from 'type-graphql';
+import {Arg, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Spell} from '../entity/Spell';
 import {SpellInput} from '../inputs/SpellInput';
 import {ClassFeature} from '../entity/ClassFeature';
 import {Any} from '../Any';
-import {DamageType, School} from '../enums';
+import {DamageType, SpellSchool} from '../enums';
 
 type FilterValues = {
 	classes: string[];
 	levels: string[];
-	schools: School[];
+	schools: SpellSchool[];
 	isRitual: boolean;
 	needConcentration: boolean;
 	components: ['verbal', 'somatic', 'material'];

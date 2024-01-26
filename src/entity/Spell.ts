@@ -6,7 +6,17 @@ import {Feat} from './Feat';
 import {Race} from './Race';
 import {SubRace} from './SubRace';
 import {ClassFeature} from './ClassFeature';
-import {Area, AttackType, DamageType, ImpactType, School, Source} from '../enums';
+import {
+	AttackType,
+	SpellComponent,
+	DamageType,
+	ImpactType,
+	Source,
+	SpellTime,
+	SpellRange,
+	SpellSchool,
+	SpellDuration,
+} from '../enums';
 
 @Entity()
 @ObjectType()
@@ -31,77 +41,49 @@ export class Spell extends BaseEntity {
 	@Field()
 	description: string;
 
-	@Column({type: 'text', nullable: true})
-	@Field({nullable: true})
-	materialComponent: string;
+	@Column({type: 'json'})
+	@Field(() => SpellComponent)
+	components: SpellComponent;
 
-	@Column({default: false})
-	@Field()
-	somaticComponent: boolean;
+	@Column({type: 'json'})
+	@Field(() => [SpellTime])
+	time: SpellTime[];
 
-	@Column({default: false})
-	@Field()
-	verbalComponent: boolean;
-
-	@Column({default: false})
-	@Field()
-	hasComponentCost: boolean;
-
-	@Column()
-	@Field()
-	castingTime: string;
+	@Column({type: 'json'})
+	@Field(() => SpellRange)
+	range: SpellRange;
 
 	@Column()
 	@Field()
 	level: number;
 
-	@Column({type: 'enum', enum: School})
-	@Field((type) => School)
-	school: School;
+	@Column({type: 'enum', enum: SpellSchool})
+	@Field((type) => SpellSchool)
+	school: SpellSchool;
 
-	@Column({default: false})
-	@Field()
-	isRitual: boolean;
+	@Column({type: 'json'})
+	@Field(() => [SpellDuration])
+	duration: SpellDuration[];
 
-	@Column({default: false})
-	@Field()
-	isReaction: boolean;
+	@Column({type: 'json', nullable: true})
+	@Field((type) => [DamageType], {nullable: true})
+	damage: DamageType[];
 
-	@Column({default: false})
-	@Field()
-	isBonusAction: boolean;
-
-	@Column({default: false})
-	@Field()
-	needConcentration: boolean;
-
-	@Column()
-	@Field()
-	duration: string;
-
-	@Column()
-	@Field()
-	range: string;
-
-	@Column({type: 'enum', enum: DamageType, nullable: true})
-	@Field((type) => DamageType, {nullable: true})
-	damageType: DamageType;
-
-	@Column({nullable: true})
-	@Field(() => String, {nullable: true})
-	effectRange: string;
-
-	@Column({type: 'enum', enum: Area, nullable: true})
-	@Field(() => Area, {nullable: true})
-	effectArea: Area;
+	@Column({default: false, nullable: true})
+	@Field({nullable: true})
+	ritual: boolean;
 
 	@Column({type: 'enum', enum: AttackType, nullable: true})
 	@Field(() => AttackType, {nullable: true})
 	attackType: AttackType;
 
-	@Column({nullable: true})
-	@Field(() => String, {nullable: true})
-	savingThrow: string;
+	@Column({type: 'json', nullable: true})
+	@Field(() => [String], {nullable: true})
+	savingThrow: string[];
+
+	@Column({type: 'json', nullable: true})
+	@Field(() => [String], {nullable: true})
+	condition: string[];
 
 	@Column({type: 'enum', enum: ImpactType, nullable: true})
 	@Field(() => ImpactType, {nullable: true})
@@ -110,6 +92,21 @@ export class Spell extends BaseEntity {
 	@Column({type: 'json', nullable: true})
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
+
+	// Есть ли в общих правилах
+	@Column({default: false})
+	@Field()
+	srd: boolean;
+
+	// Название в общих правилах
+	@Column({nullable: true})
+	@Field({nullable: true})
+	srdTitle: string;
+
+	// Есть ли в базовых правиолах
+	@Column({default: false})
+	@Field()
+	basicRules: boolean;
 
 	@ManyToMany(() => Class, (heroClass) => heroClass.spells, {nullable: true})
 	@JoinTable()

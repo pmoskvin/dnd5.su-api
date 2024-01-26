@@ -1,0 +1,21 @@
+image: node:16.16.0
+
+pipelines:
+  custom:
+    deployment-api-to-prod:
+      - step:
+          name: deploy api master
+          # define which caches to use
+          caches:
+            - node # provided by bitbucket to cache node_modules
+          script:
+            - export NODE_ENV=production
+            # install rsync
+            - apt-get update && apt-get -qq install rsync
+            # install node modules
+            - npm install --legacy-peer-deps
+            #- npm install --only=dev
+            # rsync to a temp directory on remote server
+            - rsync -arz -e 'ssh ' --delete $BITBUCKET_CLONE_DIR/* $SERVER_USER@$SERVER_IP:/srv/apiTmp
+            # clear current serving directory, sync from temp directory to serving directory, restart next server
+            - ssh -p 22000 $SERVER_USER@$SERVER_IP "rsync -ar --delete /srv/apiTmp/ /srv/api && sudo systemctl restart api && rm -rf /srv/apiTmp/"
