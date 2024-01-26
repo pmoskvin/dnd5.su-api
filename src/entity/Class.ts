@@ -1,0 +1,95 @@
+import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
+import {Field, ObjectType} from 'type-graphql';
+import {SubClass} from './SubClass';
+import {ClassFeature} from './ClassFeature';
+import {Spell} from './Spell';
+import {JsonScalar} from '../JsonScalar';
+import {Ability, Source} from '../enums';
+
+@Entity()
+@ObjectType()
+export class Class extends BaseEntity {
+	@PrimaryColumn()
+	@Field()
+	id: string;
+
+	@Column()
+	@Field()
+	title: string;
+
+	@Column()
+	@Field()
+	originalTitle: string;
+
+	@Column({type: 'text'})
+	@Field()
+	description: string;
+
+	@Column({type: 'text'})
+	@Field()
+	shortDescription: string;
+
+	@Column()
+	@Field()
+	hitDie: number;
+
+	@Column('simple-array')
+	@Field(() => [Ability])
+	primaryAbility: string[];
+
+	@Column({type: 'simple-array'})
+	@Field(() => [Ability])
+	saves: string[];
+
+	@Column({type: 'text'})
+	@Field()
+	proficiencies: string;
+
+	@Column({type: 'text'})
+	@Field()
+	equipment: string;
+
+	@Column()
+	@Field()
+	subClassTitle: string;
+
+	@Column({type: 'text'})
+	@Field()
+	subClassDescription: string;
+
+	@Column({type: 'json', nullable: true})
+	@Field(() => [Source!], {nullable: true})
+	source: Source[];
+
+	// Массив колонок для таблицы
+	@Column('simple-array')
+	@Field(() => [String])
+	columns: string[];
+
+	// Тут массив json-объектов для таблицы. Ключи из columns
+	@Column('simple-json')
+	@Field(() => JsonScalar)
+	levels: string;
+
+	@OneToMany(() => SubClass, (subClass) => subClass.class, {
+		eager: true,
+		cascade: true,
+	})
+	@Field(() => [SubClass], {nullable: true})
+	subClasses: SubClass[];
+
+	@Column({default: false})
+	@Field()
+	hasSpells: boolean;
+
+	@OneToMany(() => ClassFeature, (cf) => cf.class, {
+		eager: true,
+		cascade: true,
+	})
+	@Field(() => [ClassFeature], {nullable: true})
+	features: ClassFeature[];
+
+	@ManyToMany(() => Spell, (spell) => spell.classes, {nullable: true})
+	@Field((type) => [Spell], {nullable: true})
+	spells: Spell[];
+}

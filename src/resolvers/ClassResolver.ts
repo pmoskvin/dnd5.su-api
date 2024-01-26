@@ -1,0 +1,100 @@
+import {Class} from '../entity/Class';
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
+import {Service} from 'typedi';
+import {ClassInput} from '../inputs/ClassInput';
+import {ClassFeature} from '../entity/ClassFeature';
+import {SubClass} from '../entity/SubClass';
+import {Spell} from '../entity/Spell';
+
+@Resolver(() => Class)
+@Service()
+export class ClassResolver {
+	@Query((returns) => [Class])
+	async classes() {
+		return Class.createQueryBuilder('class').orderBy('class.title', 'ASC').getMany();
+	}
+
+	@Query((returns) => [Class])
+	async findClasses(@Arg('text') text: string) {
+		return Class.createQueryBuilder('class')
+			.orderBy('class.title', 'ASC')
+			.where('class.title LIKE :text', {text: '%' + text + '%'})
+			.getMany();
+	}
+
+	@FieldResolver((returns) => [ClassFeature])
+	async features(@Root() heroClass: Class) {
+		return ClassFeature.createQueryBuilder('feature')
+			.addOrderBy('feature.levels + 0', 'ASC')
+			.addOrderBy('feature.order', 'ASC')
+			.addOrderBy('feature.title', 'ASC')
+			.where('feature.classId = :id', {id: heroClass.id})
+			.getMany();
+	}
+
+	@FieldResolver((returns) => [SubClass])
+	async subClasses(@Root() heroClass: Class) {
+		return SubClass.createQueryBuilder('subClass')
+			.addOrderBy('subClass.order', 'ASC')
+			.where('subClass.classId = :id', {id: heroClass.id})
+			.getMany();
+	}
+
+	@FieldResolver((returns) => [SubClass])
+	async spells(@Root() heroClass: Class) {
+		return Spell.find({where: {classes: {id: heroClass.id}}, order: {title: 'ASC'}});
+	}
+
+	@Query(() => Class)
+	async class(@Arg('id') id: string) {
+		return Class.createQueryBuilder('class')
+			.addOrderBy('class.title', 'ASC')
+			.where('class.id = :id', {id})
+			.getOne();
+	}
+
+	@Mutation((returns) => Class)
+	async createClass(@Arg('class') classInput: ClassInput) {
+		const heroClass = Class.create(classInput as any);
+		const {id} = await heroClass.save();
+
+		return Class.createQueryBuilder('class')
+			.leftJoinAndSelect('class.subClasses', 'subClass')
+			.leftJoinAndSelect('class.features', 'feature')
+			.leftJoinAndSelect('subClass.features', 'subClassFeature')
+			.addOrderBy('class.title', 'ASC')
+			.addOrderBy('subClass.title', 'ASC')
+			.addOrderBy('feature.levels + 0', 'ASC')
+			.addOrderBy('feature.order', 'ASC')
+			.addOrderBy('feature.title', 'ASC')
+			.addOrderBy('subClassFeature.levels + 0', 'ASC')
+			.addOrderBy('subClassFeature.order', 'ASC')
+			.addOrderBy('subClassFeature.title', 'ASC')
+			.where('class.id = :id', {id})
+			.getOne();
+	}
+
+	@Mutation((returns) => Class)
+	async updateClass(@Arg('id') id: string, @Arg('class') classInput: ClassInput) {
+		//await Class.update({ id }, classInput);
+		let heroClass = await Class.createQueryBuilder('class').where('class.id = :id', {id}).getOne();
+		Object.assign(heroClass, classInput);
+		heroClass.id = id;
+		await heroClass.save();
+
+		return Class.createQueryBuilder('class')
+			.leftJoinAndSelect('class.subClasses', 'subClass')
+			.leftJoinAndSelect('class.features', 'feature')
+			.leftJoinAndSelect('subClass.features', 'subClassFeature')
+			.addOrderBy('class.title', 'ASC')
+			.addOrderBy('subClass.title', 'ASC')
+			.addOrderBy('feature.levels + 0', 'ASC')
+			.addOrderBy('feature.order', 'ASC')
+			.addOrderBy('feature.title', 'ASC')
+			.addOrderBy('subClassFeature.levels + 0', 'ASC')
+			.addOrderBy('subClassFeature.order', 'ASC')
+			.addOrderBy('subClassFeature.title', 'ASC')
+			.where('class.id = :id', {id})
+			.getOne();
+	}
+}
