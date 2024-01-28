@@ -7,15 +7,15 @@ import {Any} from '../Any';
 import {DamageType, SourceBook, SpellSchool} from '../enums';
 
 type FilterValues = {
-	classes: string[];
-	levels: string[];
-	schools: SpellSchool[];
-	ritual: boolean;
-	concentration: boolean;
-	components: ['v', 's', 'm'];
-	damageTypes: DamageType[];
-	times: string[];
-	sources: SourceBook[];
+	classes?: string[];
+	levels?: string[];
+	schools?: SpellSchool[];
+	ritual?: boolean;
+	concentration?: boolean;
+	components?: ['v', 's', 'm'];
+	damageTypes?: DamageType[];
+	times?: string[];
+	sources?: SourceBook[];
 };
 
 const castingTimes: Record<string, {value: number; unit: string}> = {
@@ -39,31 +39,31 @@ export class SpellResolver {
 			.addOrderBy('spell.level', 'ASC')
 			.addOrderBy('spell.title', 'ASC');
 
-		if (filters.classes.length) {
+		if (filters?.classes?.length) {
 			query
 				.leftJoinAndSelect('spell.classes', 'classes')
 				.andWhere('classes.id IN (:...classes)', {classes: filters.classes});
 		}
 
-		if (filters.levels.length) {
+		if (filters?.levels?.length) {
 			query.andWhere('spell.level IN (:...levels)', {levels: filters.levels});
 		}
 
-		if (filters.schools.length) {
+		if (filters?.schools?.length) {
 			query.andWhere('spell.school IN (:...schools)', {schools: filters.schools.map((s) => SpellSchool[s])});
 		}
 
-		if (filters.ritual) {
+		if (filters?.ritual) {
 			query.andWhere('spell.ritual = :ritual', {ritual: filters.ritual});
 		}
 
-		if (filters.concentration) {
+		if (filters?.concentration) {
 			query.andWhere(
 				'JSON_CONTAINS( JSON_EXTRACT(spell.duration, "$[*].concentration"), CAST(TRUE as json), "$")',
 			);
 		}
 
-		if (filters.components.length) {
+		if (filters?.components?.length) {
 			if (filters.components.includes('m')) {
 				query.andWhere('JSON_EXTRACT(spell.components, "$.m") is not null');
 			}
@@ -75,7 +75,7 @@ export class SpellResolver {
 			}
 		}
 
-		if (filters.damageTypes.length) {
+		if (filters?.damageTypes?.length) {
 			const hasNull = filters.damageTypes.includes(null);
 			query.andWhere(
 				`(${filters.damageTypes
@@ -84,7 +84,7 @@ export class SpellResolver {
 			);
 		}
 
-		if (filters.times.length) {
+		if (filters?.times?.length) {
 			query.andWhere(
 				`(${filters.times
 					.map((t) => {
@@ -95,7 +95,7 @@ export class SpellResolver {
 			);
 		}
 
-		if (filters.sources.length) {
+		if (filters?.sources?.length) {
 			query.andWhere(`(${filters.sources.map((s) => `spell.source LIKE '%${s}%'`).join(' OR ')})`);
 		}
 
