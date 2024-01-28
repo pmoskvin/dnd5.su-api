@@ -1,5 +1,4 @@
 import 'reflect-metadata';
-import {AppDataSource} from './data-source';
 import * as express from 'express';
 import {Container} from 'typedi';
 import {buildSchema} from 'type-graphql';
@@ -21,8 +20,11 @@ import {authChecker} from './lib/auth-checker';
 import createResolverContext from './lib/createResolverContext';
 import {ItemResolver} from './resolvers/ItemResolver';
 const FileStore = fileStore(session);
+import {config} from 'dotenv';
+config();
+import {AppDataSource} from './data-source';
 
-const PORT = process.env.PORT || 4000;
+const PORT = process.env.SERVER_PORT || 4000;
 
 useContainer(Container);
 
