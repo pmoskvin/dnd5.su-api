@@ -10,7 +10,6 @@ import {Context} from 'vm';
 export class UserResolver {
 	@Query((returns) => User, {nullable: true})
 	async currentUser(@Ctx() {user}: Context): Promise<User> {
-		console.log('get user', user);
 		return user;
 	}
 

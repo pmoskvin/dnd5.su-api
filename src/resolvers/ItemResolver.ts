@@ -35,7 +35,8 @@ export class ItemResolver {
 			let parentItems = [];
 			if (nextIds.length) {
 				parentItems = await Item.find({where: {id: In([nextIds])}});
-				item.parentItem.baseItem = parentItems.find((i) => i.id === item?.parentItem?.baseItemId);
+				if (item.parentItem)
+					item.parentItem.baseItem = parentItems.find((i) => i.id === item?.parentItem?.baseItemId);
 
 				if (!ammoIds.length && item.parentItem.baseItem.ammoId) {
 					ammoItem = await Item.findOne({where: {id: item.parentItem.baseItem.ammoId}});
@@ -49,7 +50,6 @@ export class ItemResolver {
 			}
 		}
 
-		console.log(item.type, ItemType.MNT);
 		if (item.type === ItemType.MNT) {
 			item.mountMonster = await Monster.findOne({where: {id: item.id}});
 		}
@@ -63,7 +63,6 @@ export class ItemResolver {
 		let item = await Item.createQueryBuilder('item').where('item.id = :id', {id}).getOne();
 		Object.assign(item, itemInput);
 		item.id = id;
-		console.log(item);
 		await item.save();
 
 		return Item.createQueryBuilder('item').where('item.id = :id', {id}).getOne();

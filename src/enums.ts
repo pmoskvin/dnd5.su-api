@@ -117,30 +117,30 @@ export enum ImpactType {
 }
 
 export enum RangeType {
-	Cone = 'cone',
-	Cube = 'cube',
-	Hemisphere = 'hemisphere',
-	Line = 'line',
-	Point = 'point',
-	Radius = 'radius',
-	Special = 'special',
-	Sphere = 'sphere',
+	cone = 'cone',
+	cube = 'cube',
+	hemisphere = 'hemisphere',
+	line = 'line',
+	point = 'point',
+	radius = 'radius',
+	special = 'special',
+	sphere = 'sphere',
 }
 
 export enum DamageType {
-	Acid = 'acid',
-	Bludgeoning = 'bludgeoning',
-	Cold = 'cold',
-	Fire = 'fire',
-	Force = 'force',
-	Lightning = 'lightning',
-	Necrotic = 'necrotic',
-	Piercing = 'piercing',
-	Poison = 'poison',
-	Psychic = 'psychic',
-	Radiant = 'radiant',
-	Slashing = 'slashing',
-	Thunder = 'thunder',
+	acid = 'acid',
+	bludgeoning = 'bludgeoning',
+	cold = 'cold',
+	fire = 'fire',
+	force = 'force',
+	lightning = 'lightning',
+	necrotic = 'necrotic',
+	piercing = 'piercing',
+	poison = 'poison',
+	psychic = 'psychic',
+	radiant = 'radiant',
+	slashing = 'slashing',
+	thunder = 'thunder',
 }
 
 export enum FeatureType {

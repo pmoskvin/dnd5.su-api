@@ -4,29 +4,30 @@ import {Spell} from '../entity/Spell';
 import {SpellInput} from '../inputs/SpellInput';
 import {ClassFeature} from '../entity/ClassFeature';
 import {Any} from '../Any';
-import {DamageType, SpellSchool} from '../enums';
+import {DamageType, SourceBook, SpellSchool} from '../enums';
 
 type FilterValues = {
 	classes: string[];
 	levels: string[];
 	schools: SpellSchool[];
-	isRitual: boolean;
-	needConcentration: boolean;
-	components: ['verbal', 'somatic', 'material'];
+	ritual: boolean;
+	concentration: boolean;
+	components: ['v', 's', 'm'];
 	damageTypes: DamageType[];
-	castingTimes: string[];
+	times: string[];
+	sources: SourceBook[];
 };
 
-const castingTimes: Record<string, string> = {
-	A: '1 действие%',
-	BA: '%бонусное действие%',
-	R: '1 ответное действие%',
-	'1m': '%1 мин%',
-	'10m': '%10 мин%',
-	'1h': '%1 час%',
-	'8h': '%8 час%',
-	'12h': '%12 час%',
-	'24h': '%24 час%',
+const castingTimes: Record<string, {value: number; unit: string}> = {
+	action: {value: 1, unit: 'action'},
+	bonus: {value: 1, unit: 'bonus'},
+	reaction: {value: 1, unit: 'reaction'},
+	'1m': {value: 1, unit: 'minute'},
+	'10m': {value: 10, unit: 'minute'},
+	'1h': {value: 1, unit: 'hour'},
+	'8h': {value: 8, unit: 'hour'},
+	'12h': {value: 12, unit: 'hour'},
+	'24h': {value: 24, unit: 'hour'},
 };
 
 @Resolver(() => Spell)
@@ -49,46 +50,53 @@ export class SpellResolver {
 		}
 
 		if (filters.schools.length) {
-			query.andWhere('spell.school IN (:...schools)', {schools: filters.schools});
+			query.andWhere('spell.school IN (:...schools)', {schools: filters.schools.map((s) => SpellSchool[s])});
 		}
 
-		if (filters.isRitual) {
-			query.andWhere('spell.isRitual = :isRitual', {isRitual: filters.isRitual});
+		if (filters.ritual) {
+			query.andWhere('spell.ritual = :ritual', {ritual: filters.ritual});
 		}
 
-		if (filters.needConcentration) {
-			query.andWhere('spell.needConcentration = :needConcentration', {
-				needConcentration: filters.needConcentration,
-			});
+		if (filters.concentration) {
+			query.andWhere(
+				'JSON_CONTAINS( JSON_EXTRACT(spell.duration, "$[*].concentration"), CAST(TRUE as json), "$")',
+			);
 		}
 
 		if (filters.components.length) {
-			if (filters.components.includes('material')) {
-				query.andWhere('spell.materialComponent is not null or spell.materialComponent = ""');
+			if (filters.components.includes('m')) {
+				query.andWhere('JSON_EXTRACT(spell.components, "$.m") is not null');
 			}
-			if (filters.components.includes('somatic')) {
-				query.andWhere('spell.somaticComponent = 1');
+			if (filters.components.includes('s')) {
+				query.andWhere('JSON_CONTAINS(spell.components, CAST(TRUE as json), "$.s")');
 			}
-			if (filters.components.includes('verbal')) {
-				query.andWhere('spell.verbalComponent = 1');
+			if (filters.components.includes('v')) {
+				query.andWhere('JSON_CONTAINS(spell.components, CAST(TRUE as json), "$.v")');
 			}
 		}
 
 		if (filters.damageTypes.length) {
 			const hasNull = filters.damageTypes.includes(null);
-			query.andWhere(`(spell.damageType IN (:...damageTypes)${hasNull ? ' OR spell.damageType IS NULL' : ''})`, {
-				damageTypes: filters.damageTypes,
-			});
+			query.andWhere(
+				`(${filters.damageTypes
+					.map((t) => `JSON_CONTAINS(spell.damage, CAST(\'["${DamageType[t]}"]\' as json))`)
+					.join(' OR ')}${hasNull ? ' OR spell.damage IS NULL' : ''})`,
+			);
 		}
 
-		if (filters.castingTimes.length) {
-			const likes = [];
-			const params = {};
-			filters.castingTimes.forEach((castingTime, i) => {
-				likes.push(`spell.castingTime LIKE :castingTime${i}`);
-				params[`castingTime${i}`] = castingTimes[castingTime];
-			});
-			query.andWhere(`(${likes.join(' OR ')})`, params);
+		if (filters.times.length) {
+			query.andWhere(
+				`(${filters.times
+					.map((t) => {
+						const {value, unit} = castingTimes[t];
+						return `JSON_CONTAINS(spell.time, CAST(\'{"number": ${value}, "unit": "${unit}"}\' as json))`;
+					})
+					.join(' OR ')})`,
+			);
+		}
+
+		if (filters.sources.length) {
+			query.andWhere(`(${filters.sources.map((s) => `spell.source LIKE '%${s}%'`).join(' OR ')})`);
 		}
 
 		return query.getMany();
