@@ -375,3 +375,9 @@ export class SpellDuration {
 	@Field(() => [String], {nullable: true})
 	ends: string[];
 }
+
+@ObjectType()
+export class GrammaticalCase {
+	@Field()
+	genitive: string;
+}

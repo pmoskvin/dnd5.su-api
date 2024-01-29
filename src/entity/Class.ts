@@ -4,7 +4,7 @@ import {SubClass} from './SubClass';
 import {ClassFeature} from './ClassFeature';
 import {Spell} from './Spell';
 import {JsonScalar} from '../JsonScalar';
-import {Ability, Source} from '../enums';
+import {Ability, GrammaticalCase, Source} from '../enums';
 
 @Entity()
 @ObjectType()
@@ -16,6 +16,10 @@ export class Class extends BaseEntity {
 	@Column()
 	@Field()
 	title: string;
+
+	@Column({type: 'json', nullable: true})
+	@Field(() => GrammaticalCase)
+	cases: GrammaticalCase;
 
 	@Column()
 	@Field()
