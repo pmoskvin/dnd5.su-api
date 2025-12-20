@@ -8,7 +8,7 @@ import {Spell} from '../entity/Spell';
 import {Character} from '../entity/Character';
 import onlyUnique from '../lib/onlyUnique';
 import {In} from 'typeorm';
-import {Race} from '../entity/Specie';
+import {Specie} from '../entity/Specie';
 import {CharacterInput} from '../inputs/CharacterInput';
 
 @Resolver(() => Character)
@@ -26,7 +26,7 @@ export class CharacterResolver {
 			.map((s) => s.id)
 			.filter(onlyUnique);
 		const spells = await Spell.find({where: {id: In(spellIds)}, order: {title: 'ASC'}});
-		const specie = await Race.createQueryBuilder('specie')
+		const specie = await Specie.createQueryBuilder('specie')
 			.where('specie.id = :id', {id: character.specieId})
 			.getOne();
 		const classIds = character.classLevels.map((cl) => cl.classId);

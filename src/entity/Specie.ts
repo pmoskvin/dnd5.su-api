@@ -2,7 +2,7 @@ import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from '
 import {Field, ObjectType} from 'type-graphql';
 import {Feature} from './Feature';
 import {Spell} from './Spell';
-import {RaceProps, RaceSize, Source} from '../enums';
+import {RaceSize, Source} from '../enums';
 import {Any} from '../Any';
 
 @Entity()

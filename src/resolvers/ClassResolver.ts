@@ -46,9 +46,9 @@ export class ClassResolver {
 			.addOrderBy('feature.order', 'ASC')
 			.addOrderBy('feature.title', 'ASC')
 			.where('feature.classId = :id', {id: heroClass.id});
-		if ('level' in heroClass && heroClass.level != null) {
+		if ('level' in heroClass && heroClass.levels != null) {
 			query.andWhere(
-				`JSON_CONTAINS(CAST(CONCAT('[', feature.levels, ']') as json), CAST(${heroClass.level} as json), '$')`,
+				`JSON_CONTAINS(CAST(CONCAT('[', feature.levels, ']') as json), CAST(${heroClass.levels} as json), '$')`,
 			);
 		}
 		return query.getMany();
