@@ -20,9 +20,6 @@ export class FeatInput implements Partial<Feat> {
 	@Field({nullable: true})
 	description!: string;
 
-	@Field({nullable: true})
-	prerequisite!: any[];
-
 	@Field(() => [SourceInput!], {nullable: true})
 	source: SourceInput[];
 
