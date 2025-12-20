@@ -1,0 +1,45 @@
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
+import {Service} from 'typedi';
+import {Specie} from '../entity/Specie';
+import {SpecieInput} from '../inputs/SpecieInput';
+import {Feature} from '../entity/Feature';
+
+@Resolver(() => Specie)
+@Service()
+export class SpecieResolver {
+	@Query((returns) => [Specie])
+	async species() {
+		return Specie.createQueryBuilder('specie').orderBy('specie.title', 'ASC').getMany();
+	}
+
+	@Query((returns) => [Specie])
+	async findSpecies(@Arg('text') text: string) {
+		return Specie.createQueryBuilder('specie')
+			.orderBy('specie.title', 'ASC')
+			.where('specie.title LIKE :text', {text: '%' + text + '%'})
+			.getMany();
+	}
+
+	@Query(() => Specie)
+	async specie(@Arg('id') id: string) {
+		return Specie.createQueryBuilder('specie')
+			.addOrderBy('specie.title', 'ASC')
+			.where('specie.id = :id', {id})
+			.getOne();
+	}
+
+	@FieldResolver(() => [Feature])
+	async features(@Root() specie: Specie) {
+		return Feature.find({where: {specie: {id: specie.id}}, order: {title: 'ASC'}});
+	}
+
+	@Mutation((returns) => Specie)
+	async updateSpecie(@Arg('id') id: string, @Arg('specie') specieInput: SpecieInput) {
+		let specie = await Specie.createQueryBuilder('specie').where('specie.id = :id', {id}).getOne();
+		Object.assign(specie, specieInput);
+		specie.id = id;
+		await specie.save();
+
+		return Specie.createQueryBuilder('specie').where('specie.id = :id', {id}).getOne();
+	}
+}

@@ -2,22 +2,22 @@ import {Class} from '../entity/Class';
 import {Arg, Root, Query, Resolver, Mutation} from 'type-graphql';
 import {Service} from 'typedi';
 import {ClassInput} from '../inputs/ClassInput';
-import {ClassFeature} from '../entity/ClassFeature';
+import {Feature} from '../entity/Feature';
 import {SubClass} from '../entity/SubClass';
 import {SubClassInput} from '../inputs/SubClassInput';
 import {FeatureInput} from '../inputs/FeatureInput';
 
-@Resolver(() => ClassFeature)
+@Resolver(() => Feature)
 @Service()
 export class FeaturesResolver {
-	@Query((returns) => [ClassFeature])
+	@Query((returns) => [Feature])
 	async features() {
-		return ClassFeature.createQueryBuilder('feature').addOrderBy('feature.title', 'ASC').getMany();
+		return Feature.createQueryBuilder('feature').addOrderBy('feature.title', 'ASC').getMany();
 	}
 
-	@Query((returns) => [ClassFeature])
+	@Query((returns) => [Feature])
 	async findFeatures(@Arg('text') text: string) {
-		return ClassFeature.createQueryBuilder('feature')
+		return Feature.createQueryBuilder('feature')
 			.addOrderBy('feature.title', 'ASC')
 			.leftJoinAndSelect('feature.class', 'class')
 			.where('feature.title LIKE :text', {text: '%' + text + '%'})
@@ -25,18 +25,18 @@ export class FeaturesResolver {
 			.getMany();
 	}
 
-	@Query(() => ClassFeature)
+	@Query(() => Feature)
 	async feature(@Arg('id') id: string) {
-		return ClassFeature.findOne({where: {id}});
+		return Feature.findOne({where: {id}});
 	}
 
-	@Mutation((returns) => ClassFeature)
+	@Mutation((returns) => Feature)
 	async updateFeature(@Arg('id') id: string, @Arg('feature') featureInput: FeatureInput) {
-		let feature = await ClassFeature.createQueryBuilder('feature').where('feature.id = :id', {id}).getOne();
+		let feature = await Feature.createQueryBuilder('feature').where('feature.id = :id', {id}).getOne();
 		Object.assign(feature, featureInput);
 		feature.id = id;
 		await feature.save();
 
-		return ClassFeature.createQueryBuilder('feature').where('feature.id = :id', {id}).getOne();
+		return Feature.createQueryBuilder('feature').where('feature.id = :id', {id}).getOne();
 	}
 }

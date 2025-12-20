@@ -6,12 +6,14 @@ import {
 	ConditionType,
 	DamageType,
 	ItemRarity,
+	ItemRequires,
 	ItemTier,
 	ItemType,
 	PoisonType,
 	RechargeTime,
 	Source,
 	WeaponCategory,
+	WeaponMastery,
 	WeaponProperty,
 } from '../enums';
 import {Monster} from './Monster';
@@ -43,17 +45,17 @@ export class Item extends BaseEntity {
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
 
-	// (id базового предмета)
+	// (id базового предмета для типа)
 	@Column({nullable: true})
 	@Field({nullable: true})
 	baseItemId: string;
 
-	// (id родителя)
+	// (id родителя, например для свитков, музыкальных инстументов и тд)
 	@Column({nullable: true})
 	@Field({nullable: true})
 	parentId: string;
 
-	// Список дочерних id
+	// Список дочерних id (тех, кто ссылается на этот через parentId)
 	@Column({type: 'simple-array', nullable: true})
 	@Field(() => [String], {nullable: true})
 	itemIds: string[];
@@ -83,13 +85,13 @@ export class Item extends BaseEntity {
 	rarity: ItemRarity;
 
 	// Чудесный предмет
-	@Column({default: false})
-	@Field()
+	@Column({nullable: true})
+	@Field({nullable: true})
 	wondrous: boolean;
 
 	// требует настроенности
-	@Column({default: false})
-	@Field()
+	@Column({nullable: true})
+	@Field({nullable: true})
 	reqAttune: boolean;
 
 	// настроенности кого
@@ -122,19 +124,9 @@ export class Item extends BaseEntity {
 	@Field(() => [String], {nullable: true})
 	lootTables: string[];
 
-	// Есть ли в общих правилах
-	@Column({default: false})
-	@Field()
-	srd: boolean;
-
-	// Название в общих правилах
+	// Есть ли в базовых правиолах
 	@Column({nullable: true})
 	@Field({nullable: true})
-	srdTitle: string;
-
-	// Есть ли в базовых правиолах
-	@Column({default: false})
-	@Field()
 	basicRules: boolean;
 
 	// Цена в мм
@@ -167,7 +159,7 @@ export class Item extends BaseEntity {
 	@Field(() => Int, {nullable: true})
 	capPassenger: number;
 
-	// Максимум груза транспорта, фунты
+	// Максимум груза транспорта, американские тонны
 	@Column({nullable: true})
 	@Field({nullable: true})
 	capCargo: number;
@@ -213,8 +205,8 @@ export class Item extends BaseEntity {
 	bonusAc: number;
 
 	// Дает ли умения в навыках?
-	@Column({default: false})
-	@Field()
+	@Column({nullable: true})
+	@Field({nullable: true})
 	grantsProficiency: boolean;
 
 	// Требования использования по Силе
@@ -223,8 +215,8 @@ export class Item extends BaseEntity {
 	strength: number;
 
 	// Дает ли помеху к скрытности
-	@Column({default: false})
-	@Field()
+	@Column({nullable: true})
+	@Field({nullable: true})
 	stealth: boolean;
 
 	// Сопротивления
@@ -248,8 +240,8 @@ export class Item extends BaseEntity {
 	conditionImmune: ConditionType[];
 
 	// Проклято?
-	@Column({default: false})
-	@Field()
+	@Column({nullable: true})
+	@Field({nullable: true})
 	curse: boolean;
 
 	// Вид яда (контактный и тд)
@@ -292,14 +284,14 @@ export class Item extends BaseEntity {
 	@Field({nullable: true})
 	bonusWeapon: string;
 
-	// Бонус только у урону, +1
+	// Бонус только к урону, +1
 	@Column({nullable: true})
 	@Field({nullable: true})
 	bonusWeaponDamage: string;
 
 	// Разумное?
-	@Column({default: false})
-	@Field()
+	@Column({nullable: true})
+	@Field({nullable: true})
 	sentient: boolean;
 
 	// Время восстановления
@@ -362,6 +354,41 @@ export class Item extends BaseEntity {
 	@Field(() => Int, {nullable: true})
 	reloadCount: number;
 
+	// Свет от предмета {bright?: number; dim: number; shape?: string}
+	@Column({type: 'json', nullable: true})
+	@Field(() => Any, {nullable: true})
+	light: any;
+
+	// Комментарий к mastery
+	@Column({nullable: true})
+	@Field({nullable: true})
+	weaponMasteryNote: string;
+
+	// Список mastery
+	@Column({type: 'simple-array', nullable: true})
+	@Field(() => [WeaponMastery], {nullable: true})
+	weaponMastery: WeaponMastery[];
+
+	// у предмета нет редкости, но нет цены (она формируется по редкости из этого параметра)
+	@Column({type: 'text', nullable: true})
+	@Field(() => ItemRarity, {nullable: true})
+	valueRarity: ItemRarity;
+
+	// Размеры {l: number; w: number; h: number}
+	@Column({type: 'json', nullable: true})
+	@Field(() => Any, {nullable: true})
+	dimensions: any;
+
+	// Размеры {types?: ItemType[], items?: string[]; weaponCategories?: WeaponCategory[]}
+	@Column({type: 'json', nullable: true})
+	@Field(() => ItemRequires, {nullable: true})
+	requires: ItemRequires;
+
+	// Размеры {types?: ItemType[], items?: string[]; weaponCategories?: WeaponCategory[]}
+	@Column({type: 'json', nullable: true})
+	@Field(() => ItemRequires, {nullable: true})
+	excludes: ItemRequires;
+
 	@Field(() => Item, {nullable: true})
 	baseItem: Item;
 
@@ -373,4 +400,8 @@ export class Item extends BaseEntity {
 
 	@Field(() => Monster, {nullable: true})
 	mountMonster: Monster | null;
+
+	@Column({type: 'json', nullable: true})
+	@Field(() => [String], {nullable: true})
+	sets: string[];
 }

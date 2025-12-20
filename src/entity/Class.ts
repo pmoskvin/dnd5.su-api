@@ -1,10 +1,11 @@
 import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {SubClass} from './SubClass';
-import {ClassFeature} from './ClassFeature';
+import {Feature} from './Feature';
 import {Spell} from './Spell';
 import {JsonScalar} from '../JsonScalar';
 import {Ability, GrammaticalCase, Source} from '../enums';
+import {Any} from '../Any';
 
 @Entity()
 @ObjectType()
@@ -75,6 +76,14 @@ export class Class extends BaseEntity {
 	@Field(() => JsonScalar)
 	levels: string;
 
+	@Column({type: 'json', nullable: true})
+	@Field(() => Any, {nullable: true})
+	props: any;
+
+	@Column({type: 'json', nullable: true})
+	@Field((returns) => Any, {nullable: true})
+	choose: any;
+
 	@OneToMany(() => SubClass, (subClass) => subClass.class, {
 		eager: true,
 		cascade: true,
@@ -86,12 +95,12 @@ export class Class extends BaseEntity {
 	@Field()
 	hasSpells: boolean;
 
-	@OneToMany(() => ClassFeature, (cf) => cf.class, {
+	@OneToMany(() => Feature, (cf) => cf.class, {
 		eager: true,
 		cascade: true,
 	})
-	@Field(() => [ClassFeature], {nullable: true})
-	features: ClassFeature[];
+	@Field(() => [Feature], {nullable: true})
+	features: Feature[];
 
 	@ManyToMany(() => Spell, (spell) => spell.classes, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})

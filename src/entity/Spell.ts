@@ -3,20 +3,21 @@ import {Field, ObjectType} from 'type-graphql';
 import {Class} from './Class';
 import {SubClass} from './SubClass';
 import {Feat} from './Feat';
-import {Race} from './Race';
-import {SubRace} from './SubRace';
-import {ClassFeature} from './ClassFeature';
+import {Specie} from './Specie';
+import {Feature} from './Feature';
 import {
 	AttackType,
 	SpellComponent,
 	DamageType,
-	ImpactType,
 	Source,
 	SpellTime,
 	SpellRange,
 	SpellSchool,
 	SpellDuration,
+	ConditionType,
+	Ability,
 } from '../enums';
+import {Any} from '../Any';
 
 @Entity()
 @ObjectType()
@@ -33,12 +34,12 @@ export class Spell extends BaseEntity {
 	@Field()
 	originalTitle: string;
 
-	@Column({type: 'simple-array', nullable: true})
+	@Column({type: 'json', nullable: true})
 	@Field((type) => [String], {nullable: true})
 	alternativeTitles: string[];
 
-	@Column({type: 'text'})
-	@Field()
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
 	description: string;
 
 	@Column({type: 'json'})
@@ -78,35 +79,26 @@ export class Spell extends BaseEntity {
 	attackType: AttackType;
 
 	@Column({type: 'json', nullable: true})
-	@Field(() => [String], {nullable: true})
-	savingThrow: string[];
+	@Field(() => [Ability], {nullable: true})
+	savingThrow: Ability[];
 
 	@Column({type: 'json', nullable: true})
-	@Field(() => [String], {nullable: true})
-	condition: string[];
-
-	@Column({type: 'enum', enum: ImpactType, nullable: true})
-	@Field(() => ImpactType, {nullable: true})
-	effectType: ImpactType;
+	@Field(() => [ConditionType], {nullable: true})
+	condition: ConditionType[];
 
 	@Column({type: 'json', nullable: true})
-	@Field(() => [Source!], {nullable: true})
+	@Field(() => [Source], {nullable: true})
 	source: Source[];
 
-	// Есть ли в общих правилах
-	@Column({default: false})
-	@Field()
-	srd: boolean;
-
-	// Название в общих правилах
-	@Column({nullable: true})
-	@Field({nullable: true})
-	srdTitle: string;
-
 	// Есть ли в базовых правиолах
-	@Column({default: false})
-	@Field()
+	@Column({default: false, nullable: true})
+	@Field({nullable: true})
 	basicRules: boolean;
+
+	// На высоких уровнях
+	@Column({type: 'json', nullable: true})
+	@Field(() => [Any!], {nullable: true})
+	scalingLevelDice: any[];
 
 	@ManyToMany(() => Class, (heroClass) => heroClass.spells, {nullable: true})
 	@JoinTable()
@@ -123,18 +115,13 @@ export class Spell extends BaseEntity {
 	@Field((type) => [Feat], {nullable: true})
 	feats: Feat[];
 
-	@ManyToMany(() => Race, (race) => race.spells, {nullable: true})
+	@ManyToMany(() => Specie, (specie) => specie.spells, {nullable: true})
 	@JoinTable()
-	@Field((type) => [Race], {nullable: true})
-	races: Race[];
+	@Field((type) => [Specie], {nullable: true})
+	species: Specie[];
 
-	@ManyToMany(() => SubRace, (race) => race.spells, {nullable: true})
+	@ManyToMany(() => Feature, (feature) => feature.spells, {nullable: true})
 	@JoinTable()
-	@Field((type) => [SubRace], {nullable: true})
-	subRaces: SubRace[];
-
-	@ManyToMany(() => ClassFeature, (feature) => feature.spells, {nullable: true})
-	@JoinTable()
-	@Field((type) => [ClassFeature], {nullable: true})
-	features: ClassFeature[];
+	@Field((type) => [Feature], {nullable: true})
+	features: Feature[];
 }

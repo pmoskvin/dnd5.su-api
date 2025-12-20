@@ -1,0 +1,34 @@
+import {Class} from '../entity/Class';
+import {Arg, Args, FieldResolver, Int, Mutation, Query, Resolver, Root} from 'type-graphql';
+import {Service} from 'typedi';
+import {ClassInput} from '../inputs/ClassInput';
+import {Feature} from '../entity/Feature';
+import {SubClass} from '../entity/SubClass';
+import {Spell} from '../entity/Spell';
+import {In} from 'typeorm';
+import {Language} from '../entity/Language';
+
+@Resolver(() => Language)
+@Service()
+export class LanguageResolver {
+	@Query((returns) => [Language])
+	async languages(
+		@Arg('humanoidAvailable', {nullable: true}) humanoidAvailable?: boolean,
+		@Arg('title', {nullable: true}) title?: string,
+		@Arg('parent', {nullable: true}) parent?: string,
+	): Promise<Language[]> {
+		const query = Language.createQueryBuilder('language').orderBy('language.title', 'ASC');
+		if (humanoidAvailable) {
+			query.andWhere('language.humanoidAvailable = :humanoidAvailable', {humanoidAvailable});
+		}
+		if (title) {
+			query.andWhere('language.title LIKE :title', {title: `%${title}%`});
+		}
+
+		if (parent) {
+			query.andWhere('language.parent = :parent', {parent});
+		}
+
+		return query.getMany();
+	}
+}

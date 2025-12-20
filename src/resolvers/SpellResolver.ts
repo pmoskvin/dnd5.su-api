@@ -2,7 +2,7 @@ import {Arg, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Spell} from '../entity/Spell';
 import {SpellInput} from '../inputs/SpellInput';
-import {ClassFeature} from '../entity/ClassFeature';
+import {Feature} from '../entity/Feature';
 import {Any} from '../Any';
 import {DamageType, SourceBook, SpellSchool} from '../enums';
 
@@ -103,6 +103,17 @@ export class SpellResolver {
 	}
 
 	@Query((returns) => [Spell])
+	async spellsWithClasses() {
+		const query = Spell.createQueryBuilder('spell')
+			.leftJoinAndSelect('spell.classes', 'class')
+			.select(['spell.id', 'spell.title', 'spell.level', 'class.id', 'class.title'])
+			.addOrderBy('spell.level', 'ASC')
+			.addOrderBy('spell.title', 'ASC');
+
+		return query.getMany();
+	}
+
+	@Query((returns) => [Spell])
 	async findSpells(@Arg('text') text: string) {
 		return Spell.createQueryBuilder('spell')
 			.addOrderBy('spell.level', 'ASC')
@@ -117,24 +128,24 @@ export class SpellResolver {
 			.leftJoinAndSelect('spell.classes', 'class')
 			.leftJoinAndSelect('spell.feats', 'feat')
 			.leftJoinAndSelect('spell.features', 'feature')
-			.leftJoinAndSelect('spell.races', 'race')
+			//.leftJoinAndSelect('spell.races', 'race')
 			.leftJoinAndSelect('spell.subClasses', 'subClass')
-			.leftJoinAndSelect('spell.subRaces', 'subRace')
+			//.leftJoinAndSelect('spell.subRaces', 'subRace')
 			.addOrderBy('class.title', 'ASC')
 			.addOrderBy('feat.title', 'ASC')
 			.addOrderBy('feature.title', 'ASC')
-			.addOrderBy('race.title', 'ASC')
+			//.addOrderBy('race.title', 'ASC')
 			.addOrderBy('subClass.title', 'ASC')
-			.addOrderBy('subRace.title', 'ASC')
+			//.addOrderBy('subRace.title', 'ASC')
 			.where('spell.id = :id', {id})
 			.getOne();
 
 		const featuresIds = spell.features.map((feature) => feature.id);
 
 		if (featuresIds && featuresIds.length) {
-			spell.features = await ClassFeature.createQueryBuilder('feature')
+			spell.features = await Feature.createQueryBuilder('feature')
 				.leftJoinAndSelect('feature.subClass', 'subClass')
-				.leftJoinAndSelect('feature.subRace', 'subRace')
+				//.leftJoinAndSelect('feature.subRace', 'subRace')
 				.addOrderBy('feature.title')
 				.where('feature.id IN (:featuresIds)', {featuresIds})
 				.getMany();

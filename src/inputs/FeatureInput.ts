@@ -1,10 +1,10 @@
 import {Field, InputType} from 'type-graphql';
-import {ClassFeature} from '../entity/ClassFeature';
+import {Feature} from '../entity/Feature';
 import {Source} from '../enums';
 import SourceInput from './SourceInput';
 
 @InputType()
-export class FeatureInput implements Partial<ClassFeature> {
+export class FeatureInput implements Partial<Feature> {
 	@Field({nullable: true})
 	id!: string;
 
@@ -33,10 +33,7 @@ export class FeatureInput implements Partial<ClassFeature> {
 	subClassId: string;
 
 	@Field({nullable: true})
-	raceId: string;
-
-	@Field({nullable: true})
-	subRaceId: string;
+	specieId: string;
 
 	@Field(() => [SourceInput!], {nullable: true})
 	source: SourceInput[];

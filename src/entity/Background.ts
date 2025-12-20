@@ -1,7 +1,7 @@
 import {Entity, PrimaryColumn, Column, BaseEntity, OneToOne} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {ClassFeature} from './ClassFeature';
-import {Source} from '../enums';
+import {Feature} from './Feature';
+import {Ability, Source} from '../enums';
 
 @Entity()
 @ObjectType()
@@ -22,21 +22,18 @@ export class Background extends BaseEntity {
 	@Field(() => [String], {nullable: true})
 	alternativeTitles: string[];
 
+	// Есть ли в базовых правиолах
+	@Column({default: false, nullable: true})
+	@Field({nullable: true})
+	basicRules: boolean;
+
 	@Column({type: 'text'})
 	@Field()
 	description: string;
 
-	@Column({nullable: true})
-	@Field({nullable: true})
-	specializationTitle: string;
-
-	@Column({type: 'text', nullable: true})
-	@Field({nullable: true})
-	specialization: string;
-
-	@Column({type: 'text'})
-	@Field()
-	suggestedCharacteristics: string;
+	@Column({type: 'simple-array', nullable: true})
+	@Field(() => [Ability], {nullable: true})
+	abilities: Ability[];
 
 	@Column({type: 'text'})
 	@Field()
@@ -50,10 +47,10 @@ export class Background extends BaseEntity {
 	@Field({nullable: true})
 	order: number;
 
-	@OneToOne(() => ClassFeature, (cf) => cf.background, {
+	@OneToOne(() => Feature, (cf) => cf.background, {
 		eager: true,
 		cascade: true,
 	})
-	@Field(() => ClassFeature, {nullable: true})
-	feature: ClassFeature;
+	@Field(() => Feature, {nullable: true})
+	feature: Feature;
 }

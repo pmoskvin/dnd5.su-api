@@ -3,7 +3,7 @@ import {FeatureInput} from './FeatureInput';
 import SourceInput from './SourceInput';
 
 @InputType()
-export class SubRaceInput {
+export class GlossaryItemInput {
 	@Field({nullable: true})
 	id!: string;
 
@@ -21,10 +21,4 @@ export class SubRaceInput {
 
 	@Field(() => [SourceInput!], {nullable: true})
 	source: SourceInput[];
-
-	@Field({nullable: true})
-	order: number;
-
-	@Field(() => [FeatureInput], {nullable: true})
-	features: FeatureInput[];
 }

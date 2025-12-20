@@ -1,7 +1,8 @@
 import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Spell} from './Spell';
-import {Source} from '../enums';
+import {FeatCategory, Source} from '../enums';
+import {Any} from '../Any';
 
 @Entity()
 @ObjectType()
@@ -26,17 +27,38 @@ export class Feat extends BaseEntity {
 	@Field()
 	description: string;
 
-	@Column({type: 'text', nullable: true})
+	/**
+	 * Если любой из вариантов удовлетворяет
+	 * Array<{
+	 *   level?: number,
+	 *   ability?: {Charisma: number}
+	 *   feature?: string[]
+	 *   spellcasting: boolean; (включает Spellcasting и Pact Magic)
+	 *   pactMagic: boolean;
+	 *   proficiency: {armor: "heavy" | "light" | "medium" | "shield"}
+	 * }>
+	 */
+	@Column({type: 'json', nullable: true})
+	@Field(() => [Any], {nullable: true})
+	prerequisite: any[];
+
+	// Можно брать больше 1 раза
+	@Column({default: false, nullable: true})
 	@Field({nullable: true})
-	prerequisite: string;
+	repeatable: boolean;
+
+	@Column({type: 'enum', enum: FeatCategory})
+	@Field(() => FeatCategory)
+	category: FeatCategory;
 
 	@Column({type: 'json', nullable: true})
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
 
-	@Column()
-	@Field()
-	order: number;
+	// Есть ли в базовых правиолах
+	@Column({default: false, nullable: true})
+	@Field({nullable: true})
+	basicRules: boolean;
 
 	@ManyToMany(() => Spell, (spell) => spell.feats, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})

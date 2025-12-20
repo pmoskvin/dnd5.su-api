@@ -5,26 +5,52 @@ import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/Monster';
 import {ItemType} from '../enums';
+import {it} from 'node:test';
 
 @Resolver(() => Item)
 @Service()
 export class ItemResolver {
 	@Query((returns) => [Item])
-	async items() {
-		return Item.createQueryBuilder('item')
-			.select(['item.id', 'item.title', 'item.type', 'item.wondrous'])
-			.orderBy('item.title', 'ASC')
-			.getMany();
+	async items(
+		@Arg('types', () => [ItemType!], {nullable: true}) types?: ItemType[],
+		@Arg('withoutBaseItem', () => Boolean, {nullable: true}) withoutBaseItem?: boolean,
+	) {
+		const query = Item.createQueryBuilder('item')
+			.select(['item.id', 'item.title', 'item.type', 'item.wondrous', 'item.weaponProperty'])
+			.orderBy('item.title', 'ASC');
+		if (types) {
+			query.andWhere('item.type IN (:...types)', {types});
+		}
+		if (withoutBaseItem) {
+			query.andWhere('item.baseItemId IS NULL AND item.price > 0');
+		}
+		return query.getMany();
 	}
 
 	@Query(() => Item)
 	async item(@Arg('id') id: string) {
 		const item = await Item.findOne({where: {id: id}});
 
-		if (item.parentId || item.baseItemId || item.ammoId) {
-			const items = await Item.find({where: {id: In([item.parentId, item.baseItemId, item.ammoId])}});
+		if (!item) return null;
+
+		if (item.parentId || item.baseItemId || item.ammoId || item.requires?.items || item.excludes?.items) {
+			const items = await Item.find({
+				where: {
+					id: In([
+						item.parentId,
+						item.baseItemId,
+						item.ammoId,
+						...(item.requires?.items || []),
+						...(item.excludes?.items || []),
+					]),
+				},
+			});
 			if (item.parentId) item.parentItem = items.find((i) => i.id === item.parentId);
 			if (item.baseItemId) item.baseItem = items.find((i) => i.id === item.baseItemId);
+			if (item.requires?.items)
+				item.requires.items = items.filter((i) => (item.requires.items as any).includes(i.id));
+			if (item.excludes?.items)
+				item.excludes.items = items.filter((i) => (item.excludes.items as any).includes(i.id));
 
 			const ammoIds = [item.ammoId, item.parentItem?.ammoId, item.baseItem?.ammoId].filter(Boolean);
 			let ammoItem = null;
@@ -50,7 +76,7 @@ export class ItemResolver {
 			}
 		}
 
-		if (item.type === ItemType.MNT) {
+		if (item.type === ItemType.Mount) {
 			item.mountMonster = await Monster.findOne({where: {id: item.id}});
 		}
 
@@ -65,6 +91,6 @@ export class ItemResolver {
 		item.id = id;
 		await item.save();
 
-		return Item.createQueryBuilder('item').where('item.id = :id', {id}).getOne();
+		return this.item(id);
 	}
 }

@@ -1,5 +1,6 @@
-import {Entity, PrimaryColumn, Column, BaseEntity} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
+import {MonsterTrait} from './MonsterTrait';
 
 @Entity()
 @ObjectType()
@@ -18,9 +19,29 @@ export class MonsterGroup extends BaseEntity {
 
 	@Column({nullable: true})
 	@Field({nullable: true})
+	about: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	originalAbout: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
 	parentId?: string | null;
 
-	@Column({type: 'text'})
-	@Field()
+	@Column({type: 'longtext', nullable: true})
+	@Field({nullable: true})
 	description: string;
+
+	@Column({type: 'longtext', nullable: true})
+	@Field({nullable: true})
+	originalDescription: string;
+
+	@Column('json', {nullable: true})
+	@Field(() => [String], {nullable: true})
+	environment?: string[] | null;
+
+	@Column('json', {nullable: true})
+	@Field(() => [String], {nullable: true})
+	treasure?: string[] | null;
 }

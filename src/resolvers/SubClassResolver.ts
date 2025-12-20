@@ -1,8 +1,9 @@
-import {Arg, Mutation, Query, Resolver} from 'type-graphql';
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {SubClass} from '../entity/SubClass';
 import {SubClassInput} from '../inputs/SubClassInput';
 import {Class} from '../entity/Class';
+import {In} from 'typeorm';
 
 @Resolver(() => SubClass)
 @Service()

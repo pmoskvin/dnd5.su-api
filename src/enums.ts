@@ -1,4 +1,4 @@
-import {Field, Int, ObjectType, registerEnumType} from 'type-graphql';
+import {Field, InputType, Int, ObjectType, registerEnumType} from 'type-graphql';
 import {Any} from './Any';
 
 export enum DistanceType {
@@ -47,20 +47,36 @@ export enum SourceBook {
 	DMG = 'DMG',
 	XGE = 'XGE',
 	SCAG = 'SCAG',
+	XMM = 'XMM',
+	XPHB = 'XPHB',
+	XDMG = 'XDMG',
 }
+
 export enum TraitType {
 	Feature = 'Feature',
 	Action = 'Action',
 	Reaction = 'Reaction',
+	BonusAction = 'BonusAction',
 	LegendaryAction = 'LegendaryAction',
+	Lair = 'Lair',
 }
+
+export enum ActionType {
+	Multiattack = 'Multiattack',
+	FirstAttack = 'FirstAttack',
+	Spellcasting = 'Spellcasting',
+	Attack = 'Attack',
+	Save = 'Save',
+	Other = 'Other',
+}
+
 export enum Size {
-	Gargantuan = 'Gargantuan',
-	Huge = 'Huge',
-	Large = 'Large',
-	Medium = 'Medium',
-	Small = 'Small',
-	Tiny = 'Tiny',
+	Gargantuan = 'G',
+	Huge = 'H',
+	Large = 'L',
+	Medium = 'M',
+	Small = 'S',
+	Tiny = 'T',
 }
 
 export enum SpellSchool {
@@ -125,6 +141,7 @@ export enum RangeType {
 	radius = 'radius',
 	special = 'special',
 	sphere = 'sphere',
+	emanation = 'emanation',
 }
 
 export enum DamageType {
@@ -144,78 +161,84 @@ export enum DamageType {
 }
 
 export enum FeatureType {
-	// Колдун
-	Invocation = 'Invocation',
-	// Воин
-	FightingStyle = 'FightingStyle',
-	// Воин мастер битвы
-	Maneuver = 'Maneuver',
-	// Монах
-	ElementalDiscipline = 'ElementalDiscipline',
-	// Воин мистический лучник
-	ArcaneShotOptions = 'ArcaneShotOptions',
+	AbilityScoreIncrease = 'AbilityScoreIncrease',
 }
 
 export enum ItemType {
-	RD = 'RD',
-	WD = 'WD',
-	G = 'G',
-	TG = 'TG',
-	OTH = 'OTH',
-	AIR = 'AIR',
-	AT = 'AT',
-	FD = 'FD',
-	V = 'V',
-	SCF = 'SCF',
-	S = 'S',
-	AR = 'AR',
-	HA = 'HA',
-	MA = 'MA',
-	LA = 'LA',
-	BAR = 'BAR',
-	SW = 'SW',
-	M = 'M',
-	MAT = 'MAT',
-	INS = 'INS',
-	TAH = 'TAH',
-	EXP = 'EXP',
-	MNT = 'MNT',
-	VEH = 'VEH',
-	GS = 'GS',
-	T = 'T',
-	P = 'P',
-	SHP = 'SHP',
-	R = 'R',
-	RG = 'RG',
-	SC = 'SC',
-	A = 'A',
-	AF = 'AF',
-	BF = 'BF',
-	ST = 'ST',
-	PO = 'PO',
+	TreasureArtObject = '$A',
+	TreasureGemstone = '$G',
+	TradeBar = 'TB',
+	TradeGood = 'TG',
+	VehicleAir = 'AIR',
+	VehicleWater = 'SHP',
+	VehicleLand = 'VEH',
+	ArtisansTools = 'AT',
+	Explosive = 'EXP',
+	FoodAndDrink = 'FD',
+	AdventuringGear = 'G',
+	GamingSet = 'GS',
+	Instrument = 'INS',
+	Tool = 'T',
+	TackAndHarness = 'TAH',
+	AnyArmor = 'AR',
+	HeavyArmor = 'HA',
+	MediumArmor = 'MA',
+	LightArmor = 'LA',
+	Shield = 'S',
+	AnyAmmunition = 'AA',
+	Ammunition = 'A',
+	AmmunitionFirearms = 'AF',
+	AnyWeapon = 'AW',
+	MeleeWeapon = 'M',
+	RangedWeapon = 'R',
+	Rod = 'RD',
+	Wand = 'WD',
+	Ring = 'RG',
+	Mount = 'MNT',
+	Potion = 'P',
+	Poison = 'PO',
+	Scroll = 'SC',
+	SpellcastingFocus = 'SCF',
+	Other = 'OTH',
+	AnimalArmor = 'BAR',
+	BurstFire = 'BF',
+	Staff = 'ST',
 }
 
 export enum ItemTier {
-	M = 'M',
-	m = 'm',
+	Major = 'M',
+	Minor = 'm',
 }
 
 export enum ItemRarity {
-	U = 'U',
-	R = 'R',
-	VR = 'VR',
-	N = 'N',
-	UK = 'UK',
-	L = 'L',
-	A = 'A',
-	C = 'C',
-	UKM = 'UKM',
-	V = 'V',
+	Uncommon = 'U',
+	Rare = 'R',
+	VeryRare = 'VR',
+	None = 'N',
+	Unknown = 'UK',
+	Legendary = 'L',
+	Artifact = 'A',
+	Common = 'C',
+	UnknownMagic = 'UKM',
+	Varies = 'V',
 }
 
-// TODO
 export enum ConditionType {
-	Poisoned = 'Poisoned',
+	Poisoned = 'poisoned',
+	Charmed = 'charmed',
+	Frightened = 'frightened',
+	Grappled = 'grappled',
+	Incapacitated = 'incapacitated',
+	Blinded = 'blinded',
+	Deafened = 'deafened',
+	Prone = 'prone',
+	Restrained = 'restrained',
+	Petrified = 'petrified',
+	Invisible = 'invisible',
+	Paralyzed = 'paralyzed',
+	Stunned = 'stunned',
+	Unconscious = 'unconscious',
+	Exhaustion = 'exhaustion',
 }
 
 export enum PoisonType {
@@ -226,24 +249,36 @@ export enum PoisonType {
 }
 
 export enum WeaponCategory {
-	Martial = 'Martial',
-	Simple = 'Simple',
+	Martial = 'M',
+	Simple = 'S',
+}
+
+export enum WeaponMastery {
+	Topple = 'T',
+	Graze = 'G',
+	Nick = 'N',
+	Push = 'P',
+	Slow = 'Sl',
+	Sap = 'Sp',
+	Vex = 'V',
+	Cleave = 'C',
 }
 
 export enum WeaponProperty {
-	'A' = 'A',
-	'AF' = 'AF',
-	'H' = 'H',
-	'TH' = 'TH',
-	'V' = 'V',
-	'F' = 'F',
-	'L' = 'L',
-	'T' = 'T',
-	'LD' = 'LD',
-	'R' = 'R',
-	'RLD' = 'RLD',
-	'S' = 'S',
-	'BF' = 'BF',
+	'Ammunition' = 'A',
+	'AmmunitionFirearms' = 'AF',
+	'Heavy' = 'H',
+	'TwoHand' = 'TH',
+	'TwoHandUnlessMounted' = 'THUM',
+	'Versatile' = 'V',
+	'Finesse' = 'F',
+	'Light' = 'L',
+	'Thrown' = 'T',
+	'Loading' = 'LD',
+	'Reach' = 'R',
+	'Reload' = 'RLD',
+	'Special' = 'S',
+	'BurstFire' = 'BF',
 }
 
 export enum RechargeTime {
@@ -254,9 +289,9 @@ export enum RechargeTime {
 }
 
 export enum AgeType {
-	Renaissance = 'Renaissance',
-	Modern = 'Modern',
-	Futuristic = 'Futuristic',
+	Renaissance = 'R',
+	Modern = 'M',
+	Futuristic = 'F',
 }
 
 export enum CastingTimeUnit {
@@ -267,6 +302,29 @@ export enum CastingTimeUnit {
 	Reaction = 'reaction',
 }
 
+export enum SpeedType {
+	Walk = 'walk',
+	Burrow = 'burrow',
+	Fly = 'fly',
+	Swim = 'swim',
+	Climb = 'climb',
+}
+
+export enum FeatCategory {
+	Origin = 'O',
+	General = 'G',
+	FightingStyle = 'FS',
+	EpicBones = 'EB',
+}
+
+export enum GlossaryType {
+	Hazard = 'Hazard',
+	Condition = 'Condition',
+	Attitude = 'Attitude',
+	AreaOfEffect = 'AreaOfEffect',
+	Action = 'Action',
+}
+
 registerEnumType(FeatureType, {name: 'FeatureType'});
 registerEnumType(SpellSchool, {name: 'SpellSchool'});
 registerEnumType(DamageType, {name: 'DamageType'});
@@ -275,6 +333,7 @@ registerEnumType(ImpactType, {name: 'ImpactType'});
 registerEnumType(AttackType, {name: 'AttackType'});
 registerEnumType(Size, {name: 'Size'});
 registerEnumType(TraitType, {name: 'TraitType'});
+registerEnumType(ActionType, {name: 'ActionType'});
 registerEnumType(SourceBook, {name: 'SourceBook'});
 registerEnumType(Ability, {name: 'Ability'});
 registerEnumType(ArticleType, {name: 'ArticleType'});
@@ -291,14 +350,18 @@ registerEnumType(DistanceType, {name: 'DistanceType'});
 registerEnumType(DurationType, {name: 'DurationType'});
 registerEnumType(DurationUnit, {name: 'DurationUnit'});
 registerEnumType(CastingTimeUnit, {name: 'CastingTimeUnit'});
+registerEnumType(SpeedType, {name: 'SpeedType'});
+registerEnumType(WeaponMastery, {name: 'WeaponMastery'});
+registerEnumType(FeatCategory, {name: 'FeatCategory'});
+registerEnumType(GlossaryType, {name: 'GlossaryType'});
 
 @ObjectType()
 export class Source {
 	@Field()
 	book: string;
 
-	@Field(() => Int)
-	page: number;
+	@Field(() => Int, {nullable: true})
+	page?: number;
 }
 
 @ObjectType()
@@ -380,4 +443,292 @@ export class SpellDuration {
 export class GrammaticalCase {
 	@Field()
 	genitive: string;
+}
+
+@ObjectType()
+export class CharacterClass {
+	@Field()
+	classId: string;
+
+	@Field({nullable: true})
+	subClassId: string;
+
+	@Field()
+	level: number;
+
+	@Field({nullable: true})
+	startingClass: boolean;
+}
+@InputType()
+export class CharacterClassInput {
+	@Field({nullable: true})
+	classId: string;
+
+	@Field({nullable: true})
+	subClassId: string;
+
+	@Field({nullable: true})
+	level: number;
+
+	@Field({nullable: true})
+	startingClass: boolean;
+}
+
+@ObjectType()
+export class CharacterAbilities {
+	@Field(() => Int, {nullable: true})
+	Str: number;
+	@Field(() => Int, {nullable: true})
+	Dex: number;
+	@Field(() => Int, {nullable: true})
+	Con: number;
+	@Field(() => Int, {nullable: true})
+	Wis: number;
+	@Field(() => Int, {nullable: true})
+	Int: number;
+	@Field(() => Int, {nullable: true})
+	Cha: number;
+}
+@InputType()
+export class CharacterAbilitiesInput {
+	@Field(() => Int, {nullable: true})
+	Str: number;
+	@Field(() => Int, {nullable: true})
+	Dex: number;
+	@Field(() => Int, {nullable: true})
+	Con: number;
+	@Field(() => Int, {nullable: true})
+	Wis: number;
+	@Field(() => Int, {nullable: true})
+	Int: number;
+	@Field(() => Int, {nullable: true})
+	Cha: number;
+}
+
+@ObjectType()
+export class CharacterSaves {
+	@Field({nullable: true})
+	Str: boolean;
+	@Field({nullable: true})
+	Dex: boolean;
+	@Field({nullable: true})
+	Con: boolean;
+	@Field({nullable: true})
+	Wis: boolean;
+	@Field({nullable: true})
+	Int: boolean;
+	@Field({nullable: true})
+	Cha: boolean;
+}
+
+@InputType()
+export class CharacterSavesInput {
+	@Field({nullable: true})
+	Str: boolean;
+	@Field({nullable: true})
+	Dex: boolean;
+	@Field({nullable: true})
+	Con: boolean;
+	@Field({nullable: true})
+	Wis: boolean;
+	@Field({nullable: true})
+	Int: boolean;
+	@Field({nullable: true})
+	Cha: boolean;
+}
+
+@ObjectType()
+export class CharacterSkills {
+	@Field()
+	Acrobatics: boolean;
+	@Field()
+	AnimalHandling: boolean;
+	@Field()
+	Arcana: boolean;
+	@Field()
+	Athletics: boolean;
+	@Field()
+	Deception: boolean;
+	@Field()
+	History: boolean;
+	@Field()
+	Insight: boolean;
+	@Field()
+	Intimidation: boolean;
+	@Field()
+	Investigation: boolean;
+	@Field()
+	Medicine: boolean;
+	@Field()
+	Nature: boolean;
+	@Field()
+	Perception: boolean;
+	@Field()
+	Performance: boolean;
+	@Field()
+	Persuasion: boolean;
+	@Field()
+	Religion: boolean;
+	@Field()
+	SleightOfHand: boolean;
+	@Field()
+	Stealth: boolean;
+	@Field()
+	Survival: boolean;
+}
+
+@InputType()
+export class CharacterSkillsInput {
+	@Field({nullable: true})
+	Acrobatics: boolean;
+	@Field({nullable: true})
+	AnimalHandling: boolean;
+	@Field({nullable: true})
+	Arcana: boolean;
+	@Field({nullable: true})
+	Athletics: boolean;
+	@Field({nullable: true})
+	Deception: boolean;
+	@Field({nullable: true})
+	History: boolean;
+	@Field({nullable: true})
+	Insight: boolean;
+	@Field({nullable: true})
+	Intimidation: boolean;
+	@Field({nullable: true})
+	Investigation: boolean;
+	@Field({nullable: true})
+	Medicine: boolean;
+	@Field({nullable: true})
+	Nature: boolean;
+	@Field({nullable: true})
+	Perception: boolean;
+	@Field({nullable: true})
+	Performance: boolean;
+	@Field({nullable: true})
+	Persuasion: boolean;
+	@Field({nullable: true})
+	Religion: boolean;
+	@Field({nullable: true})
+	SleightOfHand: boolean;
+	@Field({nullable: true})
+	Stealth: boolean;
+	@Field({nullable: true})
+	Survival: boolean;
+}
+
+@ObjectType()
+export class CharacterSpellSlot {
+	@Field(() => Int)
+	level: number;
+
+	@Field(() => Int)
+	total: number;
+}
+
+@InputType()
+export class CharacterSpellSlotInput {
+	@Field(() => Int)
+	level: number;
+
+	@Field(() => Int)
+	total: number;
+}
+
+@ObjectType()
+export class CharacterDeathSaves {
+	@Field(() => Int)
+	successes: number;
+
+	@Field(() => Int)
+	failures: number;
+}
+
+@InputType()
+export class CharacterDeathSavesInput {
+	@Field(() => Int)
+	successes: number;
+
+	@Field(() => Int)
+	failures: number;
+}
+
+@ObjectType()
+export class CharacterSpell {
+	@Field()
+	id: string;
+
+	@Field()
+	class: string;
+}
+
+@InputType()
+export class CharacterSpellInput {
+	@Field()
+	id: string;
+
+	@Field()
+	class: string;
+}
+
+@ObjectType()
+export class SimpleItem {
+	@Field(() => String)
+	id: string;
+
+	@Field(() => String)
+	title: string;
+}
+
+@ObjectType()
+export class ItemRequires {
+	@Field(() => [ItemType], {nullable: true})
+	types?: ItemType[];
+
+	@Field(() => [SimpleItem], {nullable: true})
+	items?: SimpleItem[];
+
+	@Field(() => [WeaponCategory], {nullable: true})
+	weaponCategories?: WeaponCategory[];
+}
+
+@ObjectType()
+export class RaceSize {
+	@Field(() => Size)
+	category: Size;
+
+	@Field(() => Int)
+	tallFrom: number;
+
+	@Field(() => Int)
+	tallTo: number;
+}
+
+@ObjectType()
+export class TraitSpell {
+	@Field(() => String)
+	id: string;
+
+	@Field(() => String)
+	title: string;
+
+	@Field(() => String, {nullable: true})
+	originalComment: string;
+
+	@Field(() => String, {nullable: true})
+	comment: string;
+}
+
+@ObjectType()
+export class TraitSpellLine {
+	// i - неограничено и цифры
+	@Field(() => String)
+	slots: string;
+
+	// каждое
+	@Field(() => Boolean)
+	isEach: boolean;
+
+	@Field(() => [TraitSpell])
+	spells: TraitSpell[];
 }

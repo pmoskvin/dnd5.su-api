@@ -1,9 +1,10 @@
 import {Entity, PrimaryColumn, Column, ManyToOne, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Class} from './Class';
-import {ClassFeature} from './ClassFeature';
+import {Feature} from './Feature';
 import {Spell} from './Spell';
 import {Source} from '../enums';
+import {Any} from '../Any';
 
 @Entity()
 @ObjectType()
@@ -39,6 +40,10 @@ export class SubClass extends BaseEntity {
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
 
+	@Column({type: 'json', nullable: true})
+	@Field(() => Any, {nullable: true})
+	props: any;
+
 	@Column({nullable: true, default: 0})
 	@Field({nullable: true})
 	order: number;
@@ -47,12 +52,12 @@ export class SubClass extends BaseEntity {
 	@Field(() => Class)
 	class: Class;
 
-	@OneToMany(() => ClassFeature, (cf) => cf.subClass, {
+	@OneToMany(() => Feature, (cf) => cf.subClass, {
 		eager: true,
 		cascade: true,
 	})
-	@Field(() => [ClassFeature])
-	features: ClassFeature[];
+	@Field(() => [Feature])
+	features: Feature[];
 
 	@ManyToMany(() => Spell, (spell) => spell.subClasses, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})

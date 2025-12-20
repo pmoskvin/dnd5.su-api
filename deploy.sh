@@ -5,7 +5,7 @@ echo "deploy: Разворачиваю проект"
 git pull
 echo "deploy: Ставлю пакеты"
 export NODE_ENV=production
-npm install
+sudo npm install
 echo "deploy: Копирую"
 sudo rsync -arz -e 'ssh ' --delete * /srv/apiTmp
 sudo rsync -ar --delete /srv/apiTmp/ /srv/api

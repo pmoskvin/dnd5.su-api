@@ -7,9 +7,8 @@ import {ApolloServer} from 'apollo-server-express';
 import {ClassResolver} from './resolvers/ClassResolver';
 import {FeaturesResolver} from './resolvers/FeaturesResolver';
 import {SpellResolver} from './resolvers/SpellResolver';
-import {RaceResolver} from './resolvers/RaceResolver';
+import {SpecieResolver} from './resolvers/SpecieResolver';
 import {SubClassResolver} from './resolvers/SubClassResolver';
-import {SubRaceResolver} from './resolvers/SubRaceResolver';
 import {BackgroundResolver} from './resolvers/BackgroundResolver';
 import {FeatResolver} from './resolvers/FeatResolver';
 import {MonsterResolver} from './resolvers/MonsterResolver';
@@ -23,6 +22,10 @@ const FileStore = fileStore(session);
 import {config} from 'dotenv';
 config();
 import {AppDataSource} from './data-source';
+import {CharacterResolver} from './resolvers/CharacterResolver';
+import {LanguageResolver} from './resolvers/LanguageResolver';
+import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
+import {GlossaryResolver} from './resolvers/GlossaryResolver';
 
 const PORT = process.env.SERVER_PORT || 4000;
 
@@ -36,13 +39,16 @@ AppDataSource.initialize()
 				SubClassResolver,
 				FeaturesResolver,
 				SpellResolver,
-				RaceResolver,
-				SubRaceResolver,
+				SpecieResolver,
 				BackgroundResolver,
 				FeatResolver,
 				MonsterResolver,
 				UserResolver,
 				ItemResolver,
+				CharacterResolver,
+				LanguageResolver,
+				MonsterTraitResolver,
+				GlossaryResolver,
 			],
 			container: Container,
 			authChecker,

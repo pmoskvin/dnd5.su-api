@@ -1,0 +1,48 @@
+import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
+import {Field, ObjectType} from 'type-graphql';
+import {SubClass} from './SubClass';
+import {Feature} from './Feature';
+import {Spell} from './Spell';
+import {JsonScalar} from '../JsonScalar';
+import {Ability, GrammaticalCase, Source} from '../enums';
+import {Any} from '../Any';
+
+@Entity()
+@ObjectType()
+export class Language extends BaseEntity {
+	@PrimaryColumn()
+	@Field()
+	id: string;
+
+	@Column()
+	@Field()
+	title: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	script: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	speakers: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	parent: string;
+
+	@Column()
+	@Field()
+	originalTitle: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	humanoidAvailable: boolean;
+
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
+	description: string;
+
+	@Column({type: 'json', nullable: true})
+	@Field(() => [Source!], {nullable: true})
+	source: Source[];
+}
