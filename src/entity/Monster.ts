@@ -8,6 +8,7 @@ import {Any} from '../Any';
 import {MonsterLair} from './MonsterLair';
 import {Image} from './Image';
 import {MonsterKeyword} from './MonsterKeyword';
+import {SimpleArrayTransformer} from '../lib/SimpleArrayTransformer';
 
 @Entity()
 @ObjectType()
@@ -49,7 +50,7 @@ export class Monster extends BaseEntity {
 	size: Size[];
 
 	// Тип чудовища. У типа есть subType. Если это стая - то указан swarmSize
-	@Column('simple-array')
+	@Column({type: 'simple-array', transformer: SimpleArrayTransformer})
 	@Field(() => [String])
 	types: string[];
 
@@ -64,7 +65,7 @@ export class Monster extends BaseEntity {
 	swarmSize?: Size | null;
 
 	// Массив мировоззрений
-	@Column('simple-array', {nullable: true})
+	@Column({type: 'simple-array', transformer: SimpleArrayTransformer, nullable: true})
 	@Field(() => [String], {nullable: true})
 	alignment: string[];
 
