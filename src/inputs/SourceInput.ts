@@ -5,6 +5,6 @@ export default class SourceInput {
 	@Field()
 	book: string;
 
-	@Field(() => Int)
-	page: number;
+	@Field(() => Int, {nullable: true})
+	page: number | null;
 }

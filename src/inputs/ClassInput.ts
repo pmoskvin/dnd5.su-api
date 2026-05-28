@@ -19,9 +19,6 @@ export class ClassInput {
 	description!: string;
 
 	@Field({nullable: true})
-	proficiencies!: string;
-
-	@Field({nullable: true})
 	shortDescription?: string;
 
 	@Field({nullable: true})
@@ -47,9 +44,6 @@ export class ClassInput {
 
 	@Field(() => [String], {nullable: true})
 	columns: string[];
-
-	@Field(() => JsonScalar, {nullable: true})
-	levels: any;
 
 	@Field({nullable: true})
 	hasSpells: boolean;
