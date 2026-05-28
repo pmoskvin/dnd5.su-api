@@ -20,24 +20,12 @@ export class FeatureInput implements Partial<Feature> {
 	@Field({nullable: true})
 	description!: string;
 
+	@Field({nullable: true})
+	prerequisite!: string;
+
 	@Field(() => [String], {nullable: true})
 	levels: string[];
 
 	@Field(() => [String], {nullable: true})
 	levelTitles: string[];
-
-	@Field({nullable: true})
-	classId!: string;
-
-	@Field({nullable: true})
-	subClassId: string;
-
-	@Field({nullable: true})
-	specieId: string;
-
-	@Field(() => [SourceInput!], {nullable: true})
-	source: SourceInput[];
-
-	@Field({nullable: true})
-	order: number;
 }

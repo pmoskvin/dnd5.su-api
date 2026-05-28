@@ -5,7 +5,7 @@ import {Ability, Source} from '../enums';
 
 @Entity()
 @ObjectType()
-export class Background extends BaseEntity {
+export class Origin extends BaseEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;
@@ -22,35 +22,31 @@ export class Background extends BaseEntity {
 	@Field(() => [String], {nullable: true})
 	alternativeTitles: string[];
 
-	// Есть ли в базовых правиолах
-	@Column({default: false, nullable: true})
-	@Field({nullable: true})
-	basicRules: boolean;
-
 	@Column({type: 'text'})
 	@Field()
 	description: string;
 
-	@Column({type: 'simple-array', nullable: true})
-	@Field(() => [Ability], {nullable: true})
-	abilities: Ability[];
+	@Column({type: 'text'})
+	@Field()
+	abilities: string;
 
 	@Column({type: 'text'})
 	@Field()
-	proficiencies: string;
+	feat: string;
+
+	@Column({type: 'text'})
+	@Field()
+	skills: string;
+
+	@Column({type: 'text'})
+	@Field()
+	instruments: string;
+
+	@Column({type: 'text'})
+	@Field()
+	equipment: string;
 
 	@Column({type: 'json', nullable: true})
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
-
-	@Column({nullable: true, default: 0})
-	@Field({nullable: true})
-	order: number;
-
-	@OneToOne(() => Feature, (cf) => cf.background, {
-		eager: true,
-		cascade: true,
-	})
-	@Field(() => Feature, {nullable: true})
-	feature: Feature;
 }

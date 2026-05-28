@@ -5,7 +5,6 @@ import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/Monster';
 import {ItemType} from '../enums';
-import {it} from 'node:test';
 
 @Resolver(() => Item)
 @Service()
@@ -16,7 +15,15 @@ export class ItemResolver {
 		@Arg('withoutBaseItem', () => Boolean, {nullable: true}) withoutBaseItem?: boolean,
 	) {
 		const query = Item.createQueryBuilder('item')
-			.select(['item.id', 'item.title', 'item.type', 'item.wondrous', 'item.weaponProperty'])
+			.select([
+				'item.id',
+				'item.title',
+				'item.type',
+				'item.wondrous',
+				'item.weaponProperty',
+				'item.originalTitle',
+				'item.alternativeTitles',
+			])
 			.orderBy('item.title', 'ASC');
 		if (types) {
 			query.andWhere('item.type IN (:...types)', {types});
@@ -25,6 +32,15 @@ export class ItemResolver {
 			query.andWhere('item.baseItemId IS NULL AND item.price > 0');
 		}
 		return query.getMany();
+	}
+
+	@Query((returns) => [Item])
+	@Authorized('admin')
+	async findItems(@Arg('text') text: string) {
+		return Item.createQueryBuilder('item')
+			.addOrderBy('item.title', 'ASC')
+			.where('item.title LIKE :text', {text: '%' + text + '%'})
+			.getMany();
 	}
 
 	@Query(() => Item)

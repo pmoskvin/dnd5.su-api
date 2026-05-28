@@ -1,4 +1,4 @@
-import {Arg, Mutation, Query, Resolver} from 'type-graphql';
+import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {GlossaryItem} from '../entity/GlossaryItem';
 import {GlossaryItemInput} from '../inputs/GlossaryItemInput';
@@ -12,6 +12,7 @@ export class GlossaryResolver {
 	}
 
 	@Query((returns) => [GlossaryItem])
+	@Authorized('admin')
 	async findGlossaryItems(@Arg('text') text: string) {
 		return GlossaryItem.createQueryBuilder('glossaryItem')
 			.orderBy('glossaryItem.title', 'ASC')

@@ -19,6 +19,10 @@ export class SubClass extends BaseEntity {
 
 	@Column()
 	@Field()
+	caption: string;
+
+	@Column()
+	@Field()
 	originalTitle: string;
 
 	@Column({type: 'simple-array', nullable: true})

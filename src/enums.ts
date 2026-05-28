@@ -161,7 +161,10 @@ export enum DamageType {
 }
 
 export enum FeatureType {
-	AbilityScoreIncrease = 'AbilityScoreIncrease',
+	Invocation = 'Invocation',
+	Maneuver = 'Maneuver',
+	Metamagic = 'Metamagic',
+	WildMagic = 'WildMagic',
 }
 
 export enum ItemType {

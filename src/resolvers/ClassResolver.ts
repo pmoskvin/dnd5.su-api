@@ -1,5 +1,5 @@
 import {Class} from '../entity/Class';
-import {Arg, Args, FieldResolver, Int, Mutation, Query, Resolver, Root} from 'type-graphql';
+import {Arg, Args, Authorized, FieldResolver, Int, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {ClassInput} from '../inputs/ClassInput';
 import {Feature} from '../entity/Feature';
@@ -27,11 +27,13 @@ export class ClassResolver {
 
 		return SubClass.createQueryBuilder('subClass')
 			.addOrderBy('subClass.order', 'ASC')
+			.addOrderBy('subClass.title', 'ASC')
 			.where('subClass.classId = :id', {id: heroClass.id})
 			.getMany();
 	}
 
 	@Query((returns) => [Class])
+	@Authorized('admin')
 	async findClasses(@Arg('text') text: string) {
 		return Class.createQueryBuilder('class')
 			.orderBy('class.title', 'ASC')
@@ -46,11 +48,11 @@ export class ClassResolver {
 			.addOrderBy('feature.order', 'ASC')
 			.addOrderBy('feature.title', 'ASC')
 			.where('feature.classId = :id', {id: heroClass.id});
-		if ('level' in heroClass && heroClass.levels != null) {
+		/*if ('level' in heroClass && heroClass.levels != null) {
 			query.andWhere(
 				`JSON_CONTAINS(CAST(CONCAT('[', feature.levels, ']') as json), CAST(${heroClass.levels} as json), '$')`,
 			);
-		}
+		}*/
 		return query.getMany();
 	}
 

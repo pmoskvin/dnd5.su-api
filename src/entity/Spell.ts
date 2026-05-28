@@ -42,6 +42,10 @@ export class Spell extends BaseEntity {
 	@Field({nullable: true})
 	description: string;
 
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
+	cardDescription: string;
+
 	@Column({type: 'json'})
 	@Field(() => SpellComponent)
 	components: SpellComponent;

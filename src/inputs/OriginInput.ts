@@ -1,9 +1,8 @@
 import {Field, InputType} from 'type-graphql';
-import {FeatureInput} from './FeatureInput';
 import SourceInput from './SourceInput';
 
 @InputType()
-export class BackgroundInput {
+export class OriginInput {
 	@Field({nullable: true})
 	id!: string;
 
@@ -23,20 +22,17 @@ export class BackgroundInput {
 	source: SourceInput[];
 
 	@Field({nullable: true})
-	specializationTitle: string;
-
-	@Field({nullable: true})
-	specialization: string;
-
-	@Field({nullable: true})
-	suggestedCharacteristics: string;
-
-	@Field({nullable: true})
 	proficiencies: string;
 
 	@Field({nullable: true})
-	order: number;
+	feat: string;
 
-	@Field(() => FeatureInput, {nullable: true})
-	feature: FeatureInput;
+	@Field({nullable: true})
+	instruments: string;
+
+	@Field({nullable: true})
+	equipment: string;
+
+	@Field({nullable: true})
+	skills: string;
 }

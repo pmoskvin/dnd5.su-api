@@ -9,7 +9,7 @@ import {FeaturesResolver} from './resolvers/FeaturesResolver';
 import {SpellResolver} from './resolvers/SpellResolver';
 import {SpecieResolver} from './resolvers/SpecieResolver';
 import {SubClassResolver} from './resolvers/SubClassResolver';
-import {BackgroundResolver} from './resolvers/BackgroundResolver';
+import {OriginResolver} from './resolvers/OriginResolver';
 import {FeatResolver} from './resolvers/FeatResolver';
 import {MonsterResolver} from './resolvers/MonsterResolver';
 import {UserResolver} from './resolvers/UserResolver';
@@ -40,7 +40,7 @@ AppDataSource.initialize()
 				FeaturesResolver,
 				SpellResolver,
 				SpecieResolver,
-				BackgroundResolver,
+				OriginResolver,
 				FeatResolver,
 				MonsterResolver,
 				UserResolver,

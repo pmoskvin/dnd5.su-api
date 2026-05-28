@@ -1,4 +1,4 @@
-import {Arg, Mutation, Query, Resolver} from 'type-graphql';
+import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Feat} from '../entity/Feat';
 import {FeatInput} from '../inputs/FeatInput';
@@ -14,6 +14,15 @@ export class FeatResolver {
 	@Query(() => Feat)
 	async feat(@Arg('id') id: string) {
 		return Feat.createQueryBuilder('feat').where('feat.id = :id', {id}).getOne();
+	}
+
+	@Query((returns) => [Feat])
+	@Authorized('admin')
+	async findFeat(@Arg('text') text: string) {
+		return Feat.createQueryBuilder('feat')
+			.addOrderBy('feat.title', 'ASC')
+			.where('feat.title LIKE :text', {text: '%' + text + '%'})
+			.getMany();
 	}
 
 	@Mutation((returns) => Feat)

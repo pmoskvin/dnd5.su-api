@@ -1,5 +1,5 @@
 import {Class} from '../entity/Class';
-import {Arg, Root, Query, Resolver, Mutation} from 'type-graphql';
+import {Arg, Root, Query, Resolver, Mutation, Authorized} from 'type-graphql';
 import {Service} from 'typedi';
 import {ClassInput} from '../inputs/ClassInput';
 import {Feature} from '../entity/Feature';
@@ -16,6 +16,15 @@ export class FeaturesResolver {
 	}
 
 	@Query((returns) => [Feature])
+	async featuresByType(@Arg('type') type: string) {
+		return Feature.createQueryBuilder('feature')
+			.addOrderBy('feature.title', 'ASC')
+			.where('feature.type = :type', {type})
+			.getMany();
+	}
+
+	@Query((returns) => [Feature])
+	@Authorized('admin')
 	async findFeatures(@Arg('text') text: string) {
 		return Feature.createQueryBuilder('feature')
 			.addOrderBy('feature.title', 'ASC')

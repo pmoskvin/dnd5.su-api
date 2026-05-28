@@ -38,9 +38,9 @@ export class Feat extends BaseEntity {
 	 *   proficiency: {armor: "heavy" | "light" | "medium" | "shield"}
 	 * }>
 	 */
-	@Column({type: 'json', nullable: true})
-	@Field(() => [Any], {nullable: true})
-	prerequisite: any[];
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
+	prerequisite: string;
 
 	// Можно брать больше 1 раза
 	@Column({default: false, nullable: true})

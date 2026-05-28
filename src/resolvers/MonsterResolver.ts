@@ -1,4 +1,4 @@
-import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
+import {Arg, Authorized, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {Monster} from '../entity/Monster';
 import {MonsterTrait} from '../entity/MonsterTrait';
@@ -28,6 +28,15 @@ export class MonsterResolver {
 				'monster.alignment',
 			])
 			.orderBy('monster.title', 'ASC')
+			.getMany();
+	}
+
+	@Query((returns) => [Monster])
+	@Authorized('admin')
+	async findMonsters(@Arg('text') text: string) {
+		return Monster.createQueryBuilder('monster')
+			.orderBy('monster.title', 'ASC')
+			.where('monster.title LIKE :text', {text: '%' + text + '%'})
 			.getMany();
 	}
 

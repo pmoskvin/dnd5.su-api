@@ -52,9 +52,6 @@ export class ClassInput {
 	levels: any;
 
 	@Field({nullable: true})
-	order: number;
-
-	@Field({nullable: true})
 	hasSpells: boolean;
 
 	@Field(() => [FeatureInput], {nullable: true})

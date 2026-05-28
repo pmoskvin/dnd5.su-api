@@ -34,6 +34,10 @@ export class Class extends BaseEntity {
 	@Field()
 	shortDescription: string;
 
+	@Column({type: 'text'})
+	@Field()
+	multiClassing: string;
+
 	@Column()
 	@Field()
 	hitDie: number;
@@ -48,15 +52,7 @@ export class Class extends BaseEntity {
 
 	@Column({type: 'text'})
 	@Field()
-	proficiencies: string;
-
-	@Column({type: 'text'})
-	@Field()
 	equipment: string;
-
-	@Column()
-	@Field()
-	subClassTitle: string;
 
 	@Column({type: 'text'})
 	@Field()
@@ -67,14 +63,14 @@ export class Class extends BaseEntity {
 	source: Source[];
 
 	// Массив колонок для таблицы
-	@Column('simple-array')
-	@Field(() => [String])
-	columns: string[];
+	@Column('json')
+	@Field(() => [[String]], {nullable: 'itemsAndList'})
+	rows: Array<Array<string | null>>;
 
 	// Тут массив json-объектов для таблицы. Ключи из columns
-	@Column('simple-json')
-	@Field(() => JsonScalar)
-	levels: string;
+	@Column('json')
+	@Field(() => [String])
+	columns: string[];
 
 	@Column({type: 'json', nullable: true})
 	@Field(() => Any, {nullable: true})
@@ -94,6 +90,14 @@ export class Class extends BaseEntity {
 	@Column({default: false})
 	@Field()
 	hasSpells: boolean;
+
+	@Column({type: 'json', nullable: true})
+	@Field((returns) => Any, {nullable: true})
+	sections: any;
+
+	@Column({type: 'json'})
+	@Field(() => [[String]], {nullable: 'itemsAndList'})
+	trainingTable: string[][];
 
 	@OneToMany(() => Feature, (cf) => cf.class, {
 		eager: true,

@@ -1,6 +1,6 @@
 import {Field, InputType} from 'type-graphql';
 import {Feat} from '../entity/Feat';
-import {Source} from '../enums';
+import {FeatCategory, Source} from '../enums';
 import SourceInput from './SourceInput';
 
 @InputType()
@@ -24,5 +24,8 @@ export class FeatInput implements Partial<Feat> {
 	source: SourceInput[];
 
 	@Field({nullable: true})
-	order: number;
+	prerequisite: string;
+
+	@Field(() => FeatCategory, {nullable: true})
+	category: FeatCategory;
 }

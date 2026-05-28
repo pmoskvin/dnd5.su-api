@@ -34,9 +34,6 @@ export class CharacterInput {
 	featsDetails?: any;
 
 	@Field({nullable: true})
-	backgroundId: string;
-
-	@Field({nullable: true})
 	inspiration: boolean;
 
 	@Field(() => Int, {nullable: true})

@@ -4,7 +4,6 @@ import {Class} from './Class';
 import {SubClass} from './SubClass';
 import {Spell} from './Spell';
 import {Specie} from './Specie';
-import {Background} from './Background';
 import {FeatureType, Source} from '../enums';
 import {Any} from '../Any';
 
@@ -31,6 +30,7 @@ export class Feature extends BaseEntity {
 	@Field({nullable: true})
 	description: string;
 
+	// TODO: Нужно?
 	@Column({nullable: true})
 	@Field({nullable: true})
 	option: boolean;
@@ -115,10 +115,6 @@ export class Feature extends BaseEntity {
 	@Field({nullable: true})
 	specieId: string;
 
-	@Column({nullable: true})
-	@Field({nullable: true})
-	backgroundId: string;
-
 	@Column({type: 'json', nullable: true})
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
@@ -150,11 +146,6 @@ export class Feature extends BaseEntity {
 	@ManyToOne(() => Specie, (specie) => specie.features)
 	@Field(() => Specie, {nullable: true})
 	specie: Specie;
-
-	@OneToOne(() => Background, (b) => b.feature)
-	@Field(() => Background, {nullable: true})
-	@JoinColumn({name: 'backgroundId'})
-	background: Background;
 
 	@ManyToMany(() => Spell, (spell) => spell.features, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})
