@@ -3,7 +3,6 @@ import {Field, ObjectType} from 'type-graphql';
 import {SubClass} from './SubClass';
 import {Feature} from './Feature';
 import {Spell} from './Spell';
-import {JsonScalar} from '../JsonScalar';
 import {Ability, GrammaticalCase, Source} from '../enums';
 import {Any} from '../Any';
 

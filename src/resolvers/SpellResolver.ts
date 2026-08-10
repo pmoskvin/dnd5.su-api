@@ -102,6 +102,8 @@ export class SpellResolver {
 		return query.getMany();
 	}
 
+
+
 	@Query((returns) => [Spell])
 	async spellsWithClasses() {
 		const query = Spell.createQueryBuilder('spell')
@@ -128,15 +130,11 @@ export class SpellResolver {
 			.leftJoinAndSelect('spell.classes', 'class')
 			.leftJoinAndSelect('spell.feats', 'feat')
 			.leftJoinAndSelect('spell.features', 'feature')
-			//.leftJoinAndSelect('spell.races', 'race')
 			.leftJoinAndSelect('spell.subClasses', 'subClass')
-			//.leftJoinAndSelect('spell.subRaces', 'subRace')
 			.addOrderBy('class.title', 'ASC')
 			.addOrderBy('feat.title', 'ASC')
 			.addOrderBy('feature.title', 'ASC')
-			//.addOrderBy('race.title', 'ASC')
 			.addOrderBy('subClass.title', 'ASC')
-			//.addOrderBy('subRace.title', 'ASC')
 			.where('spell.id = :id', {id})
 			.getOne();
 
