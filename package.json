@@ -32,6 +32,7 @@
       "dev": "ts-node-dev --respawn --transpile-only --exit-child --watch ./ src/index.ts",
       "start": "ts-node src/index.ts",
       "typeorm": "typeorm-ts-node-commonjs",
-      "sync-schema": "typeorm-ts-node-commonjs schema:sync -d src/entity/*.ts"
+      "sync-schema": "typeorm-ts-node-commonjs schema:sync -d src/entity/*.ts",
+      "deploy": "node scripts/deploy.js"
    }
 }
