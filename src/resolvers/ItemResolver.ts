@@ -4,7 +4,15 @@ import {Item} from '../entity/Item';
 import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/Monster';
-import {ItemType} from '../enums';
+import {ItemRarity, ItemType} from '../enums';
+import {Any} from '../Any';
+
+type FilterValues = {
+	types?: string[];
+	rarities?: string[];
+	reqAttune?: boolean;
+	curse?: boolean;
+};
 
 @Resolver(() => Item)
 @Service()
@@ -13,6 +21,7 @@ export class ItemResolver {
 	async items(
 		@Arg('types', () => [ItemType!], {nullable: true}) types?: ItemType[],
 		@Arg('withoutBaseItem', () => Boolean, {nullable: true}) withoutBaseItem?: boolean,
+		@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues,
 	) {
 		const query = Item.createQueryBuilder('item')
 			.select([
@@ -31,7 +40,27 @@ export class ItemResolver {
 		if (withoutBaseItem) {
 			query.andWhere('item.baseItemId IS NULL AND item.price > 0');
 		}
-		return query.getMany();
+
+		if (filters?.types?.length) {
+			query.andWhere('item.type IN (:...types)', {types: filters.types.map((type) => ItemType[type])});
+		}
+
+		if (filters?.rarities?.length) {
+			query.andWhere('item.rarity IN (:...rarities)', {rarities: filters.rarities.map((r) => ItemRarity[r])});
+		}
+
+		if (filters?.reqAttune) {
+			query.andWhere('item.reqAttune IS NOT NULL');
+		}
+
+		if (filters?.curse) {
+			query.andWhere('item.curse IS NOT NULL');
+		}
+
+		const result = await query.getMany();
+		console.log(result.map((i) => i.title + i.rarity));
+
+		return result;
 	}
 
 	@Query((returns) => [Item])

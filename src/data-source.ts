@@ -10,7 +10,7 @@ export const AppDataSource = new DataSource({
 	synchronize: process.env.NODE_ENV !== 'production',
 	logging: true,
 	entities: ['src/entity/*.ts'],
-	migrations: ['src/migration/*.ts'],
+	/*migrations: ['src/migration/!*.ts'],*/
 	charset: 'utf8mb4_general_ci',
 	subscribers: [],
 });
