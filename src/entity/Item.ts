@@ -379,12 +379,12 @@ export class Item extends BaseEntity {
 	@Field(() => Any, {nullable: true})
 	dimensions: any;
 
-	// Размеры {types?: ItemType[], items?: string[]; weaponCategories?: WeaponCategory[]}
+	// Тип в скобках {types?: ItemType[], items?: string[]; weaponCategories?: WeaponCategory[]}
 	@Column({type: 'json', nullable: true})
 	@Field(() => ItemRequires, {nullable: true})
 	requires: ItemRequires;
 
-	// Размеры {types?: ItemType[], items?: string[]; weaponCategories?: WeaponCategory[]}
+	// Тип в скобках (исключения) {types?: ItemType[], items?: string[]; weaponCategories?: WeaponCategory[]}
 	@Column({type: 'json', nullable: true})
 	@Field(() => ItemRequires, {nullable: true})
 	excludes: ItemRequires;
@@ -392,6 +392,7 @@ export class Item extends BaseEntity {
 	@Field(() => Item, {nullable: true})
 	baseItem: Item;
 
+	/* generic. description родителя выводится у ребенка. [genericDescription] - только для родителя */
 	@Field(() => Item, {nullable: true})
 	parentItem: Item;
 
