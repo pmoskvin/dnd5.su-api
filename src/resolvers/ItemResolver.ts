@@ -4,7 +4,7 @@ import {Item} from '../entity/Item';
 import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/Monster';
-import {ItemRarity, ItemType} from '../enums';
+import {ItemRarity, ItemType, SourceBook} from '../enums';
 import {Any} from '../Any';
 
 type FilterValues = {
@@ -12,6 +12,7 @@ type FilterValues = {
 	rarities?: string[];
 	reqAttune?: boolean;
 	curse?: boolean;
+	sources?: SourceBook[];
 };
 
 @Resolver(() => Item)
@@ -55,6 +56,10 @@ export class ItemResolver {
 
 		if (filters?.curse) {
 			query.andWhere('item.curse IS NOT NULL');
+		}
+
+		if (filters?.sources?.length) {
+			query.andWhere(`(${filters.sources.map((s) => `spell.source LIKE '%${s}%'`).join(' OR ')})`);
 		}
 
 		const result = await query.getMany();
