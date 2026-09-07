@@ -2,14 +2,34 @@ import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Feat} from '../entity/Feat';
 import {FeatInput} from '../inputs/FeatInput';
+import {FeatCategory, SourceBook} from '../enums';
+import {Any} from '../Any';
+
+type FilterValues = {
+	categories?: FeatCategory[];
+	sources?: SourceBook[];
+};
 
 @Resolver(() => Feat)
 @Service()
 export class FeatResolver {
 	@Query(() => [Feat])
-	async feats() {
-		return Feat.find({order: {title: 'ASC'}});
+	async feats(@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues) {
+		const query = Feat.createQueryBuilder('feat').addOrderBy('feat.title', 'ASC');
+
+		if (filters?.categories?.length) {
+			query.andWhere('feat.category IN (:...categories)', {
+				categories: filters.categories.map((c) => FeatCategory[c]),
+			});
+		}
+
+		if (filters?.sources?.length) {
+			query.andWhere(`(${filters.sources.map((s) => `feat.source LIKE '%${s}%'`).join(' OR ')})`);
+		}
+
+		return query.getMany();
 	}
+	f;
 
 	@Query(() => Feat)
 	async feat(@Arg('id') id: string) {

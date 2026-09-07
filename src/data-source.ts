@@ -8,7 +8,7 @@ export const AppDataSource = new DataSource({
 	password: process.env.DB_PASSWORD,
 	database: process.env.DB_NAME,
 	synchronize: process.env.NODE_ENV !== 'production',
-	logging: true,
+	logging: false,
 	entities: ['src/entity/*.ts'],
 	/*migrations: ['src/migration/!*.ts'],*/
 	charset: 'utf8mb4_general_ci',

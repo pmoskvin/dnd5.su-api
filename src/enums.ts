@@ -50,6 +50,8 @@ export enum SourceBook {
 	XMM = 'XMM',
 	XPHB = 'XPHB',
 	XDMG = 'XDMG',
+	AU = 'AU',
+	FRHoF = 'FRHoF',
 }
 
 export enum TraitType {
@@ -165,6 +167,7 @@ export enum FeatureType {
 	Maneuver = 'Maneuver',
 	Metamagic = 'Metamagic',
 	WildMagic = 'WildMagic',
+	ArcaneShot = 'ArcaneShot',
 }
 
 export enum ItemType {
