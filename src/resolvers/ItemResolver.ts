@@ -59,7 +59,7 @@ export class ItemResolver {
 		}
 
 		if (filters?.sources?.length) {
-			query.andWhere(`(${filters.sources.map((s) => `spell.source LIKE '%${s}%'`).join(' OR ')})`);
+			query.andWhere(`(${filters.sources.map((s) => `item.source LIKE '%${s}%'`).join(' OR ')})`);
 		}
 
 		const result = await query.getMany();
