@@ -104,6 +104,11 @@ export class Spell extends BaseEntity {
 	@Field(() => [Any!], {nullable: true})
 	scalingLevelDice: any[];
 
+	// Заклинание кольца
+	@Column({default: false, nullable: true})
+	@Field({nullable: true})
+	circleSpell: boolean;
+
 	@ManyToMany(() => Class, (heroClass) => heroClass.spells, {nullable: true})
 	@JoinTable()
 	@Field((type) => [Class], {nullable: true})
