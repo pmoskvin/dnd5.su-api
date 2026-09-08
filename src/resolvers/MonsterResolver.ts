@@ -8,13 +8,19 @@ import {Language} from '../entity/Language';
 import {MonsterInput} from '../inputs/MonsterInput';
 import onlyUnique from '../lib/onlyUnique';
 import {Spell} from '../entity/Spell';
+import {SourceBook} from '../enums';
+import {Any} from '../Any';
+
+type FilterValues = {
+	sources?: SourceBook[];
+};
 
 @Resolver(() => Monster)
 @Service()
 export class MonsterResolver {
 	@Query((returns) => [Monster])
-	async monsters() {
-		return Monster.createQueryBuilder('monster')
+	async monsters(@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues) {
+		const query = Monster.createQueryBuilder('monster')
 			.select([
 				'monster.id',
 				'monster.title',
@@ -27,8 +33,13 @@ export class MonsterResolver {
 				'monster.swarmSize',
 				'monster.alignment',
 			])
-			.orderBy('monster.title', 'ASC')
-			.getMany();
+			.orderBy('monster.title', 'ASC');
+
+		if (filters?.sources?.length) {
+			query.andWhere(`(${filters.sources.map((s) => `monster.source LIKE '%${s}%'`).join(' OR ')})`);
+		}
+
+		return query.getMany();
 	}
 
 	@Query((returns) => [Monster])

@@ -52,6 +52,7 @@ export enum SourceBook {
 	XDMG = 'XDMG',
 	AU = 'AU',
 	FRHoF = 'FRHoF',
+	FRAiF = 'FRAiF',
 }
 
 export enum TraitType {

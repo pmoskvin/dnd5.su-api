@@ -30,6 +30,7 @@ export class ItemResolver {
 				'item.title',
 				'item.type',
 				'item.wondrous',
+				'item.rarity',
 				'item.weaponProperty',
 				'item.originalTitle',
 				'item.alternativeTitles',
