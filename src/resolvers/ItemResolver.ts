@@ -63,10 +63,7 @@ export class ItemResolver {
 			query.andWhere(`(${filters.sources.map((s) => `item.source LIKE '%${s}%'`).join(' OR ')})`);
 		}
 
-		const result = await query.getMany();
-		console.log(result.map((i) => i.title + i.rarity));
-
-		return result;
+		return await query.getMany();
 	}
 
 	@Query((returns) => [Item])

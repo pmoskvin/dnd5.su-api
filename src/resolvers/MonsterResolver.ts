@@ -82,8 +82,6 @@ export class MonsterResolver {
 					});
 				});
 			});
-
-			console.log(JSON.stringify(actions, null, 2));
 		}
 
 		return [

@@ -11,7 +11,6 @@ export const JsonScalar = new GraphQLScalarType({
 	},
 	parseValue(value: any) {
 		// check the type of received value
-		console.log('parse', typeof value, value);
 		//return JSON.parse(value);
 		return value;
 		//return JSON.stringify(value);
