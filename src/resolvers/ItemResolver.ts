@@ -77,7 +77,10 @@ export class ItemResolver {
 
 	@Query(() => Item)
 	async item(@Arg('id') id: string) {
-		const item = await Item.findOne({where: {id: id}});
+		const item = await Item.createQueryBuilder('item')
+			.leftJoinAndSelect('item.images', 'images')
+			.where('item.id = :id', {id})
+			.getOne();
 
 		if (!item) return null;
 

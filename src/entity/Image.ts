@@ -34,6 +34,14 @@ export class Image extends BaseEntity {
 	@Field({nullable: true})
 	credits: string;
 
+	@Column({nullable: true})
+	@Field({nullable: true})
+	width: number;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	height: number;
+
 	@ManyToMany(() => Monster, (monster) => monster.images, {nullable: true})
 	@Field((type) => [Monster], {nullable: true})
 	monsters: Monster[];
