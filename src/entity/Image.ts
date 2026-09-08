@@ -5,6 +5,7 @@ import {ActionType, TraitType} from '../enums';
 import {MonsterGroup} from './MonsterGroup';
 import {MonsterLair} from './MonsterLair';
 import {Spell} from './Spell';
+import {Item} from './Item';
 
 @Entity()
 @ObjectType()
@@ -36,4 +37,8 @@ export class Image extends BaseEntity {
 	@ManyToMany(() => Monster, (monster) => monster.images, {nullable: true})
 	@Field((type) => [Monster], {nullable: true})
 	monsters: Monster[];
+
+	@ManyToMany(() => Item, (item) => item.images, {nullable: true})
+	@Field((type) => [Item], {nullable: true})
+	items: Item[];
 }

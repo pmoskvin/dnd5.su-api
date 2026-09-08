@@ -1,4 +1,4 @@
-import {Entity, PrimaryColumn, Column, BaseEntity} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable} from 'typeorm';
 import {Field, Float, Int, ObjectType} from 'type-graphql';
 import {Any} from '../Any';
 import {
@@ -17,6 +17,7 @@ import {
 	WeaponProperty,
 } from '../enums';
 import {Monster} from './Monster';
+import {Image} from './Image';
 
 @Entity()
 @ObjectType()
@@ -405,4 +406,9 @@ export class Item extends BaseEntity {
 	@Column({type: 'json', nullable: true})
 	@Field(() => [String], {nullable: true})
 	sets: string[];
+
+	@ManyToMany(() => Image, (image) => image.items, {nullable: true})
+	@JoinTable()
+	@Field((type) => [Image], {nullable: true})
+	images: Image[];
 }
