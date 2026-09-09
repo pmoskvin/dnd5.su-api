@@ -1,11 +1,11 @@
 import {Entity, Column, BaseEntity, ManyToOne, PrimaryGeneratedColumn, ManyToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Monster} from './Monster';
-import {ActionType, TraitType} from '../enums';
-import {MonsterGroup} from './MonsterGroup';
-import {MonsterLair} from './MonsterLair';
-import {Spell} from './Spell';
 import {Item} from './Item';
+import {Origin} from './Origin';
+import {Spell} from './Spell';
+import {Feat} from './Feat';
+import {Specie} from './Specie';
 
 @Entity()
 @ObjectType()
@@ -49,4 +49,20 @@ export class Image extends BaseEntity {
 	@ManyToMany(() => Item, (item) => item.images, {nullable: true})
 	@Field((type) => [Item], {nullable: true})
 	items: Item[];
+
+	@ManyToMany(() => Origin, (origin) => origin.images, {nullable: true})
+	@Field((type) => [Origin], {nullable: true})
+	origins: Origin[];
+
+	@ManyToMany(() => Spell, (origin) => origin.images, {nullable: true})
+	@Field((type) => [Spell], {nullable: true})
+	spells: Spell[];
+
+	@ManyToMany(() => Feat, (feat) => feat.images, {nullable: true})
+	@Field((type) => [Feat], {nullable: true})
+	feats: Feat[];
+
+	@ManyToMany(() => Specie, (specie) => specie.images, {nullable: true})
+	@Field((type) => [Specie], {nullable: true})
+	species: Specie[];
 }

@@ -1,9 +1,10 @@
-import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
+import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany, JoinTable} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Feature} from './Feature';
 import {Spell} from './Spell';
 import {RaceSize, Source} from '../enums';
 import {Any} from '../Any';
+import {Image} from './Image';
 
 @Entity()
 @ObjectType()
@@ -62,4 +63,9 @@ export class Specie extends BaseEntity {
 	@ManyToMany(() => Spell, (spell) => spell.species, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})
 	spells: Spell[];
+
+	@ManyToMany(() => Image, (image) => image.species, {nullable: true})
+	@JoinTable()
+	@Field((type) => [Image], {nullable: true})
+	images: Image[];
 }

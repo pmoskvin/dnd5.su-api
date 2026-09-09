@@ -18,6 +18,7 @@ import {
 	Ability,
 } from '../enums';
 import {Any} from '../Any';
+import {Image} from './Image';
 
 @Entity()
 @ObjectType()
@@ -133,4 +134,9 @@ export class Spell extends BaseEntity {
 	@JoinTable()
 	@Field((type) => [Feature], {nullable: true})
 	features: Feature[];
+
+	@ManyToMany(() => Image, (image) => image.spells, {nullable: true})
+	@JoinTable()
+	@Field((type) => [Image], {nullable: true})
+	images: Image[];
 }
