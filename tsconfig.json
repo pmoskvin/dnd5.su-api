@@ -1,17 +1,18 @@
 {
    "compilerOptions": {
-      "lib": [
-         "es5",
-         "es6",
-         "ESNext",
-         "es2018", "esnext.asynciterable"
-      ],
-      "target": "ESNext",
+      "lib": ["ESNext"],
+      "target": "ES2022",
       "module": "commonjs",
       "moduleResolution": "node",
+      "rootDir": "./src",
       "outDir": "./build",
       "emitDecoratorMetadata": true,
       "experimentalDecorators": true,
+      "esModuleInterop": true,
+      "skipLibCheck": true,
+      "resolveJsonModule": true,
       "sourceMap": true
-   }
+   },
+   "include": ["src/**/*"],
+   "exclude": ["node_modules", "build"]
 }

@@ -1,9 +1,10 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {Spell} from './Spell';
-import {FeatCategory, Source} from '../enums';
-import {Any} from '../Any';
-import {Image} from './Image';
+import {Spell} from '../spell/Spell';
+import {FeatCategory, Source} from '../../enums';
+import {Any} from '../../Any';
+import {Image} from '../image/Image';
+import {FeatImage} from './FeatImage';
 
 @Entity()
 @ObjectType()
@@ -65,8 +66,13 @@ export class Feat extends BaseEntity {
 	@Field((type) => [Spell], {nullable: true})
 	spells: Spell[];
 
-	@ManyToMany(() => Image, (image) => image.feats, {nullable: true})
-	@JoinTable()
-	@Field((type) => [Image], {nullable: true})
-	images: Image[];
+	@OneToMany(() => FeatImage, (l) => l.feat)
+	imageLinks: FeatImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
 }

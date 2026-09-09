@@ -1,6 +1,6 @@
 import {Arg, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
-import {Origin} from '../entity/Origin';
+import {Origin} from '../entity/origin/Origin';
 import {OriginInput} from '../inputs/OriginInput';
 import {Ability, SourceBook} from '../enums';
 import {Any} from '../Any';
@@ -49,9 +49,12 @@ export class OriginResolver {
 
 	@Query(() => Origin)
 	async origin(@Arg('id') id: string) {
-		return Origin.findOne({
-			where: {id},
-		});
+		return Origin.createQueryBuilder('origin')
+			.leftJoinAndSelect('origin.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
+			.where('origin.id = :id', {id})
+			.getOne();
 	}
 
 	@Mutation((returns) => Origin)

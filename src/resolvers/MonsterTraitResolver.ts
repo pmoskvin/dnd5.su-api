@@ -1,8 +1,8 @@
 import {Arg, Resolver, Mutation, Query} from 'type-graphql';
 import {Service} from 'typedi';
 import {MonsterTraitInput} from '../inputs/MonsterTraitInput';
-import {MonsterTrait} from '../entity/MonsterTrait';
-import {Feature} from '../entity/Feature';
+import {MonsterTrait} from '../entity/monster/MonsterTrait';
+import {Feature} from '../entity/feature/Feature';
 
 @Resolver(() => MonsterTrait)
 @Service()

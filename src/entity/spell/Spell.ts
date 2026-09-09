@@ -1,10 +1,10 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {Class} from './Class';
-import {SubClass} from './SubClass';
-import {Feat} from './Feat';
-import {Specie} from './Specie';
-import {Feature} from './Feature';
+import {Class} from '../class/Class';
+import {SubClass} from '../class/SubClass';
+import {Feat} from '../feat/Feat';
+import {Specie} from '../specie/Specie';
+import {Feature} from '../feature/Feature';
 import {
 	AttackType,
 	SpellComponent,
@@ -16,9 +16,10 @@ import {
 	SpellDuration,
 	ConditionType,
 	Ability,
-} from '../enums';
-import {Any} from '../Any';
-import {Image} from './Image';
+} from '../../enums';
+import {Any} from '../../Any';
+import {Image} from '../image/Image';
+import {SpellImage} from './SpellImage';
 
 @Entity()
 @ObjectType()
@@ -135,8 +136,13 @@ export class Spell extends BaseEntity {
 	@Field((type) => [Feature], {nullable: true})
 	features: Feature[];
 
-	@ManyToMany(() => Image, (image) => image.spells, {nullable: true})
-	@JoinTable()
-	@Field((type) => [Image], {nullable: true})
-	images: Image[];
+	@OneToMany(() => SpellImage, (l) => l.spell)
+	imageLinks: SpellImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
 }

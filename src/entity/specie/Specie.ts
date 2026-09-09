@@ -1,10 +1,11 @@
 import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany, JoinTable} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {Feature} from './Feature';
-import {Spell} from './Spell';
-import {RaceSize, Source} from '../enums';
-import {Any} from '../Any';
-import {Image} from './Image';
+import {Feature} from '../feature/Feature';
+import {Spell} from '../spell/Spell';
+import {RaceSize, Source} from '../../enums';
+import {Any} from '../../Any';
+import {Image} from '../image/Image';
+import {SpecieImage} from './SpecieImage';
 
 @Entity()
 @ObjectType()
@@ -64,8 +65,13 @@ export class Specie extends BaseEntity {
 	@Field((type) => [Spell], {nullable: true})
 	spells: Spell[];
 
-	@ManyToMany(() => Image, (image) => image.species, {nullable: true})
-	@JoinTable()
-	@Field((type) => [Image], {nullable: true})
-	images: Image[];
+	@OneToMany(() => SpecieImage, (l) => l.specie)
+	imageLinks: SpecieImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
 }

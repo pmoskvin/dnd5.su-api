@@ -1,7 +1,7 @@
 import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
 import {Field, Int, ObjectType} from 'type-graphql';
-import {SubClass} from './SubClass';
-import {Spell} from './Spell';
+import {SubClass} from '../class/SubClass';
+import {Spell} from '../spell/Spell';
 import {
 	CharacterAbilities,
 	CharacterClass,
@@ -10,10 +10,10 @@ import {
 	CharacterSkills,
 	CharacterSpell,
 	CharacterSpellSlot,
-} from '../enums';
-import {Any} from '../Any';
-import {Specie} from './Specie';
-import {Class} from './Class';
+} from '../../enums';
+import {Any} from '../../Any';
+import {Specie} from '../specie/Specie';
+import {Class} from '../class/Class';
 
 @Entity()
 @ObjectType()

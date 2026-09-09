@@ -1,0 +1,68 @@
+import {Entity, Column, BaseEntity, ManyToOne, PrimaryGeneratedColumn, ManyToMany, OneToMany} from 'typeorm';
+import {Field, ObjectType} from 'type-graphql';
+import {Monster} from '../monster/Monster';
+import {Item} from '../item/Item';
+import {MonsterImage} from '../monster/MonsterImage';
+import {ItemImage} from '../item/ItemImage';
+import {OriginImage} from '../origin/OriginImage';
+import {FeatImage} from '../feat/FeatImage';
+import {SpecieImage} from '../specie/SpecieImage';
+import {SpellImage} from '../spell/SpellImage';
+import {Origin} from '../origin/Origin';
+import {Spell} from '../spell/Spell';
+import {Feat} from '../feat/Feat';
+import {Specie} from '../specie/Specie';
+
+@Entity()
+@ObjectType()
+export class Image extends BaseEntity {
+	@PrimaryGeneratedColumn('uuid')
+	@Field()
+	id: string;
+
+	@Column()
+	@Field()
+	path: string;
+
+	@Column()
+	@Field()
+	trumbPath: string;
+
+	@Column({type: 'longtext', nullable: true})
+	@Field({nullable: true})
+	description?: string | null;
+
+	@Column({type: 'longtext', nullable: true})
+	@Field({nullable: true})
+	originDescription?: string | null;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	credits: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	width: number;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	height: number;
+
+	@OneToMany(() => MonsterImage, (l) => l.image)
+	monsterLinks: MonsterImage[];
+
+	@OneToMany(() => ItemImage, (l) => l.image)
+	itemLinks: ItemImage[];
+
+	@OneToMany(() => OriginImage, (l) => l.image)
+	originLinks: OriginImage[];
+
+	@OneToMany(() => SpellImage, (l) => l.image)
+	spellLinks: SpellImage[];
+
+	@OneToMany(() => FeatImage, (l) => l.image)
+	featLinks: FeatImage[];
+
+	@OneToMany(() => SpecieImage, (l) => l.image)
+	specieLinks: SpecieImage[];
+}

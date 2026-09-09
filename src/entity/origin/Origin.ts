@@ -1,8 +1,9 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, OneToOne, ManyToMany, JoinTable} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, OneToOne, ManyToMany, JoinTable, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {Feature} from './Feature';
-import {Ability, Source} from '../enums';
-import {Image} from './Image';
+import {Feature} from '../feature/Feature';
+import {Ability, Source} from '../../enums';
+import {Image} from '../image/Image';
+import {OriginImage} from './OriginImage';
 
 @Entity()
 @ObjectType()
@@ -51,8 +52,13 @@ export class Origin extends BaseEntity {
 	@Field(() => [Source!], {nullable: true})
 	source: Source[];
 
-	@ManyToMany(() => Image, (image) => image.origins, {nullable: true})
-	@JoinTable()
-	@Field((type) => [Image], {nullable: true})
-	images: Image[];
+	@OneToMany(() => OriginImage, (l) => l.origin)
+	imageLinks: OriginImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
 }

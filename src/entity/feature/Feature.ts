@@ -1,11 +1,11 @@
 import {Entity, PrimaryColumn, Column, ManyToOne, BaseEntity, OneToOne, JoinColumn, ManyToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {Class} from './Class';
-import {SubClass} from './SubClass';
-import {Spell} from './Spell';
-import {Specie} from './Specie';
-import {FeatureType, Source} from '../enums';
-import {Any} from '../Any';
+import {Class} from '../class/Class';
+import {SubClass} from '../class/SubClass';
+import {Spell} from '../spell/Spell';
+import {Specie} from '../specie/Specie';
+import {FeatureType, Source} from '../../enums';
+import {Any} from '../../Any';
 
 @Entity()
 @ObjectType()

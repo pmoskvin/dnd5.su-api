@@ -1,6 +1,6 @@
 import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
-import {Feat} from '../entity/Feat';
+import {Feat} from '../entity/feat/Feat';
 import {FeatInput} from '../inputs/FeatInput';
 import {FeatCategory, SourceBook} from '../enums';
 import {Any} from '../Any';
@@ -33,7 +33,12 @@ export class FeatResolver {
 
 	@Query(() => Feat)
 	async feat(@Arg('id') id: string) {
-		return Feat.createQueryBuilder('feat').where('feat.id = :id', {id}).getOne();
+		return Feat.createQueryBuilder('feat')
+			.leftJoinAndSelect('feat.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
+			.where('feat.id = :id', {id})
+			.getOne();
 	}
 
 	@Query((returns) => [Feat])

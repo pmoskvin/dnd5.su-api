@@ -1,9 +1,9 @@
 import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
-import {Item} from '../entity/Item';
+import {Item} from '../entity/item/Item';
 import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
-import {Monster} from '../entity/Monster';
+import {Monster} from '../entity/monster/Monster';
 import {ItemRarity, ItemType, SourceBook} from '../enums';
 import {Any} from '../Any';
 
@@ -78,7 +78,9 @@ export class ItemResolver {
 	@Query(() => Item)
 	async item(@Arg('id') id: string) {
 		const item = await Item.createQueryBuilder('item')
-			.leftJoinAndSelect('item.images', 'images')
+			.leftJoinAndSelect('item.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
 			.where('item.id = :id', {id})
 			.getOne();
 

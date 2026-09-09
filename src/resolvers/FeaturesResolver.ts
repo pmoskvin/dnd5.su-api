@@ -1,9 +1,9 @@
-import {Class} from '../entity/Class';
+import {Class} from '../entity/class/Class';
 import {Arg, Root, Query, Resolver, Mutation, Authorized} from 'type-graphql';
 import {Service} from 'typedi';
 import {ClassInput} from '../inputs/ClassInput';
-import {Feature} from '../entity/Feature';
-import {SubClass} from '../entity/SubClass';
+import {Feature} from '../entity/feature/Feature';
+import {SubClass} from '../entity/class/SubClass';
 import {SubClassInput} from '../inputs/SubClassInput';
 import {FeatureInput} from '../inputs/FeatureInput';
 

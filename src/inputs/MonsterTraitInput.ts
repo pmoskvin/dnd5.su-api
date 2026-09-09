@@ -1,5 +1,5 @@
 import {Field, InputType} from 'type-graphql';
-import {MonsterTrait} from '../entity/MonsterTrait';
+import {MonsterTrait} from '../entity/monster/MonsterTrait';
 import {ActionType, TraitType} from '../enums';
 
 @InputType()

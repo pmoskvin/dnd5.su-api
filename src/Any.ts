@@ -4,12 +4,11 @@ export const Any = new GraphQLScalarType({
 	name: 'Any',
 	description: 'Any',
 
-	serialize(value): string {
-		// check the type of received value
+	// значение отдаётся и принимается как есть: в graphql 16 аргументы скаляров типизированы unknown
+	serialize(value: unknown) {
 		return value;
 	},
-	parseValue(value: string) {
-		// check the type of received value
+	parseValue(value: unknown) {
 		return value;
 	},
 });

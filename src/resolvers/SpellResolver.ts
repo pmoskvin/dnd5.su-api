@@ -1,8 +1,8 @@
 import {Arg, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
-import {Spell} from '../entity/Spell';
+import {Spell} from '../entity/spell/Spell';
 import {SpellInput} from '../inputs/SpellInput';
-import {Feature} from '../entity/Feature';
+import {Feature} from '../entity/feature/Feature';
 import {Any} from '../Any';
 import {DamageType, SourceBook, SpellSchool} from '../enums';
 
@@ -131,6 +131,9 @@ export class SpellResolver {
 			.leftJoinAndSelect('spell.feats', 'feat')
 			.leftJoinAndSelect('spell.features', 'feature')
 			.leftJoinAndSelect('spell.subClasses', 'subClass')
+			.leftJoinAndSelect('spell.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
 			.addOrderBy('class.title', 'ASC')
 			.addOrderBy('feat.title', 'ASC')
 			.addOrderBy('feature.title', 'ASC')

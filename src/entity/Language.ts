@@ -1,8 +1,8 @@
 import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
-import {SubClass} from './SubClass';
-import {Feature} from './Feature';
-import {Spell} from './Spell';
+import {SubClass} from './class/SubClass';
+import {Feature} from './feature/Feature';
+import {Spell} from './spell/Spell';
 import {JsonScalar} from '../JsonScalar';
 import {Ability, GrammaticalCase, Source} from '../enums';
 import {Any} from '../Any';

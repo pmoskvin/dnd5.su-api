@@ -1,13 +1,13 @@
 import {Arg, Authorized, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
-import {Monster} from '../entity/Monster';
-import {MonsterTrait} from '../entity/MonsterTrait';
-import {MonsterGroup} from '../entity/MonsterGroup';
-import {Item} from '../entity/Item';
+import {Monster} from '../entity/monster/Monster';
+import {MonsterTrait} from '../entity/monster/MonsterTrait';
+import {MonsterGroup} from '../entity/monster/MonsterGroup';
+import {Item} from '../entity/item/Item';
 import {Language} from '../entity/Language';
 import {MonsterInput} from '../inputs/MonsterInput';
 import onlyUnique from '../lib/onlyUnique';
-import {Spell} from '../entity/Spell';
+import {Spell} from '../entity/spell/Spell';
 import {SourceBook} from '../enums';
 import {Any} from '../Any';
 
@@ -181,7 +181,9 @@ export class MonsterResolver {
 	async monster(@Arg('id') id: string) {
 		const monster = await Monster.createQueryBuilder('monster')
 			.leftJoinAndSelect('monster.monsterLair', 'monsterLair')
-			.leftJoinAndSelect('monster.images', 'images')
+			.leftJoinAndSelect('monster.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
 			.where('monster.id = :id', {id})
 			.getOne();
 

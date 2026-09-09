@@ -1,10 +1,10 @@
-import {Class} from '../entity/Class';
+import {Class} from '../entity/class/Class';
 import {Arg, Args, Authorized, FieldResolver, Int, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {ClassInput} from '../inputs/ClassInput';
-import {Feature} from '../entity/Feature';
-import {SubClass} from '../entity/SubClass';
-import {Spell} from '../entity/Spell';
+import {Feature} from '../entity/feature/Feature';
+import {SubClass} from '../entity/class/SubClass';
+import {Spell} from '../entity/spell/Spell';
 import {In} from 'typeorm';
 
 @Resolver(() => Class)

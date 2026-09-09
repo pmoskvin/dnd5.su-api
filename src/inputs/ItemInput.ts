@@ -1,5 +1,5 @@
 import {Field, InputType} from 'type-graphql';
-import {Item} from '../entity/Item';
+import {Item} from '../entity/item/Item';
 import {
 	AgeType,
 	DamageType,

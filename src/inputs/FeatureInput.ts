@@ -1,5 +1,5 @@
 import {Field, InputType} from 'type-graphql';
-import {Feature} from '../entity/Feature';
+import {Feature} from '../entity/feature/Feature';
 import {Source} from '../enums';
 import SourceInput from './SourceInput';
 

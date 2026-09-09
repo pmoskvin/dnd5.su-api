@@ -1,14 +1,15 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, OneToMany, ManyToOne, ManyToMany, JoinTable} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, OneToMany, ManyToOne, ManyToMany, JoinTable, JoinColumn} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {MonsterTrait} from './MonsterTrait';
 import {MonsterGroup} from './MonsterGroup';
-import {Size, Source} from '../enums';
-import {Item} from './Item';
-import {Any} from '../Any';
+import {Size, Source} from '../../enums';
+import {Item} from '../item/Item';
+import {Any} from '../../Any';
 import {MonsterLair} from './MonsterLair';
-import {Image} from './Image';
+import {Image} from '../image/Image';
+import {MonsterImage} from './MonsterImage';
 import {MonsterKeyword} from './MonsterKeyword';
-import {SimpleArrayTransformer} from '../lib/SimpleArrayTransformer';
+import {SimpleArrayTransformer} from '../../lib/SimpleArrayTransformer';
 
 @Entity()
 @ObjectType()
@@ -314,8 +315,19 @@ export class Monster extends BaseEntity {
 	@Field(() => [MonsterTrait], {nullable: true})
 	lairTraits: MonsterTrait;
 
-	@ManyToMany(() => Image, (image) => image.monsters, {nullable: true})
-	@JoinTable()
-	@Field((type) => [Image], {nullable: true})
-	images: Image[];
+	@OneToMany(() => MonsterImage, (l) => l.monster)
+	imageLinks: MonsterImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
+
+	// Токен для карты — одна картинка, отдельная от галереи
+	@ManyToOne(() => Image, {nullable: true})
+	@JoinColumn()
+	@Field(() => Image, {nullable: true})
+	token?: Image | null;
 }

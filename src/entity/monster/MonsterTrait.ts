@@ -1,7 +1,7 @@
 import {Entity, Column, BaseEntity, ManyToOne, PrimaryGeneratedColumn} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Monster} from './Monster';
-import {ActionType, TraitSpellLine, TraitType} from '../enums';
+import {ActionType, TraitSpellLine, TraitType} from '../../enums';
 import {MonsterLair} from './MonsterLair';
 
 @Entity()

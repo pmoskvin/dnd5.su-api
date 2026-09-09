@@ -1,8 +1,8 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
-import {Specie} from '../entity/Specie';
+import {Specie} from '../entity/specie/Specie';
 import {SpecieInput} from '../inputs/SpecieInput';
-import {Feature} from '../entity/Feature';
+import {Feature} from '../entity/feature/Feature';
 
 @Resolver(() => Specie)
 @Service()
@@ -23,6 +23,9 @@ export class SpecieResolver {
 	@Query(() => Specie)
 	async specie(@Arg('id') id: string) {
 		return Specie.createQueryBuilder('specie')
+			.leftJoinAndSelect('specie.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
 			.addOrderBy('specie.title', 'ASC')
 			.where('specie.id = :id', {id})
 			.getOne();

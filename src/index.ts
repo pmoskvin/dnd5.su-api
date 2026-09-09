@@ -1,64 +1,40 @@
 import 'reflect-metadata';
-import * as express from 'express';
-import {Container} from 'typedi';
-import {buildSchema} from 'type-graphql';
-import {useContainer} from 'typeorm';
-import {ApolloServer} from 'apollo-server-express';
-import {ClassResolver} from './resolvers/ClassResolver';
-import {FeaturesResolver} from './resolvers/FeaturesResolver';
-import {SpellResolver} from './resolvers/SpellResolver';
-import {SpecieResolver} from './resolvers/SpecieResolver';
-import {SubClassResolver} from './resolvers/SubClassResolver';
-import {OriginResolver} from './resolvers/OriginResolver';
-import {FeatResolver} from './resolvers/FeatResolver';
-import {MonsterResolver} from './resolvers/MonsterResolver';
-import {UserResolver} from './resolvers/UserResolver';
-import * as session from 'express-session';
-import * as fileStore from 'session-file-store';
-import {authChecker} from './lib/auth-checker';
-import createResolverContext from './lib/createResolverContext';
-import {ItemResolver} from './resolvers/ItemResolver';
-const FileStore = fileStore(session);
 import {config} from 'dotenv';
 config();
-import {AppDataSource} from './data-source';
-import {CharacterResolver} from './resolvers/CharacterResolver';
-import {LanguageResolver} from './resolvers/LanguageResolver';
-import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
-import {GlossaryResolver} from './resolvers/GlossaryResolver';
 
-const PORT = process.env.SERVER_PORT || 4000;
+import {resolve} from 'path';
+
+import express from 'express';
+import session from 'express-session';
+import fileStore from 'session-file-store';
+import {Container} from 'typedi';
+import {useContainer} from 'typeorm';
+import {ApolloServer} from '@apollo/server';
+import {expressMiddleware} from '@as-integrations/express5';
+
+import createResolverContext from './lib/createResolverContext';
+import {Ctx} from './lib/ResolverContext';
+import {AppDataSource} from './data-source';
+import {createSchema} from './schema';
+
+const FileStore = fileStore(session);
+
+const PORT = Number(process.env.SERVER_PORT) || 4000;
+/**
+ * Каталог сессий лежит на уровень выше корня проекта: деплой синхронизирует корень через
+ * `rsync --delete`, и всё, чего нет в архиве, стирается — внутри корня сессии не пережили бы выкатку.
+ */
+const SESSIONS_PATH = process.env.SESSIONS_PATH || resolve(process.cwd(), '..', `sessions-${PORT}`);
 
 useContainer(Container);
 
 AppDataSource.initialize()
 	.then(async () => {
-		const schema = await buildSchema({
-			resolvers: [
-				ClassResolver,
-				SubClassResolver,
-				FeaturesResolver,
-				SpellResolver,
-				SpecieResolver,
-				OriginResolver,
-				FeatResolver,
-				MonsterResolver,
-				UserResolver,
-				ItemResolver,
-				CharacterResolver,
-				LanguageResolver,
-				MonsterTraitResolver,
-				GlossaryResolver,
-			],
-			container: Container,
-			authChecker,
-			validate: false,
-			dateScalarMode: 'isoDate',
-		});
+		const schema = await createSchema();
 
-		const server = new ApolloServer({schema, context: createResolverContext});
-
+		const server = new ApolloServer({schema});
 		await server.start();
+
 		const app = express();
 		app.use(
 			session({
@@ -66,14 +42,19 @@ AppDataSource.initialize()
 				saveUninitialized: true,
 				resave: false,
 				unset: 'destroy',
-				store: new FileStore({path: `../sessions-${PORT}`}),
+				store: new FileStore({path: SESSIONS_PATH}),
 			}),
 		);
 
-		server.applyMiddleware({app, cors: false});
+		// Apollo Server 5 не разбирает тело запроса сам — это делает приложение
+		app.use(
+			'/graphql',
+			express.json(),
+			expressMiddleware(server, {context: async (ctx) => createResolverContext(ctx as Ctx)}),
+		);
 
 		app.listen(PORT, () => {
-			console.log(`Server is running, GraphQL Playground available at http://localhost:${PORT}/graphql`);
+			console.log(`Server is running, GraphQL available at http://localhost:${PORT}/graphql`);
 		});
 	})
 	.catch((error) => console.log(error));

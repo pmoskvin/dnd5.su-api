@@ -1,0 +1,45 @@
+import {Container} from 'typedi';
+import {buildSchema} from 'type-graphql';
+import type {GraphQLSchema} from 'graphql';
+
+import {authChecker} from './lib/auth-checker';
+
+import {ClassResolver} from './resolvers/ClassResolver';
+import {FeaturesResolver} from './resolvers/FeaturesResolver';
+import {SpellResolver} from './resolvers/SpellResolver';
+import {SpecieResolver} from './resolvers/SpecieResolver';
+import {SubClassResolver} from './resolvers/SubClassResolver';
+import {OriginResolver} from './resolvers/OriginResolver';
+import {FeatResolver} from './resolvers/FeatResolver';
+import {MonsterResolver} from './resolvers/MonsterResolver';
+import {UserResolver} from './resolvers/UserResolver';
+import {ItemResolver} from './resolvers/ItemResolver';
+import {CharacterResolver} from './resolvers/CharacterResolver';
+import {LanguageResolver} from './resolvers/LanguageResolver';
+import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
+import {GlossaryResolver} from './resolvers/GlossaryResolver';
+
+/** Схема собирается отдельно от сервера — так её можно построить без подключения к базе */
+export function createSchema(): Promise<GraphQLSchema> {
+	return buildSchema({
+		resolvers: [
+			ClassResolver,
+			SubClassResolver,
+			FeaturesResolver,
+			SpellResolver,
+			SpecieResolver,
+			OriginResolver,
+			FeatResolver,
+			MonsterResolver,
+			UserResolver,
+			ItemResolver,
+			CharacterResolver,
+			LanguageResolver,
+			MonsterTraitResolver,
+			GlossaryResolver,
+		],
+		container: Container,
+		authChecker,
+		validate: false,
+	});
+}

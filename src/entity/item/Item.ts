@@ -1,6 +1,6 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable} from 'typeorm';
+import {Entity, PrimaryColumn, Column, BaseEntity, ManyToMany, JoinTable, OneToMany} from 'typeorm';
 import {Field, Float, Int, ObjectType} from 'type-graphql';
-import {Any} from '../Any';
+import {Any} from '../../Any';
 import {
 	AgeType,
 	ConditionType,
@@ -15,9 +15,10 @@ import {
 	WeaponCategory,
 	WeaponMastery,
 	WeaponProperty,
-} from '../enums';
-import {Monster} from './Monster';
-import {Image} from './Image';
+} from '../../enums';
+import {Monster} from '../monster/Monster';
+import {Image} from '../image/Image';
+import {ItemImage} from './ItemImage';
 
 @Entity()
 @ObjectType()
@@ -407,8 +408,13 @@ export class Item extends BaseEntity {
 	@Field(() => [String], {nullable: true})
 	sets: string[];
 
-	@ManyToMany(() => Image, (image) => image.items, {nullable: true})
-	@JoinTable()
-	@Field((type) => [Image], {nullable: true})
-	images: Image[];
+	@OneToMany(() => ItemImage, (l) => l.item)
+	imageLinks: ItemImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
 }

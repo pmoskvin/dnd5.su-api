@@ -1,14 +1,14 @@
-import {Class} from '../entity/Class';
+import {Class} from '../entity/class/Class';
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {ClassInput} from '../inputs/ClassInput';
-import {Feature} from '../entity/Feature';
-import {SubClass} from '../entity/SubClass';
-import {Spell} from '../entity/Spell';
-import {Character} from '../entity/Character';
+import {Feature} from '../entity/feature/Feature';
+import {SubClass} from '../entity/class/SubClass';
+import {Spell} from '../entity/spell/Spell';
+import {Character} from '../entity/character/Character';
 import onlyUnique from '../lib/onlyUnique';
 import {In} from 'typeorm';
-import {Specie} from '../entity/Specie';
+import {Specie} from '../entity/specie/Specie';
 import {CharacterInput} from '../inputs/CharacterInput';
 
 @Resolver(() => Character)
