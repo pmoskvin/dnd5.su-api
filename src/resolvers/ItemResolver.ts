@@ -27,6 +27,7 @@ export class ItemResolver {
 		const query = Item.createQueryBuilder('item')
 			.select([
 				'item.id',
+				'item.updatedAt',
 				'item.title',
 				'item.type',
 				'item.wondrous',

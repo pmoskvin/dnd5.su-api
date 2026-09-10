@@ -1,13 +1,14 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, ManyToOne, JoinColumn} from 'typeorm';
+import {Entity, PrimaryColumn, Column, ManyToOne, JoinColumn} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Monster} from './Monster';
 import {Image} from '../image/Image';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 // Связка «monster ↔ картинка». Отдельная сущность, а не @JoinTable, чтобы держать
 // порядок картинок в галерее: @ManyToMany своих колонок не допускает.
 @Entity('monster_image')
 @ObjectType()
-export class MonsterImage extends BaseEntity {
+export class MonsterImage extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	monsterId: string;

@@ -108,7 +108,7 @@ export class SpellResolver {
 	async spellsWithClasses() {
 		const query = Spell.createQueryBuilder('spell')
 			.leftJoinAndSelect('spell.classes', 'class')
-			.select(['spell.id', 'spell.title', 'spell.level', 'class.id', 'class.title'])
+			.select(['spell.id', 'spell.title', 'spell.level', 'spell.updatedAt', 'class.id', 'class.title', 'class.updatedAt'])
 			.addOrderBy('spell.level', 'ASC')
 			.addOrderBy('spell.title', 'ASC');
 

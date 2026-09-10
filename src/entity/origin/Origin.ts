@@ -1,13 +1,14 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, OneToOne, ManyToMany, JoinTable, OneToMany} from 'typeorm';
+import {Entity, PrimaryColumn, Column, OneToOne, ManyToMany, JoinTable, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Feature} from '../feature/Feature';
 import {Ability, Source} from '../../enums';
 import {Image} from '../image/Image';
 import {OriginImage} from './OriginImage';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 @Entity()
 @ObjectType()
-export class Origin extends BaseEntity {
+export class Origin extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;

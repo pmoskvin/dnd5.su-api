@@ -1,13 +1,14 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, ManyToOne, JoinColumn} from 'typeorm';
+import {Entity, PrimaryColumn, Column, ManyToOne, JoinColumn} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {SubClass} from './SubClass';
 import {Image} from '../image/Image';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 // Связка «subClass ↔ картинка». Отдельная сущность, а не @JoinTable, чтобы держать
 // порядок картинок в галерее: @ManyToMany своих колонок не допускает.
 @Entity('sub_class_image')
 @ObjectType()
-export class SubClassImage extends BaseEntity {
+export class SubClassImage extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	subClassId: string;

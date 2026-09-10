@@ -1,4 +1,4 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, OneToMany, ManyToOne, ManyToMany, JoinTable, JoinColumn} from 'typeorm';
+import {Entity, PrimaryColumn, Column, OneToMany, ManyToOne, ManyToMany, JoinTable, JoinColumn} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {MonsterTrait} from './MonsterTrait';
 import {MonsterGroup} from './MonsterGroup';
@@ -10,10 +10,11 @@ import {Image} from '../image/Image';
 import {MonsterImage} from './MonsterImage';
 import {MonsterKeyword} from './MonsterKeyword';
 import {SimpleArrayTransformer} from '../../lib/SimpleArrayTransformer';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 @Entity()
 @ObjectType()
-export class Monster extends BaseEntity {
+export class Monster extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;

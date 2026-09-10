@@ -1,12 +1,13 @@
-import {Entity, Column, BaseEntity, ManyToOne, PrimaryGeneratedColumn} from 'typeorm';
+import {Entity, Column, ManyToOne, PrimaryGeneratedColumn} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Monster} from './Monster';
 import {ActionType, TraitSpellLine, TraitType} from '../../enums';
 import {MonsterLair} from './MonsterLair';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 @Entity()
 @ObjectType()
-export class MonsterTrait extends BaseEntity {
+export class MonsterTrait extends TimestampedEntity {
 	@PrimaryGeneratedColumn('uuid')
 	@Field()
 	id: string;

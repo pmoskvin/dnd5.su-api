@@ -1,10 +1,11 @@
-import {Entity, PrimaryColumn, Column, BaseEntity} from 'typeorm';
+import {Entity, PrimaryColumn, Column} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {ArticleType, Source} from '../enums';
+import {TimestampedEntity} from './TimestampedEntity';
 
 @Entity()
 @ObjectType()
-export class Article extends BaseEntity {
+export class Article extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;

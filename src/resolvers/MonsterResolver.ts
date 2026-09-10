@@ -23,6 +23,7 @@ export class MonsterResolver {
 		const query = Monster.createQueryBuilder('monster')
 			.select([
 				'monster.id',
+				'monster.updatedAt',
 				'monster.title',
 				'monster.originalTitle',
 				'monster.alternativeTitles',
@@ -71,7 +72,7 @@ export class MonsterResolver {
 
 		if (spellIds.length > 0) {
 			const spells = await Spell.createQueryBuilder('spell')
-				.select(['spell.id', 'spell.title'])
+				.select(['spell.id', 'spell.title', 'spell.updatedAt'])
 				.where('spell.id IN (:...ids)', {ids: spellIds})
 				.getMany();
 
@@ -195,7 +196,7 @@ export class MonsterResolver {
 
 		if (monster.languages || monster.understandLanguages) {
 			const languages = await Language.createQueryBuilder('language')
-				.select(['language.originalTitle', 'language.title'])
+				.select(['language.originalTitle', 'language.title', 'language.updatedAt'])
 				.getMany();
 
 			if (monster.languages)
@@ -210,7 +211,7 @@ export class MonsterResolver {
 		if (monster.gear) {
 			const ids = monster.gear.map((g) => g.id);
 			monster.gear = await Item.createQueryBuilder('item')
-				.select(['item.id', 'item.title'])
+				.select(['item.id', 'item.title', 'item.updatedAt'])
 				.where('item.id IN (:...ids)', {ids})
 				.getMany();
 		}

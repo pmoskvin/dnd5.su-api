@@ -1,11 +1,12 @@
-import {Entity, PrimaryColumn, Column, BaseEntity, OneToMany} from 'typeorm';
+import {Entity, PrimaryColumn, Column, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {MonsterTrait} from './MonsterTrait';
 import {Monster} from './Monster';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 @Entity()
 @ObjectType()
-export class MonsterLair extends BaseEntity {
+export class MonsterLair extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;

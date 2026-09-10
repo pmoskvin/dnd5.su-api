@@ -1,4 +1,4 @@
-import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
+import {Entity, PrimaryColumn, Column, OneToMany, ManyToMany} from 'typeorm';
 import {ClassImage} from './ClassImage';
 import {Image} from '../image/Image';
 import {Field, ObjectType} from 'type-graphql';
@@ -7,10 +7,11 @@ import {Feature} from '../feature/Feature';
 import {Spell} from '../spell/Spell';
 import {Ability, GrammaticalCase, Source} from '../../enums';
 import {Any} from '../../Any';
+import {TimestampedEntity} from '../TimestampedEntity';
 
 @Entity()
 @ObjectType()
-export class Class extends BaseEntity {
+export class Class extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;
