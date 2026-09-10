@@ -65,6 +65,9 @@ export class ClassResolver {
 	async class(@Arg('id') id: string, @Arg('level', () => Int, {nullable: true}) level: number) {
 		return {
 			...(await Class.createQueryBuilder('class')
+				.leftJoinAndSelect('class.imageLinks', 'imageLinks')
+				.leftJoinAndSelect('imageLinks.image', 'image')
+				.addOrderBy('imageLinks.sortOrder', 'ASC')
 				.addOrderBy('class.title', 'ASC')
 				.where('class.id = :id', {id})
 				.getOne()),

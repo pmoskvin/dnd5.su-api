@@ -183,6 +183,7 @@ export class MonsterResolver {
 			.leftJoinAndSelect('monster.monsterLair', 'monsterLair')
 			.leftJoinAndSelect('monster.imageLinks', 'imageLinks')
 			.leftJoinAndSelect('imageLinks.image', 'image')
+			.leftJoinAndSelect('monster.token', 'token')
 			.addOrderBy('imageLinks.sortOrder', 'ASC')
 			.where('monster.id = :id', {id})
 			.getOne();

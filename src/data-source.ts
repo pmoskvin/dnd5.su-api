@@ -9,6 +9,8 @@ import {Feat} from './entity/feat/Feat';
 import {Feature} from './entity/feature/Feature';
 import {GlossaryItem} from './entity/GlossaryItem';
 import {Image} from './entity/image/Image';
+import {SubClassImage} from './entity/class/SubClassImage';
+import {ClassImage} from './entity/class/ClassImage';
 import {SpellImage} from './entity/spell/SpellImage';
 import {SpecieImage} from './entity/specie/SpecieImage';
 import {OriginImage} from './entity/origin/OriginImage';
@@ -48,6 +50,8 @@ export const AppDataSource = new DataSource({
 		Feature,
 		GlossaryItem,
 		Image,
+		SubClassImage,
+		ClassImage,
 		FeatImage,
 		ItemImage,
 		MonsterImage,

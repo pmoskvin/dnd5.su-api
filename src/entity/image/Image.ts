@@ -1,4 +1,6 @@
 import {Entity, Column, BaseEntity, ManyToOne, PrimaryGeneratedColumn, ManyToMany, OneToMany} from 'typeorm';
+import {SubClassImage} from '../class/SubClassImage';
+import {ClassImage} from '../class/ClassImage';
 import {Field, ObjectType} from 'type-graphql';
 import {Monster} from '../monster/Monster';
 import {Item} from '../item/Item';
@@ -23,10 +25,6 @@ export class Image extends BaseEntity {
 	@Column()
 	@Field()
 	path: string;
-
-	@Column()
-	@Field()
-	trumbPath: string;
 
 	@Column({type: 'longtext', nullable: true})
 	@Field({nullable: true})
@@ -65,4 +63,8 @@ export class Image extends BaseEntity {
 
 	@OneToMany(() => SpecieImage, (l) => l.image)
 	specieLinks: SpecieImage[];
+	@OneToMany(() => ClassImage, (l) => l.image)
+	classLinks: ClassImage[];
+	@OneToMany(() => SubClassImage, (l) => l.image)
+	subClassLinks: SubClassImage[];
 }

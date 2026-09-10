@@ -1,4 +1,6 @@
 import {Entity, PrimaryColumn, Column, OneToMany, BaseEntity, ManyToMany} from 'typeorm';
+import {ClassImage} from './ClassImage';
+import {Image} from '../image/Image';
 import {Field, ObjectType} from 'type-graphql';
 import {SubClass} from './SubClass';
 import {Feature} from '../feature/Feature';
@@ -108,4 +110,13 @@ export class Class extends BaseEntity {
 	@ManyToMany(() => Spell, (spell) => spell.classes, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})
 	spells: Spell[];
+	@OneToMany(() => ClassImage, (l) => l.class)
+	imageLinks: ClassImage[];
+
+	// Картинки галереи в порядке sortOrder
+	@Field(() => [Image], {nullable: true})
+	get images(): Image[] | null {
+		if (!this.imageLinks) return null;
+		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);
+	}
 }

@@ -10,7 +10,12 @@ import {Feature} from '../entity/feature/Feature';
 export class SubClassResolver {
 	@Query(() => SubClass)
 	async subClass(@Arg('id') id: string) {
-		const subClass = await SubClass.findOne({where: {id}});
+		const subClass = await SubClass.createQueryBuilder('subClass')
+			.leftJoinAndSelect('subClass.imageLinks', 'imageLinks')
+			.leftJoinAndSelect('imageLinks.image', 'image')
+			.addOrderBy('imageLinks.sortOrder', 'ASC')
+			.where('subClass.id = :id', {id})
+			.getOne();
 		const heroClass = await Class.findOne({where: {id: subClass?.classId}});
 		subClass.classTitle = heroClass.title;
 		return subClass;
