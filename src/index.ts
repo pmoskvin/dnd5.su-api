@@ -16,6 +16,7 @@ import createResolverContext from './lib/createResolverContext';
 import {Ctx} from './lib/ResolverContext';
 import {AppDataSource} from './data-source';
 import {createSchema} from './schema';
+import {SearchIndex} from './search/search-index';
 
 const FileStore = fileStore(session);
 
@@ -34,6 +35,9 @@ AppDataSource.initialize()
 
 		const server = new ApolloServer({schema});
 		await server.start();
+
+		// индекс поиска строится в фоне: сервер отвечает сразу, первый поиск дождётся индекса
+		Container.get(SearchIndex).start();
 
 		const app = express();
 		app.use(

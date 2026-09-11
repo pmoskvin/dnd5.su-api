@@ -18,6 +18,7 @@ import {CharacterResolver} from './resolvers/CharacterResolver';
 import {LanguageResolver} from './resolvers/LanguageResolver';
 import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
 import {GlossaryResolver} from './resolvers/GlossaryResolver';
+import {SearchResolver} from './resolvers/SearchResolver';
 
 /** Схема собирается отдельно от сервера — так её можно построить без подключения к базе */
 export function createSchema(): Promise<GraphQLSchema> {
@@ -37,6 +38,7 @@ export function createSchema(): Promise<GraphQLSchema> {
 			LanguageResolver,
 			MonsterTraitResolver,
 			GlossaryResolver,
+			SearchResolver,
 		],
 		container: Container,
 		authChecker,

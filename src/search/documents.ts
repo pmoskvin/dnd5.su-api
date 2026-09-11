@@ -1,0 +1,297 @@
+import {AppDataSource} from '../data-source';
+import {FeatCategory, FeatureType} from '../enums';
+import {stripMarkup} from './strip-markup';
+import {SearchEntity, SearchSection} from './search-types';
+
+/** Запись индекса: одна сущность сайта со всем текстом, по которому её можно найти */
+export type SearchDoc = {
+	/** уникален во всём индексе: у разных таблиц id могут совпадать */
+	key: string;
+	section: SearchSection;
+	entity: SearchEntity;
+	id: string;
+	title: string;
+	originalTitle: string;
+	/** альтернативные названия через перевод строки */
+	alternativeTitles: string;
+	/** короткий текст рядом с названием: краткое описание класса, группа чудовища */
+	extra: string;
+	description: string;
+	/** особенности, действия и логово чудовища — много текста, поэтому отдельное поле с малым весом */
+	traits: string;
+	subtitle: string | null;
+	classId: string | null;
+	subClassId: string | null;
+	specieId: string | null;
+	featureType: FeatureType | null;
+};
+
+type Row = Record<string, any>;
+
+const select = (sql: string): Promise<Row[]> => AppDataSource.query(sql);
+
+/** alternativeTitles хранится то JSON-массивом (spell, monster), то строкой через запятую (simple-array) */
+function titles(value: unknown): string[] {
+	if (!value) return [];
+	if (Array.isArray(value)) return value.filter(Boolean).map(String);
+	const text = String(value).trim();
+	if (text.startsWith('[')) {
+		try {
+			return titles(JSON.parse(text));
+		} catch {
+			// не JSON — разбираем как simple-array
+		}
+	}
+	return text
+		.split(',')
+		.map((title) => title.trim())
+		.filter(Boolean);
+}
+
+/** levels — simple-array уровней, бывает пустой строкой */
+function firstLevel(levels: unknown): number | null {
+	const level = String(levels ?? '')
+		.split(',')
+		.map((value) => parseInt(value, 10))
+		.find((value) => !Number.isNaN(value));
+	return level ?? null;
+}
+
+const withLevel = (text: string, levels: unknown) => {
+	const level = firstLevel(levels);
+	return level ? `${text}, ${level}-й уровень` : text;
+};
+
+type TypeSection = {classId: string; title: string};
+
+/**
+ * Особенности вроде манёвров и метамагии не привязаны к классу — они показываются в разделе класса
+ * (class.sections). Это запасной вариант, если в разделах тип не найден.
+ */
+const FEATURE_TYPE_SECTIONS: Record<FeatureType, TypeSection> = {
+	[FeatureType.Invocation]: {classId: 'warlock', title: 'Инвокации'},
+	[FeatureType.Maneuver]: {classId: 'fighter', title: 'Манёвры'},
+	[FeatureType.Metamagic]: {classId: 'sorcerer', title: 'Метамагия'},
+	[FeatureType.WildMagic]: {classId: 'sorcerer', title: 'Дикая магия'},
+	[FeatureType.ArcaneShot]: {classId: 'fighter', title: 'Мистические выстрелы'},
+};
+
+const FEAT_CATEGORY_NAMES: Record<string, string> = {
+	[FeatCategory.Origin]: 'Черта происхождения',
+	[FeatCategory.General]: 'Универсальная черта',
+	[FeatCategory.FightingStyle]: 'Черта боевого стиля',
+	[FeatCategory.EpicBones]: 'Эпический дар',
+};
+
+function doc(fields: Partial<SearchDoc> & Pick<SearchDoc, 'section' | 'entity' | 'id' | 'title'>): SearchDoc {
+	return {
+		key: `${fields.entity}:${fields.id}`,
+		originalTitle: '',
+		alternativeTitles: '',
+		extra: '',
+		description: '',
+		traits: '',
+		subtitle: null,
+		classId: null,
+		subClassId: null,
+		specieId: null,
+		featureType: null,
+		...fields,
+	};
+}
+
+/** Общие поля сущности с названиями и описанием */
+const base = (row: Row) => ({
+	id: String(row.id),
+	title: String(row.title ?? ''),
+	originalTitle: String(row.originalTitle ?? ''),
+	alternativeTitles: titles(row.alternativeTitles).join('\n'),
+	description: stripMarkup(row.description),
+});
+
+export async function loadSearchDocuments(): Promise<SearchDoc[]> {
+	const [classes, subClasses, features, species, origins, feats, spells, items, monsters, traits, lairs, groups, glossary] =
+		await Promise.all([
+			select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
+			select(
+				'SELECT id, title, originalTitle, alternativeTitles, description, levels, type, prerequisite, classId, subClassId, specieId FROM feature',
+			),
+			select('SELECT id, title, originalTitle, description FROM specie'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description FROM origin'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description, category, prerequisite FROM feat'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description, level FROM spell'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description, typeText FROM item'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description, cr, groupId, monsterLairId FROM monster'),
+			select('SELECT monsterId, monsterLairId, title, description FROM monster_trait'),
+			select('SELECT id, title, description FROM monster_lair'),
+			select('SELECT id, title FROM monster_group'),
+			select('SELECT id, title, originalTitle, description FROM glossary_item'),
+		]);
+
+	const docs: SearchDoc[] = [];
+
+	const classTitles = new Map(classes.map((row) => [row.id, row.title as string]));
+	const subClassById = new Map(subClasses.map((row) => [row.id, row]));
+	const specieTitles = new Map(species.map((row) => [row.id, row.title as string]));
+
+	// раздел класса с особенностями этого типа: [{id, type: 'Maneuver', title: 'Манёвры'}, …]
+	const typeSections = {...FEATURE_TYPE_SECTIONS};
+	for (const row of classes) {
+		const sections = typeof row.sections === 'string' ? JSON.parse(row.sections) : row.sections;
+		if (!Array.isArray(sections)) continue;
+		for (const section of sections) {
+			if (section?.type in typeSections) {
+				const type = section.type as FeatureType;
+				typeSections[type] = {classId: row.id, title: section.title || typeSections[type].title};
+			}
+		}
+	}
+
+	for (const row of classes) {
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.classes,
+				entity: SearchEntity.Class,
+				extra: stripMarkup(row.shortDescription),
+				subtitle: stripMarkup(row.shortDescription) || null,
+				classId: row.id,
+			}),
+		);
+	}
+
+	for (const row of subClasses) {
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.classes,
+				entity: SearchEntity.SubClass,
+				subtitle: classTitles.has(row.classId) ? `Подкласс, ${classTitles.get(row.classId)}` : 'Подкласс',
+				classId: row.classId,
+				subClassId: row.id,
+			}),
+		);
+	}
+
+	for (const row of features) {
+		const common = {...base(row), entity: SearchEntity.Feature, extra: stripMarkup(row.prerequisite)};
+		if (row.subClassId) {
+			const subClass = subClassById.get(row.subClassId);
+			if (!subClass) continue;
+			const owner = [classTitles.get(subClass.classId), subClass.title].filter(Boolean).join(' · ');
+			docs.push(
+				doc({
+					...common,
+					section: SearchSection.classes,
+					subtitle: withLevel(owner, row.levels),
+					classId: subClass.classId,
+					subClassId: row.subClassId,
+				}),
+			);
+		} else if (row.classId) {
+			docs.push(
+				doc({
+					...common,
+					section: SearchSection.classes,
+					subtitle: withLevel(classTitles.get(row.classId) || '', row.levels),
+					classId: row.classId,
+				}),
+			);
+		} else if (row.specieId) {
+			docs.push(
+				doc({
+					...common,
+					section: SearchSection.species,
+					subtitle: specieTitles.get(row.specieId) || null,
+					specieId: row.specieId,
+				}),
+			);
+		} else if (row.type && row.type in typeSections) {
+			const type = row.type as FeatureType;
+			const {classId, title} = typeSections[type];
+			docs.push(
+				doc({
+					...common,
+					section: SearchSection.classes,
+					subtitle: [classTitles.get(classId), title].filter(Boolean).join(', '),
+					classId,
+					featureType: type,
+				}),
+			);
+		}
+		// особенность без владельца и без типа не показывается на сайте — ссылаться некуда
+	}
+
+	for (const row of species) {
+		docs.push(doc({...base(row), section: SearchSection.species, entity: SearchEntity.Specie}));
+	}
+
+	for (const row of origins) {
+		docs.push(doc({...base(row), section: SearchSection.origins, entity: SearchEntity.Origin}));
+	}
+
+	for (const row of feats) {
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.feats,
+				entity: SearchEntity.Feat,
+				extra: stripMarkup(row.prerequisite),
+				subtitle: FEAT_CATEGORY_NAMES[row.category] || null,
+			}),
+		);
+	}
+
+	for (const row of spells) {
+		const level = Number(row.level);
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.spells,
+				entity: SearchEntity.Spell,
+				subtitle: level > 0 ? `Заклинание ${level}-го круга` : 'Фокус',
+			}),
+		);
+	}
+
+	for (const row of items) {
+		docs.push(
+			doc({...base(row), section: SearchSection.items, entity: SearchEntity.Item, extra: stripMarkup(row.typeText)}),
+		);
+	}
+
+	// особенности и действия чудовища — его текст; особенности логова — текст всех чудовищ с этим логовом
+	const traitsByMonster = new Map<string, string[]>();
+	const traitsByLair = new Map<string, string[]>();
+	for (const row of traits) {
+		const text = `${row.title ?? ''}. ${stripMarkup(row.description)}`;
+		if (row.monsterId) (traitsByMonster.get(row.monsterId) ?? traitsByMonster.set(row.monsterId, []).get(row.monsterId)!).push(text);
+		if (row.monsterLairId) (traitsByLair.get(row.monsterLairId) ?? traitsByLair.set(row.monsterLairId, []).get(row.monsterLairId)!).push(text);
+	}
+	const lairById = new Map(lairs.map((row) => [row.id, row]));
+	const groupTitles = new Map(groups.map((row) => [row.id, row.title as string]));
+
+	for (const row of monsters) {
+		const lair = row.monsterLairId ? lairById.get(row.monsterLairId) : null;
+		const monsterTraits = [...(traitsByMonster.get(row.id) || [])];
+		if (lair) monsterTraits.push(lair.title, stripMarkup(lair.description), ...(traitsByLair.get(lair.id) || []));
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.monsters,
+				entity: SearchEntity.Monster,
+				// название группы («Гоблиноиды») находит всех её чудовищ; текст группы пока не индексируем
+				extra: groupTitles.get(row.groupId) || '',
+				traits: monsterTraits.join('\n'),
+				subtitle: row.cr != null && row.cr !== '' ? `Чудовище, КО ${row.cr}` : 'Чудовище',
+			}),
+		);
+	}
+
+	for (const row of glossary) {
+		docs.push(doc({...base(row), section: SearchSection.glossary, entity: SearchEntity.GlossaryItem}));
+	}
+
+	return docs;
+}
