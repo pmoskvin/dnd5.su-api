@@ -2,34 +2,28 @@ import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Feat} from '../entity/feat/Feat';
 import {FeatInput} from '../inputs/FeatInput';
-import {FeatCategory, SourceBook} from '../enums';
-import {Any} from '../Any';
-
-type FilterValues = {
-	categories?: FeatCategory[];
-	sources?: SourceBook[];
-};
+import {FeatFilterInput} from '../inputs/FeatFilterInput';
 
 @Resolver(() => Feat)
 @Service()
 export class FeatResolver {
 	@Query(() => [Feat])
-	async feats(@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues) {
+	async feats(@Arg('filters', () => FeatFilterInput, {nullable: true}) filters?: FeatFilterInput) {
 		const query = Feat.createQueryBuilder('feat').addOrderBy('feat.title', 'ASC');
 
 		if (filters?.categories?.length) {
-			query.andWhere('feat.category IN (:...categories)', {
-				categories: filters.categories.map((c) => FeatCategory[c]),
-			});
+			query.andWhere('feat.category IN (:...categories)', {categories: filters.categories});
 		}
 
 		if (filters?.sources?.length) {
-			query.andWhere(`(${filters.sources.map((s) => `feat.source LIKE '%${s}%'`).join(' OR ')})`);
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `feat.source LIKE :source${index}`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, `%${source}%`])),
+			);
 		}
 
 		return query.getMany();
 	}
-	f;
 
 	@Query(() => Feat)
 	async feat(@Arg('id') id: string) {

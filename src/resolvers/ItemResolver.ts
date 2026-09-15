@@ -4,16 +4,8 @@ import {Item} from '../entity/item/Item';
 import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/monster/Monster';
-import {ItemRarity, ItemType, SourceBook} from '../enums';
-import {Any} from '../Any';
-
-type FilterValues = {
-	types?: string[];
-	rarities?: string[];
-	reqAttune?: boolean;
-	curse?: boolean;
-	sources?: SourceBook[];
-};
+import {ItemType} from '../enums';
+import {ItemFilterInput} from '../inputs/ItemFilterInput';
 
 @Resolver(() => Item)
 @Service()
@@ -22,7 +14,7 @@ export class ItemResolver {
 	async items(
 		@Arg('types', () => [ItemType!], {nullable: true}) types?: ItemType[],
 		@Arg('withoutBaseItem', () => Boolean, {nullable: true}) withoutBaseItem?: boolean,
-		@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues,
+		@Arg('filters', () => ItemFilterInput, {nullable: true}) filters?: ItemFilterInput,
 	) {
 		const query = Item.createQueryBuilder('item')
 			.select([
@@ -30,6 +22,7 @@ export class ItemResolver {
 				'item.updatedAt',
 				'item.title',
 				'item.type',
+				'item.subType',
 				'item.wondrous',
 				'item.rarity',
 				'item.weaponProperty',
@@ -38,18 +31,29 @@ export class ItemResolver {
 			])
 			.orderBy('item.title', 'ASC');
 		if (types) {
-			query.andWhere('item.type IN (:...types)', {types});
+			query.andWhere('item.type IN (:...argTypes)', {argTypes: types});
 		}
 		if (withoutBaseItem) {
 			query.andWhere('item.baseItemId IS NULL AND item.price > 0');
 		}
 
-		if (filters?.types?.length) {
-			query.andWhere('item.type IN (:...types)', {types: filters.types.map((type) => ItemType[type])});
+		const bookTypes = [
+			...(filters?.types?.length ? ['item.type IN (:...types)'] : []),
+			...(filters?.wondrous ? ['item.wondrous = 1'] : []),
+		];
+		if (bookTypes.length) {
+			query.andWhere(`(${bookTypes.join(' OR ')})`, {types: filters?.types});
+		}
+
+		if (filters?.subTypes?.length) {
+			query.andWhere(
+				`(${filters.subTypes.map((_, index) => `FIND_IN_SET(:subType${index}, item.subType)`).join(' OR ')})`,
+				Object.fromEntries(filters.subTypes.map((subType, index) => [`subType${index}`, subType])),
+			);
 		}
 
 		if (filters?.rarities?.length) {
-			query.andWhere('item.rarity IN (:...rarities)', {rarities: filters.rarities.map((r) => ItemRarity[r])});
+			query.andWhere('item.rarity IN (:...rarities)', {rarities: filters.rarities});
 		}
 
 		if (filters?.reqAttune) {
@@ -61,7 +65,10 @@ export class ItemResolver {
 		}
 
 		if (filters?.sources?.length) {
-			query.andWhere(`(${filters.sources.map((s) => `item.source LIKE '%${s}%'`).join(' OR ')})`);
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `item.source LIKE :source${index}`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, `%${source}%`])),
+			);
 		}
 
 		return await query.getMany();

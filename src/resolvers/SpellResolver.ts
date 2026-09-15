@@ -3,20 +3,8 @@ import {Service} from 'typedi';
 import {Spell} from '../entity/spell/Spell';
 import {SpellInput} from '../inputs/SpellInput';
 import {Feature} from '../entity/feature/Feature';
-import {Any} from '../Any';
-import {DamageType, SourceBook, SpellSchool} from '../enums';
-
-type FilterValues = {
-	classes?: string[];
-	levels?: string[];
-	schools?: SpellSchool[];
-	ritual?: boolean;
-	concentration?: boolean;
-	components?: ['v', 's', 'm'];
-	damageTypes?: DamageType[];
-	times?: string[];
-	sources?: SourceBook[];
-};
+import {DamageType} from '../enums';
+import {SpellFilterInput} from '../inputs/SpellFilterInput';
 
 const castingTimes: Record<string, {value: number; unit: string}> = {
 	action: {value: 1, unit: 'action'},
@@ -34,7 +22,7 @@ const castingTimes: Record<string, {value: number; unit: string}> = {
 @Service()
 export class SpellResolver {
 	@Query((returns) => [Spell])
-	async spells(@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues) {
+	async spells(@Arg('filters', () => SpellFilterInput, {nullable: true}) filters?: SpellFilterInput) {
 		const query = Spell.createQueryBuilder('spell')
 			.addOrderBy('spell.level', 'ASC')
 			.addOrderBy('spell.title', 'ASC');
@@ -50,7 +38,7 @@ export class SpellResolver {
 		}
 
 		if (filters?.schools?.length) {
-			query.andWhere('spell.school IN (:...schools)', {schools: filters.schools.map((s) => SpellSchool[s])});
+			query.andWhere('spell.school IN (:...schools)', {schools: filters.schools});
 		}
 
 		if (filters?.ritual) {
@@ -76,27 +64,27 @@ export class SpellResolver {
 		}
 
 		if (filters?.damageTypes?.length) {
-			const hasNull = filters.damageTypes.includes(null);
-			query.andWhere(
-				`(${filters.damageTypes
-					.map((t) => `JSON_CONTAINS(spell.damage, CAST(\'["${DamageType[t]}"]\' as json))`)
-					.join(' OR ')}${hasNull ? ' OR spell.damage IS NULL' : ''})`,
-			);
+			const conditions = filters.damageTypes
+				.filter((type): type is DamageType => type !== null)
+				.map((type) => `JSON_CONTAINS(spell.damage, CAST('["${type}"]' as json))`);
+			if (filters.damageTypes.includes(null)) conditions.push('spell.damage IS NULL');
+			query.andWhere(`(${conditions.join(' OR ')})`);
 		}
 
-		if (filters?.times?.length) {
+		const times = filters?.times?.map((time) => castingTimes[time]).filter(Boolean);
+		if (times?.length) {
 			query.andWhere(
-				`(${filters.times
-					.map((t) => {
-						const {value, unit} = castingTimes[t];
-						return `JSON_CONTAINS(spell.time, CAST(\'{"number": ${value}, "unit": "${unit}"}\' as json))`;
-					})
+				`(${times
+					.map(({value, unit}) => `JSON_CONTAINS(spell.time, CAST('{"number": ${value}, "unit": "${unit}"}' as json))`)
 					.join(' OR ')})`,
 			);
 		}
 
 		if (filters?.sources?.length) {
-			query.andWhere(`(${filters.sources.map((s) => `spell.source LIKE '%${s}%'`).join(' OR ')})`);
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `spell.source LIKE :source${index}`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, `%${source}%`])),
+			);
 		}
 
 		return query.getMany();

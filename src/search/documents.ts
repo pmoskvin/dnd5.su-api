@@ -121,7 +121,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 			select('SELECT id, title, originalTitle, alternativeTitles, description FROM origin'),
 			select('SELECT id, title, originalTitle, alternativeTitles, description, category, prerequisite FROM feat'),
 			select('SELECT id, title, originalTitle, alternativeTitles, description, level FROM spell'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description, typeText FROM item'),
+			select('SELECT id, title, originalTitle, alternativeTitles, description FROM item'),
 			select('SELECT id, title, originalTitle, alternativeTitles, description, cr, groupId, monsterLairId FROM monster'),
 			select('SELECT monsterId, monsterLairId, title, description FROM monster_trait'),
 			select('SELECT id, title, description FROM monster_lair'),
@@ -257,7 +257,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 
 	for (const row of items) {
 		docs.push(
-			doc({...base(row), section: SearchSection.items, entity: SearchEntity.Item, extra: stripMarkup(row.typeText)}),
+			doc({...base(row), section: SearchSection.items, entity: SearchEntity.Item}),
 		);
 	}
 

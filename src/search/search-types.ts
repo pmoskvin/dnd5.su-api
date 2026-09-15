@@ -81,3 +81,18 @@ export class SearchGroup {
 	@Field(() => [SearchHit])
 	hits: SearchHit[];
 }
+
+@ObjectType({description: 'Выдача поиска вместе с запросом, по которому она найдена'})
+export class SearchResponse {
+	@Field({description: 'Запрос, как его ввёл пользователь'})
+	query: string;
+
+	@Field({
+		nullable: true,
+		description: 'Запрос в другой раскладке, если по исходному ничего не нашлось, а по нему нашлось: «jutyysq» → «огненный»',
+	})
+	correctedQuery?: string;
+
+	@Field(() => [SearchGroup])
+	groups: SearchGroup[];
+}

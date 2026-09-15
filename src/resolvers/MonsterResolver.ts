@@ -8,18 +8,13 @@ import {Language} from '../entity/Language';
 import {MonsterInput} from '../inputs/MonsterInput';
 import onlyUnique from '../lib/onlyUnique';
 import {Spell} from '../entity/spell/Spell';
-import {SourceBook} from '../enums';
-import {Any} from '../Any';
-
-type FilterValues = {
-	sources?: SourceBook[];
-};
+import {MonsterFilterInput} from '../inputs/MonsterFilterInput';
 
 @Resolver(() => Monster)
 @Service()
 export class MonsterResolver {
 	@Query((returns) => [Monster])
-	async monsters(@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues) {
+	async monsters(@Arg('filters', () => MonsterFilterInput, {nullable: true}) filters?: MonsterFilterInput) {
 		const query = Monster.createQueryBuilder('monster')
 			.select([
 				'monster.id',
@@ -37,7 +32,10 @@ export class MonsterResolver {
 			.orderBy('monster.title', 'ASC');
 
 		if (filters?.sources?.length) {
-			query.andWhere(`(${filters.sources.map((s) => `monster.source LIKE '%${s}%'`).join(' OR ')})`);
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `monster.source LIKE :source${index}`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, `%${source}%`])),
+			);
 		}
 
 		return query.getMany();

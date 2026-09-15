@@ -171,7 +171,38 @@ export enum FeatureType {
 	ArcaneShot = 'ArcaneShot',
 }
 
+/** Книжный тип предмета — как он написан под названием; уточнение в ItemSubType и requires */
 export enum ItemType {
+	Weapon = 'W',
+	Armor = 'ARM',
+	Treasure = '$',
+	Ship = 'SH',
+	Vehicle = 'VEH',
+	TradeBar = 'TB',
+	TradeGood = 'TG',
+	ArtisansTools = 'AT',
+	Explosive = 'EXP',
+	FoodAndDrink = 'FD',
+	AdventuringGear = 'G',
+	GamingSet = 'GS',
+	Tool = 'T',
+	TackAndHarness = 'TAH',
+	Rod = 'RD',
+	Wand = 'WD',
+	Ring = 'RG',
+	Mount = 'MNT',
+	Potion = 'P',
+	Poison = 'PO',
+	Scroll = 'SC',
+	SpellcastingFocus = 'SCF',
+	Staff = 'ST',
+}
+
+/**
+ * Подробный тип из исходных данных: уточняет книжный тип под названием через requires и excludes
+ * («Броня (лёгкая или средняя)», «Оружие (любой боеприпас)»)
+ */
+export enum ItemTypeDetail {
 	TreasureArtObject = '$A',
 	TreasureGemstone = '$G',
 	TradeBar = 'TB',
@@ -210,6 +241,22 @@ export enum ItemType {
 	AnimalArmor = 'BAR',
 	BurstFire = 'BF',
 	Staff = 'ST',
+}
+
+/** Уточнение книжного типа для фильтров и особенностей на странице: какое оружие, какая броня, какое сокровище */
+export enum ItemSubType {
+	Melee = 'M',
+	Ranged = 'R',
+	Ammunition = 'A',
+	Light = 'LA',
+	Medium = 'MA',
+	Heavy = 'HA',
+	Shield = 'S',
+	Gemstone = '$G',
+	ArtObject = '$A',
+	Water = 'SHP',
+	Air = 'AIR',
+	Instrument = 'INS',
 }
 
 export enum ItemTier {
@@ -345,6 +392,8 @@ registerEnumType(SourceBook, {name: 'SourceBook'});
 registerEnumType(Ability, {name: 'Ability'});
 registerEnumType(ArticleType, {name: 'ArticleType'});
 registerEnumType(ItemType, {name: 'ItemType'});
+registerEnumType(ItemSubType, {name: 'ItemSubType'});
+registerEnumType(ItemTypeDetail, {name: 'ItemTypeDetail'});
 registerEnumType(ItemTier, {name: 'ItemTier'});
 registerEnumType(ItemRarity, {name: 'ItemRarity'});
 registerEnumType(ConditionType, {name: 'ConditionType'});
@@ -689,8 +738,8 @@ export class SimpleItem {
 
 @ObjectType()
 export class ItemRequires {
-	@Field(() => [ItemType], {nullable: true})
-	types?: ItemType[];
+	@Field(() => [ItemTypeDetail], {nullable: true})
+	types?: ItemTypeDetail[];
 
 	@Field(() => [SimpleItem], {nullable: true})
 	items?: SimpleItem[];

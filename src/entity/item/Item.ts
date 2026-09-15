@@ -8,6 +8,7 @@ import {
 	ItemRarity,
 	ItemRequires,
 	ItemTier,
+	ItemSubType,
 	ItemType,
 	PoisonType,
 	RechargeTime,
@@ -68,14 +69,10 @@ export class Item extends TimestampedEntity {
 	@Field(() => ItemType, {nullable: true})
 	type: ItemType;
 
-	@Column({type: 'text', nullable: true})
-	@Field({nullable: true})
-	typeText: string;
-
-	// Альтернативный тип, когда у предмета есть альтернативное применение
-	@Column({type: 'text', nullable: true})
-	@Field(() => ItemType, {nullable: true})
-	typeAlt: ItemType;
+	// Уточнение типа: лёгкая броня, оружие ближнего боя; у предмета «на любую броню» — все подходящие
+	@Column({type: 'simple-array', nullable: true})
+	@Field(() => [ItemSubType], {nullable: true})
+	subType: ItemSubType[];
 
 	// minor, major
 	@Column({type: 'text', nullable: true})

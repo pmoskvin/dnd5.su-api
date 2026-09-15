@@ -2,13 +2,8 @@ import {Arg, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Origin} from '../entity/origin/Origin';
 import {OriginInput} from '../inputs/OriginInput';
-import {Ability, SourceBook} from '../enums';
-import {Any} from '../Any';
-
-type FilterValues = {
-	abilities: Ability[];
-	sources?: SourceBook[];
-};
+import {Ability} from '../enums';
+import {OriginFilterInput} from '../inputs/OriginFilterInput';
 
 const ruAbilities: Record<Ability, string> = {
 	[Ability.Strength]: 'Сила',
@@ -23,7 +18,7 @@ const ruAbilities: Record<Ability, string> = {
 @Service()
 export class OriginResolver {
 	@Query((returns) => [Origin])
-	async origins(@Arg('filters', () => Any, {nullable: true}) filters?: FilterValues) {
+	async origins(@Arg('filters', () => OriginFilterInput, {nullable: true}) filters?: OriginFilterInput) {
 		const query = Origin.createQueryBuilder('origin').orderBy('origin.title', 'ASC');
 
 		if (filters?.abilities?.length) {
@@ -33,7 +28,10 @@ export class OriginResolver {
 		}
 
 		if (filters?.sources?.length) {
-			query.andWhere(`(${filters.sources.map((s) => `origin.source LIKE '%${s}%'`).join(' OR ')})`);
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `origin.source LIKE :source${index}`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, `%${source}%`])),
+			);
 		}
 
 		return query.getMany();

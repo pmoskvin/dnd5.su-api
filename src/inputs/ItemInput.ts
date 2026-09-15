@@ -4,6 +4,7 @@ import {
 	AgeType,
 	DamageType,
 	ItemRarity,
+	ItemSubType,
 	ItemTier,
 	ItemType,
 	PoisonType,
@@ -30,8 +31,8 @@ export class ItemInput implements Partial<Item> {
 
 	@Field(() => ItemType, {nullable: true})
 	type!: ItemType;
-	@Field({nullable: true})
-	typeText!: string;
+	@Field(() => [ItemSubType], {nullable: true})
+	subType!: ItemSubType[];
 	@Field(() => ItemTier, {nullable: true})
 	tier!: ItemTier;
 	@Field(() => ItemRarity, {nullable: true})

@@ -3,7 +3,8 @@ import {Service} from 'typedi';
 import {AppDataSource} from '../data-source';
 import {loadSearchDocuments, SearchDoc} from './documents';
 import {normalizePhrase, normalizeTerm, tokenize, WORD} from './text';
-import {SearchGroup, SearchHit, SearchSection} from './search-types';
+import {SearchGroup, SearchHit, SearchResponse, SearchSection} from './search-types';
+import {switchLayout} from './layout';
 
 const FIELDS: Array<keyof SearchDoc> = ['title', 'alternativeTitles', 'originalTitle', 'extra', 'description', 'traits'];
 const STORE_FIELDS: Array<keyof SearchDoc> = [
@@ -53,6 +54,10 @@ const TABLES = [
  */
 const RESYNC_INTERVAL = 5 * 60 * 1000;
 
+const TITLE_EXACT_BOOST = 10;
+const TITLE_START_BOOST = 6;
+const TITLE_WORDS_BOOST = 2;
+
 const SNIPPET_LENGTH = 160;
 const SNIPPET_BEFORE = 50;
 const MAX_QUERY_LENGTH = 100;
@@ -70,10 +75,40 @@ function createIndex(): MiniSearch<SearchDoc> {
 			boost: BOOST,
 			// последнее слово пользователь ещё дописывает
 			prefix: (_term, index, terms) => index === terms.length - 1,
+			// недописанное слово — обычный случай при наборе, поэтому префикс почти не штрафуем
+			weights: {fuzzy: 0.45, prefix: 0.8},
 			// опечатка: одна буква в основе от 4 букв («огенный» → основа «оген» ≈ «огнен»), две — от 8
 			fuzzy: (term) => (term.length >= 8 ? 2 : term.length >= 4 ? 1 : false),
 		},
 	});
+}
+
+/** Слова в том виде, как их видит пользователь: без регистра и с «ё» как «е», но без стемминга */
+function plainWords(text: string): string[] {
+	return tokenize(text.toLowerCase().replace(/ё/g, 'е'));
+}
+
+/**
+ * Стеммер додумывает недописанное слово до другой формы («огне» → «огн», как у «огня»), поэтому
+ * совпадение по буквам, которые человек видит, проверяем отдельно: название и есть запрос — сильнее всего,
+ * название начинается с запроса — слабее, каждое слово запроса начинает какое-то слово названия — ещё слабее.
+ */
+function titleStartBoost(typed: string[], result: Hit): number {
+	if (!typed.length) return 1;
+	const titles = [result.title, result.originalTitle, ...(result.alternativeTitles || '').split('\n')];
+	let boost = 1;
+	for (const title of titles) {
+		if (!title) continue;
+		const words = plainWords(title);
+		const startsWith = typed.every((word, index) =>
+			index === typed.length - 1 ? words[index]?.startsWith(word) : words[index] === word,
+		);
+		if (startsWith && words.length === typed.length && words.at(-1) === typed.at(-1)) return TITLE_EXACT_BOOST;
+		if (startsWith) boost = Math.max(boost, TITLE_START_BOOST);
+		else if (typed.every((word) => words.some((titleWord) => titleWord.startsWith(word))))
+			boost = Math.max(boost, TITLE_WORDS_BOOST);
+	}
+	return boost;
 }
 
 /** Слова текста, которые совпали с запросом (в исходном написании) */
@@ -155,11 +190,26 @@ export class SearchIndex {
 		timer.unref();
 	}
 
-	async search(query: string, limit: number, section?: SearchSection | null): Promise<SearchGroup[]> {
+	/** Если по запросу ничего нет, пробует его же в другой раскладке и возвращает запрос, по которому нашлось */
+	async search(query: string, limit: number, section?: SearchSection | null): Promise<SearchResponse> {
 		const text = query.trim().slice(0, MAX_QUERY_LENGTH);
-		if (text.replace(/\s/g, '').length < 2) return [];
+		if (text.replace(/\s/g, '').length < 2) return {query: text, groups: []};
 		const index = await this.ready();
 
+		const groups = this.find(index, text, limit, section);
+		if (groups.length) return {query: text, groups};
+
+		const switched = switchLayout(text);
+		const corrected = switched ? this.find(index, switched, limit, section) : [];
+		return corrected.length ? {query: text, correctedQuery: switched!, groups: corrected} : {query: text, groups};
+	}
+
+	private find(
+		index: MiniSearch<SearchDoc>,
+		text: string,
+		limit: number,
+		section?: SearchSection | null,
+	): SearchGroup[] {
 		const filter = section ? (result: SearchResult) => result.section === section : undefined;
 		// сначала записи со всеми словами запроса; если таких нет — с любым из слов
 		let results = index.search(text, {combineWith: 'AND', filter}) as Hit[];
@@ -168,12 +218,13 @@ export class SearchIndex {
 		// Название, в котором нашлись все слова запроса, поднимаем выше; если оно из них и состоит — ещё выше.
 		// Считаем по совпавшим терминам, а не по строке: так работает и с опечаткой, и с недописанным словом
 		const queryTerms = normalizePhrase(text).split(' ').filter(Boolean).length;
+		const typed = plainWords(text);
 		for (const result of results) {
 			const matched = new Set(result.terms);
 			const titleTerms = normalizePhrase(result.title).split(' ').filter(Boolean);
 			const covered = titleTerms.filter((term) => matched.has(term)).length;
-			if (covered < queryTerms) continue;
-			result.score *= covered === titleTerms.length ? 3 : 1.5;
+			if (covered >= queryTerms) result.score *= covered === titleTerms.length ? 3 : 1.5;
+			result.score *= titleStartBoost(typed, result);
 		}
 		results.sort((a, b) => b.score - a.score);
 
