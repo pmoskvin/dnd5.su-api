@@ -9,6 +9,14 @@ import {MonsterInput} from '../inputs/MonsterInput';
 import onlyUnique from '../lib/onlyUnique';
 import {Spell} from '../entity/spell/Spell';
 import {MonsterFilterInput} from '../inputs/MonsterFilterInput';
+import {LegacyMonster} from '../entity/monster/LegacyMonster';
+import {LegacyMonsterTrait} from '../entity/monster/LegacyMonsterTrait';
+import {LegacyMonsterDescription} from '../entity/monster/LegacyMonsterDescription';
+import {MonsterBase} from '../entity/monster/MonsterBase';
+import {MonsterTraitBase} from '../entity/monster/MonsterTraitBase';
+import {TraitType} from '../enums';
+import {AppDataSource} from '../data-source';
+import {GlobalDescription} from '../entity/GlobalDescription';
 
 @Resolver(() => Monster)
 @Service()
@@ -22,6 +30,7 @@ export class MonsterResolver {
 				'monster.title',
 				'monster.originalTitle',
 				'monster.alternativeTitles',
+				'monster.legacyTitles',
 				'monster.cr',
 				'monster.size',
 				'monster.types',
@@ -50,16 +59,28 @@ export class MonsterResolver {
 			.getMany();
 	}
 
-	featuresSort(f1: MonsterTrait, f2: MonsterTrait) {
+	featuresSort(f1: MonsterTraitBase, f2: MonsterTraitBase) {
 		return f1.title < f2.title ? 1 : -1;
 	}
 
-	@FieldResolver((returns) => [MonsterTrait])
-	async actions(@Root() monster: Monster) {
-		let actions = await MonsterTrait.createQueryBuilder('trait')
+	async traitsOf(monster: MonsterBase, type: TraitType, orderByTitle = true): Promise<MonsterTraitBase[]> {
+		if (monster instanceof LegacyMonster)
+			return LegacyMonsterTrait.createQueryBuilder('trait')
+				.where('trait.monsterId = :id', {id: monster.id})
+				.andWhere('trait.type = :type', {type})
+				.orderBy('trait.order')
+				.getMany();
+
+		const query = MonsterTrait.createQueryBuilder('trait')
 			.where('trait.monsterId = :id', {id: monster.id})
-			.andWhere('trait.type = :type', {type: 'Action'})
-			.getMany();
+			.andWhere('trait.type = :type', {type});
+		if (orderByTitle) query.orderBy('trait.title');
+		return query.getMany();
+	}
+
+	@FieldResolver((returns) => [MonsterTrait])
+	async actions(@Root() monster: MonsterBase) {
+		const actions = await this.traitsOf(monster, TraitType.Action, false);
 
 		const spellIds = actions
 			.filter((action) => action.availSpells)
@@ -83,6 +104,8 @@ export class MonsterResolver {
 			});
 		}
 
+		if (monster instanceof LegacyMonster) return actions;
+
 		return [
 			...actions.filter((a) => a.actionType === 'Multiattack'),
 			...actions.filter((a) => a.actionType === 'FirstAttack'),
@@ -94,50 +117,74 @@ export class MonsterResolver {
 	}
 
 	@FieldResolver((returns) => [MonsterTrait])
-	async features(@Root() monster: Monster) {
-		return MonsterTrait.createQueryBuilder('trait')
-			.where('trait.monsterId = :id', {id: monster.id})
-			.andWhere('trait.type = :type', {type: 'Feature'})
-			.orderBy('trait.title')
-			.getMany();
+	async features(@Root() monster: MonsterBase) {
+		return this.traitsOf(monster, TraitType.Feature);
 	}
 
 	@FieldResolver((returns) => [MonsterTrait])
-	async reactions(@Root() monster: Monster) {
-		return MonsterTrait.createQueryBuilder('trait')
-			.where('trait.monsterId = :id', {id: monster.id})
-			.andWhere('trait.type = :type', {type: 'Reaction'})
-			.orderBy('trait.title')
-			.getMany();
+	async reactions(@Root() monster: MonsterBase) {
+		return this.traitsOf(monster, TraitType.Reaction);
 	}
 
 	@FieldResolver((returns) => [MonsterTrait])
-	async bonusActions(@Root() monster: Monster) {
-		return MonsterTrait.createQueryBuilder('trait')
-			.where('trait.monsterId = :id', {id: monster.id})
-			.andWhere('trait.type = :type', {type: 'BonusAction'})
-			.orderBy('trait.title')
-			.getMany();
+	async bonusActions(@Root() monster: MonsterBase) {
+		return this.traitsOf(monster, TraitType.BonusAction);
 	}
 
 	@FieldResolver((returns) => [MonsterTrait])
-	async legendaryActions(@Root() monster: Monster) {
-		return MonsterTrait.createQueryBuilder('trait')
-			.where('trait.monsterId = :id', {id: monster.id})
-			.andWhere('trait.type = :type', {type: 'LegendaryAction'})
-			.orderBy('trait.title')
-			.getMany();
+	async legendaryActions(@Root() monster: MonsterBase) {
+		return this.traitsOf(monster, TraitType.LegendaryAction);
 	}
 
 	@FieldResolver((returns) => [MonsterTrait])
-	async lairTraits(@Root() monster: Monster) {
-		if (monster.monsterLair)
-			return MonsterTrait.createQueryBuilder('trait')
-				.where('trait.monsterLairId = :id', {id: monster.monsterLair.id})
-				.andWhere('trait.type = :type', {type: 'Lair'})
-				.orderBy('trait.title')
-				.getMany();
-		return [];
+	async lairTraits(@Root() monster: Monster | LegacyMonster) {
+		if (!monster.monsterLair) return [];
+		const legacy = monster instanceof LegacyMonster;
+		const query = AppDataSource.getRepository<MonsterTraitBase>(legacy ? LegacyMonsterTrait : MonsterTrait)
+			.createQueryBuilder('trait')
+			.where('trait.monsterLairId = :id', {id: monster.monsterLair.id})
+			.andWhere('trait.type = :type', {type: TraitType.Lair})
+			.orderBy(legacy ? 'trait.order' : 'trait.title');
+		return query.getMany();
+	}
+
+	@FieldResolver((returns) => [LegacyMonsterDescription], {nullable: true})
+	async legacyDescriptions(@Root() monster: MonsterBase) {
+		if (!monster.legacyDescriptionId) return null;
+
+		return LegacyMonsterDescription.query(
+			`WITH RECURSIVE chain (id, title, description, parentId, updatedAt, level) AS (
+				SELECT id, title, description, parentId, updatedAt, 1 FROM legacy_monster_description WHERE id = ?
+				UNION ALL
+				SELECT node.id, node.title, node.description, node.parentId, node.updatedAt, chain.level + 1
+				FROM legacy_monster_description node
+				JOIN chain ON node.id = chain.parentId
+			)
+			SELECT id, title, description, parentId, updatedAt FROM chain ORDER BY level DESC`,
+			[monster.legacyDescriptionId],
+		);
+	}
+
+	@FieldResolver((returns) => [Monster], {nullable: true})
+	async legacyMonsters(@Root() monster: MonsterBase) {
+		if (!(monster instanceof Monster)) return null;
+		return LegacyMonster.createQueryBuilder('legacy')
+			.select([
+				'legacy.id',
+				'legacy.title',
+				'legacy.source',
+				'legacy.originalTitle',
+				'legacy.updatedAt',
+				'legacy.size',
+				'legacy.types',
+				'legacy.subType',
+				'legacy.swarmSize',
+				'legacy.alignment',
+			])
+			.innerJoin('monster_legacy_monster', 'link', 'link.legacyMonsterId = legacy.id')
+			.where('link.monsterId = :id', {id: monster.id})
+			.orderBy('legacy.title')
+			.getMany();
 	}
 
 	applyLanguage(language: any, languages: Language[]) {
@@ -178,19 +225,28 @@ export class MonsterResolver {
 
 	@Query(() => Monster)
 	async monster(@Arg('id') id: string) {
-		const monster = await Monster.createQueryBuilder('monster')
-			.leftJoinAndSelect('monster.monsterLair', 'monsterLair')
-			.leftJoinAndSelect('monster.imageLinks', 'imageLinks')
-			.leftJoinAndSelect('imageLinks.image', 'image')
-			.leftJoinAndSelect('monster.token', 'token')
-			.addOrderBy('imageLinks.sortOrder', 'ASC')
-			.where('monster.id = :id', {id})
-			.getOne();
+		const monster = id.startsWith('legacy-')
+			? await LegacyMonster.createQueryBuilder('monster')
+					.leftJoinAndSelect('monster.monsterLair', 'monsterLair')
+					.where('monster.id = :id', {id})
+					.getOne()
+			: await Monster.createQueryBuilder('monster')
+					.leftJoinAndSelect('monster.monsterLair', 'monsterLair')
+					.leftJoinAndSelect('monster.imageLinks', 'imageLinks')
+					.leftJoinAndSelect('imageLinks.image', 'image')
+					.leftJoinAndSelect('monster.token', 'token')
+					.addOrderBy('imageLinks.sortOrder', 'ASC')
+					.where('monster.id = :id', {id})
+					.getOne();
 
 		if (!monster) return null;
 
 		if (monster.saves) monster.saves = this.objectValueToArray(monster.saves);
 		if (monster.skills) monster.skills = this.objectValueToArray(monster.skills);
+
+		monster.globalDescriptions = await GlobalDescription.createQueryBuilder('globalDescription')
+			.where('globalDescription.id IN (:...types)', {types: monster.types})
+			.getMany();
 
 		if (monster.languages || monster.understandLanguages) {
 			const languages = await Language.createQueryBuilder('language')
@@ -213,6 +269,8 @@ export class MonsterResolver {
 				.where('item.id IN (:...ids)', {ids})
 				.getMany();
 		}
+
+		if (monster instanceof LegacyMonster) return monster;
 
 		if (monster.groupId) {
 			/*const groups = await MonsterGroup.query(

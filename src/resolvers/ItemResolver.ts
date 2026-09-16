@@ -1,4 +1,4 @@
-import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
+import {Arg, Authorized, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {Item} from '../entity/item/Item';
 import {In} from 'typeorm';
@@ -6,6 +6,10 @@ import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/monster/Monster';
 import {ItemType} from '../enums';
 import {ItemFilterInput} from '../inputs/ItemFilterInput';
+import {LegacyItem} from '../entity/item/LegacyItem';
+import {ItemBase} from '../entity/item/ItemBase';
+import {LegacyMonster} from '../entity/monster/LegacyMonster';
+import {AppDataSource} from '../data-source';
 
 @Resolver(() => Item)
 @Service()
@@ -85,17 +89,20 @@ export class ItemResolver {
 
 	@Query(() => Item)
 	async item(@Arg('id') id: string) {
-		const item = await Item.createQueryBuilder('item')
-			.leftJoinAndSelect('item.imageLinks', 'imageLinks')
-			.leftJoinAndSelect('imageLinks.image', 'image')
-			.addOrderBy('imageLinks.sortOrder', 'ASC')
-			.where('item.id = :id', {id})
-			.getOne();
+		const legacy = id.startsWith('legacy-');
+		const repository = AppDataSource.getRepository<ItemBase>(legacy ? LegacyItem : Item);
+		const query = repository.createQueryBuilder('item').where('item.id = :id', {id});
+		if (!legacy)
+			query
+				.leftJoinAndSelect('item.imageLinks', 'imageLinks')
+				.leftJoinAndSelect('imageLinks.image', 'image')
+				.addOrderBy('imageLinks.sortOrder', 'ASC');
+		const item = (await query.getOne()) as Item;
 
 		if (!item) return null;
 
 		if (item.parentId || item.baseItemId || item.ammoId || item.requires?.items || item.excludes?.items) {
-			const items = await Item.find({
+			const items = (await repository.find({
 				where: {
 					id: In([
 						item.parentId,
@@ -105,7 +112,7 @@ export class ItemResolver {
 						...(item.excludes?.items || []),
 					]),
 				},
-			});
+			})) as Item[];
 			if (item.parentId) item.parentItem = items.find((i) => i.id === item.parentId);
 			if (item.baseItemId) item.baseItem = items.find((i) => i.id === item.baseItemId);
 			if (item.requires?.items)
@@ -121,7 +128,7 @@ export class ItemResolver {
 			);
 			let parentItems = [];
 			if (nextIds.length) {
-				parentItems = await Item.find({where: {id: In([nextIds])}});
+				parentItems = (await repository.find({where: {id: In([nextIds])}})) as Item[];
 				if (item.parentItem)
 					item.parentItem.baseItem = parentItems.find((i) => i.id === item?.parentItem?.baseItemId);
 
@@ -138,10 +145,18 @@ export class ItemResolver {
 		}
 
 		if (item.type === ItemType.Mount) {
-			item.mountMonster = await Monster.findOne({where: {id: item.id}});
+			item.mountMonster = legacy
+				? ((await LegacyMonster.findOne({where: {id: item.id}})) as unknown as Monster)
+				: await Monster.findOne({where: {id: item.id}});
 		}
 
 		return item;
+	}
+
+	@FieldResolver((returns) => Item, {nullable: true})
+	async legacyItem(@Root() item: Item) {
+		if (!item.legacyItemId) return null;
+		return LegacyItem.findOne({where: {id: item.legacyItemId}});
 	}
 
 	@Mutation((returns) => Item)

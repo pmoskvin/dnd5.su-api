@@ -1,6 +1,7 @@
-import {Arg, Mutation, Query, Resolver} from 'type-graphql';
+import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {Spell} from '../entity/spell/Spell';
+import {LegacySpell} from '../entity/spell/LegacySpell';
 import {SpellInput} from '../inputs/SpellInput';
 import {Feature} from '../entity/feature/Feature';
 import {DamageType} from '../enums';
@@ -75,7 +76,10 @@ export class SpellResolver {
 		if (times?.length) {
 			query.andWhere(
 				`(${times
-					.map(({value, unit}) => `JSON_CONTAINS(spell.time, CAST('{"number": ${value}, "unit": "${unit}"}' as json))`)
+					.map(
+						({value, unit}) =>
+							`JSON_CONTAINS(spell.time, CAST('{"number": ${value}, "unit": "${unit}"}' as json))`,
+					)
 					.join(' OR ')})`,
 			);
 		}
@@ -90,13 +94,19 @@ export class SpellResolver {
 		return query.getMany();
 	}
 
-
-
 	@Query((returns) => [Spell])
 	async spellsWithClasses() {
 		const query = Spell.createQueryBuilder('spell')
 			.leftJoinAndSelect('spell.classes', 'class')
-			.select(['spell.id', 'spell.title', 'spell.level', 'spell.updatedAt', 'class.id', 'class.title', 'class.updatedAt'])
+			.select([
+				'spell.id',
+				'spell.title',
+				'spell.level',
+				'spell.updatedAt',
+				'class.id',
+				'class.title',
+				'class.updatedAt',
+			])
 			.addOrderBy('spell.level', 'ASC')
 			.addOrderBy('spell.title', 'ASC');
 
@@ -114,6 +124,8 @@ export class SpellResolver {
 
 	@Query(() => Spell)
 	async spell(@Arg('id') id: string) {
+		if (id.startsWith('legacy-')) return LegacySpell.findOne({where: {id}});
+
 		const spell = await Spell.createQueryBuilder('spell')
 			.leftJoinAndSelect('spell.classes', 'class')
 			.leftJoinAndSelect('spell.feats', 'feat')
@@ -141,6 +153,12 @@ export class SpellResolver {
 		}
 
 		return spell;
+	}
+
+	@FieldResolver((returns) => Spell, {nullable: true})
+	async legacySpell(@Root() spell: Spell) {
+		if (!spell.legacySpellId) return null;
+		return LegacySpell.findOne({where: {id: spell.legacySpellId}});
 	}
 
 	@Mutation((returns) => Spell)

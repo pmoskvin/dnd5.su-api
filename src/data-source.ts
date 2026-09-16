@@ -5,6 +5,7 @@ import {Article} from './entity/Article';
 import {Book} from './entity/Book';
 import {Character} from './entity/character/Character';
 import {Class} from './entity/class/Class';
+import {LegacyClass} from './entity/class/LegacyClass';
 import {Feat} from './entity/feat/Feat';
 import {Feature} from './entity/feature/Feature';
 import {GlossaryItem} from './entity/GlossaryItem';
@@ -18,17 +19,30 @@ import {MonsterImage} from './entity/monster/MonsterImage';
 import {ItemImage} from './entity/item/ItemImage';
 import {FeatImage} from './entity/feat/FeatImage';
 import {Item} from './entity/item/Item';
+import {LegacyItem} from './entity/item/LegacyItem';
 import {Language} from './entity/Language';
+import {LegacyArticle} from './entity/legacy/LegacyArticle';
+import {LegacyBackground} from './entity/legacy/LegacyBackground';
+import {LegacyClassFeature} from './entity/legacy/LegacyClassFeature';
+import {LegacyFeat} from './entity/legacy/LegacyFeat';
+import {LegacyRace} from './entity/legacy/LegacyRace';
+import {LegacySubClass} from './entity/legacy/LegacySubClass';
+import {LegacySubRace} from './entity/legacy/LegacySubRace';
 import {Monster} from './entity/monster/Monster';
+import {LegacyMonster} from './entity/monster/LegacyMonster';
+import {LegacyMonsterDescription} from './entity/monster/LegacyMonsterDescription';
+import {LegacyMonsterLair} from './entity/monster/LegacyMonsterLair';
+import {LegacyMonsterTrait} from './entity/monster/LegacyMonsterTrait';
 import {MonsterGroup} from './entity/monster/MonsterGroup';
-import {MonsterKeyword} from './entity/monster/MonsterKeyword';
 import {MonsterLair} from './entity/monster/MonsterLair';
 import {MonsterTrait} from './entity/monster/MonsterTrait';
 import {Origin} from './entity/origin/Origin';
 import {Specie} from './entity/specie/Specie';
 import {Spell} from './entity/spell/Spell';
+import {LegacySpell} from './entity/spell/LegacySpell';
 import {SubClass} from './entity/class/SubClass';
 import {User} from './entity/User';
+import {GlobalDescription} from './entity/GlobalDescription';
 
 export const AppDataSource = new DataSource({
 	type: 'mysql',
@@ -46,6 +60,7 @@ export const AppDataSource = new DataSource({
 		Book,
 		Character,
 		Class,
+		LegacyClass,
 		Feat,
 		Feature,
 		GlossaryItem,
@@ -59,17 +74,30 @@ export const AppDataSource = new DataSource({
 		SpecieImage,
 		SpellImage,
 		Item,
+		LegacyItem,
 		Language,
+		LegacyArticle,
+		LegacyBackground,
+		LegacyClassFeature,
+		LegacyFeat,
+		LegacyRace,
+		LegacySubClass,
+		LegacySubRace,
 		Monster,
+		LegacyMonster,
+		LegacyMonsterDescription,
+		LegacyMonsterLair,
+		LegacyMonsterTrait,
 		MonsterGroup,
-		MonsterKeyword,
 		MonsterLair,
 		MonsterTrait,
 		Origin,
 		Specie,
 		Spell,
+		LegacySpell,
 		SubClass,
 		User,
+		GlobalDescription,
 	],
 	charset: 'utf8mb4_general_ci',
 	subscribers: [],
