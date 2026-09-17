@@ -1,5 +1,6 @@
 import {PrimaryColumn, Column} from 'typeorm';
 import {Field, Float, Int, ObjectType} from 'type-graphql';
+import {GlobalDescription} from '../GlobalDescription';
 import {Any} from '../../Any';
 import {
 	AgeType,
@@ -388,4 +389,8 @@ export abstract class ItemBase extends TimestampedEntity {
 	@Column({type: 'json', nullable: true})
 	@Field(() => [String], {nullable: true})
 	sets: string[];
+
+	// Вычисляемые общие описания свойств (свойства оружия, типы брони, яды и т.д.)
+	@Field(() => [GlobalDescription])
+	globalDescriptions: GlobalDescription[];
 }

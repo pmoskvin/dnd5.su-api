@@ -24,4 +24,8 @@ export class GlobalDescription extends TimestampedEntity {
 	@Column({type: 'text'})
 	@Field()
 	type: string;
+
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
+	headingLevel: string;
 }

@@ -4,12 +4,13 @@ import {Item} from '../entity/item/Item';
 import {In} from 'typeorm';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/monster/Monster';
-import {ItemType} from '../enums';
+import {ItemType, ItemSubType, WeaponCategory, WeaponProperty, WeaponMastery, PoisonType} from '../enums';
 import {ItemFilterInput} from '../inputs/ItemFilterInput';
 import {LegacyItem} from '../entity/item/LegacyItem';
 import {ItemBase} from '../entity/item/ItemBase';
 import {LegacyMonster} from '../entity/monster/LegacyMonster';
 import {AppDataSource} from '../data-source';
+import {GlobalDescription} from '../entity/GlobalDescription';
 
 @Resolver(() => Item)
 @Service()
@@ -150,6 +151,8 @@ export class ItemResolver {
 				: await Monster.findOne({where: {id: item.id}});
 		}
 
+		item.globalDescriptions = await computeItemGlobalDescriptions(item);
+
 		return item;
 	}
 
@@ -169,4 +172,146 @@ export class ItemResolver {
 
 		return this.item(id);
 	}
+}
+
+function getItemSubTypes(item: Item): ItemSubType[] {
+	return (
+		item.subType ||
+		item.baseItem?.subType ||
+		item.parentItem?.baseItem?.subType ||
+		item.parentItem?.subType ||
+		[]
+	);
+}
+
+function hasOnlySubType(item: Item, subType: ItemSubType): boolean {
+	const subTypes = getItemSubTypes(item);
+	return subTypes.length === 1 && subTypes[0] === subType;
+}
+
+const WP_ORIGINAL_TITLE: Partial<Record<WeaponProperty, string>> = {
+	[WeaponProperty.Ammunition]: 'Ammunition',
+	[WeaponProperty.AmmunitionFirearms]: 'Ammunition Firearms',
+	[WeaponProperty.Heavy]: 'Heavy',
+	[WeaponProperty.TwoHand]: 'Two Hand',
+	[WeaponProperty.Versatile]: 'Versatile',
+	[WeaponProperty.Finesse]: 'Finesse',
+	[WeaponProperty.Light]: 'Light',
+	[WeaponProperty.Thrown]: 'Thrown',
+	[WeaponProperty.Loading]: 'Loading',
+	[WeaponProperty.Reach]: 'Reach',
+	[WeaponProperty.Reload]: 'Reload',
+	[WeaponProperty.Special]: 'Special',
+	[WeaponProperty.BurstFire]: 'Burst Fire',
+};
+
+const WM_ORIGINAL_TITLE: Partial<Record<WeaponMastery, string>> = {
+	[WeaponMastery.Topple]: 'Topple',
+	[WeaponMastery.Graze]: 'Graze',
+	[WeaponMastery.Nick]: 'Nick',
+	[WeaponMastery.Push]: 'Push',
+	[WeaponMastery.Slow]: 'Slow',
+	[WeaponMastery.Sap]: 'Sap',
+	[WeaponMastery.Vex]: 'Vex',
+	[WeaponMastery.Cleave]: 'Cleave',
+};
+
+const WC_ORIGINAL_TITLE: Record<string, string> = {
+	[WeaponCategory.Martial]: 'Martial',
+	[WeaponCategory.Simple]: 'Simple',
+	Martial: 'Martial',
+	Simple: 'Simple',
+};
+
+async function computeItemGlobalDescriptions(item: Item): Promise<GlobalDescription[]> {
+	type Entry = {type: string; originalTitle: string};
+	const entries: Entry[] = [];
+
+	const properties =
+		item.weaponProperty ||
+		item.baseItem?.weaponProperty ||
+		item.parentItem?.weaponProperty ||
+		item.parentItem?.baseItem?.weaponProperty;
+	if (properties)
+		for (const p of properties) {
+			const t = WP_ORIGINAL_TITLE[p as WeaponProperty];
+			if (t) entries.push({type: 'weaponProperty', originalTitle: t});
+		}
+
+	if (item.range || item.baseItem?.range || item.parentItem?.range || item.parentItem?.baseItem?.range)
+		entries.push({type: 'weaponProperty', originalTitle: 'Range'});
+
+	const masteries =
+		item.weaponMastery ||
+		item.baseItem?.weaponMastery ||
+		item.parentItem?.weaponMastery ||
+		item.parentItem?.baseItem?.weaponMastery;
+	if (masteries)
+		for (const m of masteries) {
+			const t = WM_ORIGINAL_TITLE[m as WeaponMastery];
+			if (t) entries.push({type: 'weaponMastery', originalTitle: t});
+		}
+
+	const category =
+		item.weaponCategory ||
+		item.baseItem?.weaponCategory ||
+		item.parentItem?.weaponCategory ||
+		item.parentItem?.baseItem?.weaponCategory;
+	if (category && WC_ORIGINAL_TITLE[category])
+		entries.push({type: 'weaponCategory', originalTitle: WC_ORIGINAL_TITLE[category]});
+
+	if (hasOnlySubType(item, ItemSubType.Light)) entries.push({type: 'armorType', originalTitle: 'Light'});
+	else if (hasOnlySubType(item, ItemSubType.Medium)) entries.push({type: 'armorType', originalTitle: 'Medium'});
+	else if (hasOnlySubType(item, ItemSubType.Heavy)) entries.push({type: 'armorType', originalTitle: 'Heavy'});
+
+	if (item.stealth || item.baseItem?.stealth || item.parentItem?.stealth || item.parentItem?.baseItem?.stealth)
+		entries.push({type: 'armorProperty', originalTitle: 'Stealth'});
+
+	if (item.type === ItemType.TackAndHarness && item.id === 'barding')
+		entries.push({type: 'armorProperty', originalTitle: 'Bard'});
+
+	const PT_ORIGINAL_TITLE: Partial<Record<PoisonType, string>> = {
+		[PoisonType.Contact]: 'Contact',
+		[PoisonType.Ingested]: 'Ingested',
+		[PoisonType.Inhaled]: 'Inhaled',
+		[PoisonType.Injury]: 'Injury',
+	};
+	if (item.poisonType) {
+		const t = PT_ORIGINAL_TITLE[item.poisonType];
+		if (t) entries.push({type: 'poison', originalTitle: t});
+	}
+
+	if (item.type === ItemType.ArtisansTools) entries.push({type: 'instrument', originalTitle: 'Artisans Tools'});
+	if (item.type === ItemType.GamingSet) entries.push({type: 'instrument', originalTitle: 'Gaming Set Using'});
+
+	const subTypes = getItemSubTypes(item);
+	if (subTypes.includes(ItemSubType.Instrument))
+		entries.push({type: 'instrument', originalTitle: 'Musical Instrument Using'});
+
+	if (item.type === ItemType.Ship || item.type === ItemType.Vehicle) {
+		entries.push({type: 'vehicle', originalTitle: 'Speed'});
+		entries.push({type: 'vehicle', originalTitle: 'Ship Repair'});
+		if (item.crew) entries.push({type: 'vehicle', originalTitle: 'Crew'});
+		if (item.capPassenger) entries.push({type: 'vehicle', originalTitle: 'Cap Passenger'});
+		if (item.vehDmgThresh) entries.push({type: 'vehicle', originalTitle: 'Damage Thresh'});
+	}
+
+	if (!entries.length) return [];
+
+	const conditions = entries
+		.map((_, i) => `(gd.type = :t${i} AND gd.originalTitle = :ot${i})`)
+		.join(' OR ');
+	const params = Object.fromEntries(
+		entries.flatMap((e, i) => [
+			[`t${i}`, e.type],
+			[`ot${i}`, e.originalTitle],
+		]),
+	);
+
+	const fetched = await GlobalDescription.createQueryBuilder('gd')
+		.where(conditions, params)
+		.getMany();
+
+	const byKey = new Map(fetched.map((d) => [`${d.type}:${d.originalTitle}`, d]));
+	return entries.map((e) => byKey.get(`${e.type}:${e.originalTitle}`)).filter(Boolean) as GlobalDescription[];
 }

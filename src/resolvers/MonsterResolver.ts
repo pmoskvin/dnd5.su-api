@@ -245,7 +245,10 @@ export class MonsterResolver {
 		if (monster.skills) monster.skills = this.objectValueToArray(monster.skills);
 
 		monster.globalDescriptions = await GlobalDescription.createQueryBuilder('globalDescription')
-			.where('globalDescription.id IN (:...types)', {types: monster.types})
+			.where('globalDescription.type = :type AND globalDescription.id IN (:...types)', {
+				type: 'creatureType',
+				types: monster.types,
+			})
 			.getMany();
 
 		if (monster.languages || monster.understandLanguages) {
