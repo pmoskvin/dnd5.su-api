@@ -4,6 +4,7 @@ import type {GraphQLSchema} from 'graphql';
 
 import {authChecker} from './lib/auth-checker';
 
+import {BookResolver} from './resolvers/BookResolver';
 import {ClassResolver} from './resolvers/ClassResolver';
 import {FeaturesResolver} from './resolvers/FeaturesResolver';
 import {SpellResolver} from './resolvers/SpellResolver';
@@ -24,6 +25,7 @@ import {SearchResolver} from './resolvers/SearchResolver';
 export function createSchema(): Promise<GraphQLSchema> {
 	return buildSchema({
 		resolvers: [
+			BookResolver,
 			ClassResolver,
 			SubClassResolver,
 			FeaturesResolver,

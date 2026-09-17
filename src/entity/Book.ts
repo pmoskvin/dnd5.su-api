@@ -1,6 +1,7 @@
-import {Entity, PrimaryColumn, Column} from 'typeorm';
+import {Entity, PrimaryColumn, Column, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {TimestampedEntity} from './TimestampedEntity';
+import {BookChapter} from './BookChapter';
 
 @Entity()
 @ObjectType()
@@ -40,4 +41,8 @@ export class Book extends TimestampedEntity {
 	@Column({type: 'date', nullable: true})
 	@Field()
 	publishedAt: string;
+
+	@OneToMany(() => BookChapter, (chapter) => chapter.book)
+	@Field(() => [BookChapter], {nullable: true})
+	chapters?: BookChapter[];
 }

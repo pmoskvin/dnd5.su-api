@@ -33,6 +33,7 @@ export class ItemResolver {
 				'item.weaponProperty',
 				'item.originalTitle',
 				'item.alternativeTitles',
+				'item.legacyItemId',
 			])
 			.orderBy('item.title', 'ASC');
 		if (types) {

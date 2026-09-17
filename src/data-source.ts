@@ -3,6 +3,7 @@ import {DataSource} from 'typeorm';
 
 import {Article} from './entity/Article';
 import {Book} from './entity/Book';
+import {BookChapter} from './entity/BookChapter';
 import {Character} from './entity/character/Character';
 import {Class} from './entity/class/Class';
 import {LegacyClass} from './entity/class/LegacyClass';
@@ -58,6 +59,7 @@ export const AppDataSource = new DataSource({
 	entities: [
 		Article,
 		Book,
+		BookChapter,
 		Character,
 		Class,
 		LegacyClass,
