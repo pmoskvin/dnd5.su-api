@@ -391,6 +391,6 @@ export abstract class ItemBase extends TimestampedEntity {
 	sets: string[];
 
 	// Вычисляемые общие описания свойств (свойства оружия, типы брони, яды и т.д.)
-	@Field(() => [GlobalDescription])
-	globalDescriptions: GlobalDescription[];
+	@Field(() => [GlobalDescription], {nullable: true})
+	globalDescriptions?: GlobalDescription[] | null;
 }
