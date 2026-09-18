@@ -40,12 +40,21 @@ AppDataSource.initialize()
 		Container.get(SearchIndex).start();
 
 		const app = express();
+		// за nginx: без этого express не видит https и не ставит secure-куку
+		app.set('trust proxy', 1);
 		app.use(
 			session({
-				secret: 'dnd5',
-				saveUninitialized: true,
+				secret: process.env.SESSION_SECRET || 'dnd5',
+				// анонимному посетителю сессия не нужна: иначе Set-Cookie уходит на каждый ответ,
+				// а прокси может закешировать такой ответ и раздать чужую куку
+				saveUninitialized: false,
 				resave: false,
 				unset: 'destroy',
+				cookie: {
+					httpOnly: true,
+					sameSite: 'lax',
+					secure: process.env.NODE_ENV === 'production',
+				},
 				store: new FileStore({path: SESSIONS_PATH}),
 			}),
 		);

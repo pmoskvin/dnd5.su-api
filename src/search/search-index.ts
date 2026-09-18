@@ -20,6 +20,8 @@ const STORE_FIELDS: Array<keyof SearchDoc> = [
 	'subClassId',
 	'specieId',
 	'featureType',
+	'bookId',
+	'chapterId',
 ];
 /** Название важнее всего, затем другие названия; длинные тексты только добирают */
 const BOOST: Partial<Record<keyof SearchDoc, number>> = {
@@ -46,6 +48,8 @@ const TABLES = [
 	'monster_lair',
 	'monster_group',
 	'glossary_item',
+	'book',
+	'book_chapter',
 ];
 
 /**
@@ -172,6 +176,8 @@ function toHit(result: Hit): SearchHit {
 		subClassId: result.subClassId || undefined,
 		specieId: result.specieId || undefined,
 		featureType: result.featureType || undefined,
+		bookId: result.bookId || undefined,
+		chapterId: result.chapterId || undefined,
 	};
 }
 

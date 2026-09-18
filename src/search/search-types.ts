@@ -11,6 +11,7 @@ export enum SearchSection {
 	items = 'items',
 	monsters = 'monsters',
 	glossary = 'glossary',
+	books = 'books',
 }
 
 registerEnumType(SearchSection, {name: 'SearchSection', description: 'Раздел сайта, по которому сгруппирована выдача'});
@@ -27,6 +28,8 @@ export enum SearchEntity {
 	Item = 'Item',
 	Monster = 'Monster',
 	GlossaryItem = 'GlossaryItem',
+	BookChapter = 'BookChapter',
+	BookSection = 'BookSection',
 }
 
 registerEnumType(SearchEntity, {name: 'SearchEntity'});
@@ -68,6 +71,12 @@ export class SearchHit {
 
 	@Field(() => FeatureType, {nullable: true, description: 'Тип особенности без владельца: воззвание, маневр…'})
 	featureType?: FeatureType;
+
+	@Field({nullable: true})
+	bookId?: string;
+
+	@Field({nullable: true, description: 'Глава книги, в которой нашёлся раздел'})
+	chapterId?: string;
 }
 
 @ObjectType({description: 'Результаты одного раздела'})

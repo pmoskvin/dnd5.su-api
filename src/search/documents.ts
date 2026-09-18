@@ -24,6 +24,8 @@ export type SearchDoc = {
 	subClassId: string | null;
 	specieId: string | null;
 	featureType: FeatureType | null;
+	bookId: string | null;
+	chapterId: string | null;
 };
 
 type Row = Record<string, any>;
@@ -85,7 +87,8 @@ const FEAT_CATEGORY_NAMES: Record<string, string> = {
 
 function doc(fields: Partial<SearchDoc> & Pick<SearchDoc, 'section' | 'entity' | 'id' | 'title'>): SearchDoc {
 	return {
-		key: `${fields.entity}:${fields.id}`,
+		// у разделов книг id повторяются от главы к главе, поэтому в ключ входит и глава
+		key: [fields.entity, fields.chapterId, fields.id].filter(Boolean).join(':'),
 		originalTitle: '',
 		alternativeTitles: '',
 		extra: '',
@@ -96,6 +99,8 @@ function doc(fields: Partial<SearchDoc> & Pick<SearchDoc, 'section' | 'entity' |
 		subClassId: null,
 		specieId: null,
 		featureType: null,
+		bookId: null,
+		chapterId: null,
 		...fields,
 	};
 }
@@ -109,8 +114,44 @@ const base = (row: Row) => ({
 	description: stripMarkup(row.description),
 });
 
+type BookNode = {type?: string; name?: string; id?: string; entries?: Array<string | BookNode>; [key: string]: unknown};
+
+/** весь текст главы одной строкой: по нему глава находится целиком */
+function sectionText(node: BookNode | null | undefined): string {
+	if (!node) return String();
+	const parts: string[] = [];
+	const walk = (entries: Array<string | BookNode>) => {
+		for (const entry of entries) {
+			if (typeof entry === 'string') {
+				parts.push(stripMarkup(entry));
+				continue;
+			}
+			if (!entry) continue;
+			if (entry.name) parts.push(String(entry.name));
+			if (Array.isArray(entry.entries)) walk(entry.entries);
+		}
+	};
+	walk(node.entries || []);
+	return parts.join(' ');
+}
+
+/** разделы главы со своими заголовками: по ним поиск ведёт сразу к нужному месту книги */
+function bookSections(node: BookNode | null | undefined) {
+	const sections: Array<{id: string; name: string; text: string}> = [];
+	const walk = (entries: Array<string | BookNode>) => {
+		for (const entry of entries) {
+			if (!entry || typeof entry === 'string') continue;
+			if (entry.id && entry.name) sections.push({id: entry.id, name: String(entry.name), text: sectionText(entry)});
+			if (Array.isArray(entry.entries)) walk(entry.entries);
+		}
+	};
+	walk(node?.entries || []);
+	return sections;
+}
+
 export async function loadSearchDocuments(): Promise<SearchDoc[]> {
-	const [classes, subClasses, features, species, origins, feats, spells, items, monsters, traits, lairs, groups, glossary] =
+	// eslint-disable-next-line prettier/prettier
+	const [classes, subClasses, features, species, origins, feats, spells, items, monsters, traits, lairs, groups, glossary, books, chapters] =
 		await Promise.all([
 			select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
 			select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
@@ -127,6 +168,8 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 			select('SELECT id, title, description FROM monster_lair'),
 			select('SELECT id, title FROM monster_group'),
 			select('SELECT id, title, originalTitle, description FROM glossary_item'),
+			select('SELECT id, title FROM book WHERE available = 1'),
+			select('SELECT id, bookId, title, label, page, content FROM book_chapter'),
 		]);
 
 	const docs: SearchDoc[] = [];
@@ -291,6 +334,42 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 
 	for (const row of glossary) {
 		docs.push(doc({...base(row), section: SearchSection.glossary, entity: SearchEntity.GlossaryItem}));
+	}
+
+	const bookTitles = new Map(books.map((row) => [row.id, row.title as string]));
+
+	for (const row of chapters) {
+		const bookTitle = bookTitles.get(row.bookId);
+		if (!bookTitle) continue;
+		const content = typeof row.content === "string" ? JSON.parse(row.content) : row.content;
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.books,
+				entity: SearchEntity.BookChapter,
+				extra: bookTitle,
+				description: sectionText(content),
+				subtitle: [row.label, bookTitle].filter(Boolean).join(", "),
+				bookId: row.bookId,
+				chapterId: row.id,
+			}),
+		);
+
+		for (const section of bookSections(content)) {
+			docs.push(
+				doc({
+					id: section.id,
+					title: section.name,
+					section: SearchSection.books,
+					entity: SearchEntity.BookSection,
+					extra: row.title,
+					description: section.text,
+					subtitle: `${row.title}, ${bookTitle}`,
+					bookId: row.bookId,
+					chapterId: row.id,
+				}),
+			);
+		}
 	}
 
 	return docs;

@@ -26,6 +26,10 @@ export class UserResolver {
 			.getOne();
 
 		if (user && (await bcrypt.compare(password.trim(), user.password))) {
+			// новый идентификатор сессии на вход: иначе вошедшим можно стать по заранее подсунутой куке
+			await new Promise<void>((done, fail) =>
+				context.ctx.req.session.regenerate((error: unknown) => (error ? fail(error) : done())),
+			);
 			context.ctx.req.session.userId = user.id;
 			if (remember) {
 				const month = 30 * 24 * 60 * 60 * 10000;

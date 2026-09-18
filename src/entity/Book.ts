@@ -42,6 +42,24 @@ export class Book extends TimestampedEntity {
 	@Field()
 	publishedAt: string;
 
+	/** Книга переведена и выложена у нас: только такие показываются в разделе «Книги» */
+	@Column({type: 'boolean', default: false})
+	@Field()
+	available: boolean;
+
+	/**
+	 * Обложка: путь от корня dnd2-images, как у image.path. К пути дописан `?v=<время загрузки>` —
+	 * обложку заменяют поверх старого файла, и без этого браузер и прокси показывали бы прежнюю.
+	 */
+	@Column({nullable: true})
+	@Field({nullable: true})
+	cover?: string | null;
+
+	/** Описание книги: markdown, показывается в карточке книги */
+	@Column({type: 'longtext', nullable: true})
+	@Field({nullable: true})
+	description?: string | null;
+
 	@OneToMany(() => BookChapter, (chapter) => chapter.book)
 	@Field(() => [BookChapter], {nullable: true})
 	chapters?: BookChapter[];
