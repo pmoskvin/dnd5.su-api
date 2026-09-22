@@ -54,6 +54,7 @@ export enum SourceBook {
 	FRHoF = 'FRHoF',
 	FRAiF = 'FRAiF',
 	PaBTSO = 'PaBTSO',
+	ToD = 'ToD',
 }
 
 export enum TraitType {

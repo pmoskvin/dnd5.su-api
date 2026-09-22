@@ -1,6 +1,7 @@
 import {Class} from '../entity/class/Class';
 import {Arg, Root, Query, Resolver, Mutation, Authorized} from 'type-graphql';
 import {Service} from 'typedi';
+import {stemLikeTerms} from '../search/text';
 import {ClassInput} from '../inputs/ClassInput';
 import {Feature} from '../entity/feature/Feature';
 import {SubClass} from '../entity/class/SubClass';
@@ -26,12 +27,14 @@ export class FeaturesResolver {
 	@Query((returns) => [Feature])
 	@Authorized('admin')
 	async findFeatures(@Arg('text') text: string) {
-		return Feature.createQueryBuilder('feature')
+		let qb = Feature.createQueryBuilder('feature')
 			.addOrderBy('feature.title', 'ASC')
 			.leftJoinAndSelect('feature.class', 'class')
-			.where('feature.title LIKE :text', {text: '%' + text + '%'})
-			.limit(10)
-			.getMany();
+			.limit(10);
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`feature.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Query(() => Feature)

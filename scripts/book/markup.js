@@ -16,6 +16,25 @@ function normal(word) {
 	return stem.length <= 4 && VOWELS.has(stem.slice(-1)) ? stem.slice(0, -1) : stem;
 }
 
+/**
+ * Основа у стеммера зависит от формы слова: «ветеран» → «ветера», а «ветеранов» → «ветеран»,
+ * поэтому название из словаря и слово из текста не сходятся. Повторный прогон сводит их к общему
+ * виду («ветер»), но такая основа короче и цепляет чужие слова, поэтому она идёт запасным ключом
+ * и только для слов подлиннее: «ветер» до неё не укорачивается и с «ветераном» не путается.
+ */
+function settled(word) {
+	let stem = normal(word);
+	for (let step = 0; step < 3; step += 1) {
+		const next = stemmer.stem(stem);
+		if (next === stem) break;
+		stem = next;
+	}
+	return stem;
+}
+
+/** короче этого слово в тексте по запасному ключу не ищется */
+const SETTLED_LENGTH = 6;
+
 const WORD = new RegExp('[A-Za-zА-Яа-яЁё0-9]+(?:-[A-Za-zА-Яа-яЁё0-9]+)*', 'g');
 const BRACKETS = new RegExp(' *[(][^)]*[)]', 'g');
 const AREA_CODE = new RegExp('(?:(зон[аеуыах]{0,3}|зонами) +)?([А-ЯЁ]{1,2} ?[0-9]+)(?![0-9])', 'gi');
@@ -196,7 +215,16 @@ function buildIndex(entries, {plain = false} = {}) {
 		else index.delete(id);
 	}
 	for (const list of index.values()) list.sort((a, b) => PRIORITY.indexOf(a.kind) - PRIORITY.indexOf(b.kind));
-	return {index, longest};
+
+	// запасной указатель по осевшим основам: по нему находятся формы, у которых основа разошлась со словарём
+	const settledIndex = new Map();
+	for (const [id, list] of index) {
+		const key = id.split(' ').map(settled).join(' ');
+		const found = settledIndex.get(key) || [];
+		found.push(...list);
+		settledIndex.set(key, found);
+	}
+	return {index, settled: settledIndex, longest};
 }
 
 /**
@@ -376,8 +404,12 @@ function markWords(text, dictionary, counters) {
 			const slice = words.slice(position, position + size);
 			const all = slice.map((word) => normal(word[0].toLowerCase()));
 			if (FILLERS.has(all[0]) || FILLERS.has(all[all.length - 1])) continue;
-			const key = meaningful(all).join(' ');
-			const found = dictionary.index.get(key);
+			const stemKey = meaningful(all);
+			const key = stemKey.join(' ');
+			// слова покороче по запасному ключу не ищутся: их осевшие основы слишком часто совпадают
+			const found =
+				dictionary.index.get(key) ||
+				(stemKey.every((word) => word.length >= SETTLED_LENGTH) ? dictionary.settled?.get(stemKey.map(settled).join(' ')) : null);
 			if (!found) continue;
 			const start = slice[0].index;
 			const end = slice[size - 1].index + slice[size - 1][0].length;

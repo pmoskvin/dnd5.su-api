@@ -5,7 +5,6 @@ const mysql = require('mysql2/promise');
 
 const {loadBook, ensureDirs} = require('./config');
 const {applyEdits} = require('./edits');
-const {flattenHeadings} = require('./build-ru');
 
 /**
  * Применяет ручные правки книги (`dropBlocks`, `dropText`, `chapterEntries`) к уже собранным главам:
@@ -35,7 +34,7 @@ async function apply(book) {
 		const [edited] = applyEdits([{order: row.order, content}], book);
 		await connection.query('UPDATE book_chapter SET content = ?, headings = ? WHERE id = ?', [
 			JSON.stringify(edited.content),
-			JSON.stringify(flattenHeadings(edited.content.entries)),
+			JSON.stringify(edited.headings),
 			row.id,
 		]);
 	}

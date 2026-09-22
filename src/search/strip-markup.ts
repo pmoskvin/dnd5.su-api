@@ -11,7 +11,8 @@ export function stripMarkup(text?: string | null): string {
 		})
 		.replace(/!\[[^\]]*\]\([^)]*\)/g, ' ')
 		.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
-		.replace(/\[\/?[a-z]+(?:=[^\]]*)?\]/gi, ' ')
+		// теги книги идут и с атрибутами: [inset id="…"], [img src="…" /], [table caption="…"]
+		.replace(/\[\/?[a-z]+(?:[=\s][^\]]*)?\]/gi, ' ')
 		.replace(/<[^>]+>/g, ' ')
 		.replace(/^\s*\|.*$/gm, ' ')
 		.replace(/^\s*#{1,6}\s+/gm, '')

@@ -27,7 +27,10 @@ const COLUMNS = [
 function quote(value) {
 	if (value === null || value === undefined) return 'NULL';
 	if (typeof value === 'number') return String(value);
-	if (value instanceof Date) return `'${value.toISOString().slice(0, 10)}'`;
+	if (value instanceof Date) {
+		const pad = (part) => String(part).padStart(2, '0');
+		return `'${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())}'`;
+	}
 	return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
@@ -48,7 +51,9 @@ async function main() {
 	if (!rows.length) throw new Error(`Книги ${book.id} нет в базе разработки`);
 
 	const values = COLUMNS.map((column) => quote(rows[0][column])).join(', ');
-	const updates = COLUMNS.filter((column) => column !== 'id')
+	// обложку, описание и флаг публикации администратор заводит на проде сам: не перетираем
+	const keep = new Set(['id', 'cover', 'description', 'available']);
+	const updates = COLUMNS.filter((column) => !keep.has(column))
 		.map((column) => `\`${column}\` = VALUES(\`${column}\`)`)
 		.join(', ');
 	const sql = [

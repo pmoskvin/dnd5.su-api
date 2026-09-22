@@ -6,6 +6,7 @@ const BEFORE_PUNCTUATION = new RegExp(' +([.,;:!?])', 'g');
 const GLUED = new RegExp('([)])([А-Яа-яЁё])', 'g');
 const PUNCTUATION_TAIL = new RegExp('[.:!?]+ *' + String.fromCharCode(36));
 const PUNCTUATION_ONLY = new RegExp('^[.,:;!? ]*' + String.fromCharCode(36));
+const LEADING_PUNCTUATION = /^\s*([.:!?]+)\s*/;
 const LEADING_SPACE = new RegExp('^[ ]*');
 const TRAILING_SPACE = new RegExp('[ ]*' + String.fromCharCode(36));
 
@@ -81,9 +82,21 @@ function splitRunIn(paragraph) {
 	if (!name) return null;
 
 	let rest = runs.slice(1);
-	while (rest.length && PUNCTUATION_ONLY.test(cleanRunText(rest[0].text).trim())) rest = rest.slice(1);
+	// заголовок как напечатан: знак после него бывает набран уже обычным шрифтом — «Заклинания» + «.»
+	let printed = head;
+	while (rest.length && PUNCTUATION_ONLY.test(cleanRunText(rest[0].text).trim())) {
+		printed += cleanRunText(rest[0].text).trim();
+		rest = rest.slice(1);
+	}
 	const allBoldItalic = rest.length > 0 && rest.every((run) => runStyle(run).boldItalic);
-	return {name, entry: runsToText(rest, {markup: !allBoldItalic})};
+	let entry = runsToText(rest, {markup: !allBoldItalic});
+	// бывает и «Пожары» + « . Культисты…»: точка отбита пробелом и набрана вместе с текстом
+	const stray = entry.match(LEADING_PUNCTUATION);
+	if (stray) {
+		printed = printed.trim() + stray[1];
+		entry = entry.slice(stray[0].length);
+	}
+	return {name, printed: printed.trim(), entry};
 }
 
 module.exports = {runsToText, plainText, splitRunIn, cleanRunText, normalize, runStyle};

@@ -36,3 +36,13 @@ export function normalizePhrase(text: string): string {
 		.filter(Boolean)
 		.join(' ');
 }
+
+/**
+ * Стемы для LIKE-поиска: каждый значимый токен запроса приводится к основе.
+ * Если значимых слов нет (пусто или только стоп-слова), возвращает исходный текст строчными.
+ * Используется в find-методах резолверов: WHERE title LIKE '%stem0%' AND title LIKE '%stem1%'.
+ */
+export function stemLikeTerms(text: string): string[] {
+	const stems = tokenize(text).map(normalizeTerm).filter(Boolean) as string[];
+	return stems.length > 0 ? stems : [text.toLowerCase()];
+}

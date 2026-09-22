@@ -32,14 +32,10 @@ export class BookChapter extends TimestampedEntity {
 	@Field({nullable: true})
 	label?: string | null;
 
+	/** Часть книги: у альманаха из двух приключений главы сгруппированы по ним */
 	@Column({nullable: true})
 	@Field({nullable: true})
-	originalTitle?: string | null;
-
-	/** Надпись над английским заголовком: «Chapter 1», «Appendix A» */
-	@Column({nullable: true})
-	@Field({nullable: true})
-	originalLabel?: string | null;
+	part?: string | null;
 
 	/** Страница книги, с которой начинается глава */
 	@Column({type: 'int', nullable: true})
@@ -54,14 +50,11 @@ export class BookChapter extends TimestampedEntity {
 	@Column({type: 'json', nullable: true})
 	content?: unknown;
 
-	/** Английский текст главы — сама разметка, что и у content */
-	@Column({type: 'json', nullable: true})
-	originalContent?: unknown;
-
 	/** Плоский список заголовков главы с номерами страниц: оглавление без загрузки текста */
 	@Column({type: 'json', nullable: true})
 	headings?: unknown;
 
+	/** Заголовки главы в оглавлении на странице книги: id из headings. Пусто — разделы верхнего уровня */
 	@Column({type: 'json', nullable: true})
-	originalHeadings?: unknown;
+	toc?: string[] | null;
 }

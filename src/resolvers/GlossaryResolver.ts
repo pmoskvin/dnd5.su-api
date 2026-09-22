@@ -1,6 +1,7 @@
 import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {GlossaryItem} from '../entity/GlossaryItem';
+import {stemLikeTerms} from '../search/text';
 import {GlossaryItemInput} from '../inputs/GlossaryItemInput';
 
 @Resolver(() => GlossaryItem)
@@ -14,10 +15,11 @@ export class GlossaryResolver {
 	@Query((returns) => [GlossaryItem])
 	@Authorized('admin')
 	async findGlossaryItems(@Arg('text') text: string) {
-		return GlossaryItem.createQueryBuilder('glossaryItem')
-			.orderBy('glossaryItem.title', 'ASC')
-			.where('glossaryItem.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = GlossaryItem.createQueryBuilder('glossaryItem').orderBy('glossaryItem.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`glossaryItem.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Query(() => GlossaryItem)

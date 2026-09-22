@@ -25,6 +25,20 @@ const NOTE_BY_NUMBER = new RegExp('([0-9]+)[^,;(]*[(]([^)]+)[)]', 'g');
 const AC_LABEL = new RegExp('Класс брони|КБ', 'i');
 const BRACKETS_TEXT = new RegExp('[(]([^)]+)[)]');
 const BRACKETS = new RegExp(' [(][^)]*[)]');
+const LABEL_PREFIX = /^[^:]*:\s*/;
+const FOOTNOTE = /^\s*\*\s*/;
+const STAR = /\*/;
+const TRAILING_DOT = /[.\s]+$/;
+const STAR_BY_NUMBER = /([0-9]+)[^,;]*?\*/g;
+const TYPE_SEPARATOR = /,| и /;
+const SPACES = /\s+/;
+const RESIST_LABELS = {
+	immune: new RegExp('Невосприимчивость к урону', 'i'),
+	resist: new RegExp('Устойчивость к урону', 'i'),
+	conditionImmune: new RegExp('Невосприимчивость к состояниям', 'i'),
+	vulnerable: new RegExp('Уязвимость к урону', 'i'),
+};
+const WHITESPACE = /[\s ]+/g;
 
 function collectStatblocks(chapters) {
 	const blocks = [];
@@ -107,6 +121,95 @@ function withRussianNotes(values, notes) {
 		const note = number && notes.get(number[0]);
 		return note ? {...value, note} : value;
 	});
+}
+
+/** в вёрстке внутри названий стоит неразрывный пробел: «Устойчивость к урону» */
+function spaced(text) {
+	return String(text || '').replace(WHITESPACE, ' ');
+}
+
+/** строка блока параметров по названию: «Устойчивость к урону: некротический; дробящий…» */
+function lineOf(block, label) {
+	const lines = [...block.defense, ...block.details].map((pair) => ({label: spaced(pair.label), value: spaced(pair.value)}));
+	const found = lines.find((pair) => label.test(pair.label) || label.test(pair.value));
+	if (!found) return null;
+	const text = found.label && label.test(found.label) ? found.value : found.value.replace(LABEL_PREFIX, '');
+	// звёздочка у названия строки отсылает к сноске блока: «Устойчивость к урону*: …»
+	return {text: text.trim(), star: STAR.test(found.label) || STAR.test(found.value)};
+}
+
+/** сноска блока: «* У Северина есть эти особенности, пока он носит Маску Королевы Драконов» */
+function footnoteOf(block) {
+	const found = [...block.defense, ...block.details].map((pair) => spaced(pair.value)).find((value) => FOOTNOTE.test(value));
+	return found ? found.replace(FOOTNOTE, '').replace(TRAILING_DOT, '').trim() : null;
+}
+
+/**
+ * Примечание из книги: типы урона перечислены через запятую и «и», а дальше идёт сам текст —
+ * «дробящий, колющий и режущий урон немагических атак» → «урон немагических атак».
+ */
+function noteTail(part, count) {
+	const rest = [];
+	let left = count;
+	for (const token of String(part).split(TYPE_SEPARATOR)) {
+		const words = token.trim().split(SPACES);
+		if (left > 0) {
+			left -= 1;
+			const tail = words.slice(1).join(' ');
+			if (tail) rest.push(tail);
+			continue;
+		}
+		if (token.trim()) rest.push(token.trim());
+	}
+	return rest.join(', ').replace(TRAILING_DOT, '').trim();
+}
+
+/**
+ * Английские примечания к устойчивостям и невосприимчивостям меняем на книжные: в книге они
+ * написаны в той же строке, последней группой, а вся строка со звёздочкой уточняется сноской.
+ */
+function russianGroupNotes(block, label, groups) {
+	if (!groups || !groups.length) return groups;
+	const line = lineOf(block, label);
+	if (!line) return groups;
+	const footnote = line.star ? footnoteOf(block) : null;
+	const parts = line.text.split(';');
+	const noted = groups.filter((group) => group.note);
+	return groups.map((group) => {
+		if (!group.note) return footnote ? {...group, note: footnote} : group;
+		const index = parts.length - noted.length + noted.indexOf(group);
+		const part = parts[index] || parts[parts.length - 1];
+		const count = group.types ? group.types.length : 1;
+		const note = noteTail(part, count);
+		return {...group, note: [note, footnote].filter(Boolean).join('; ') || group.note};
+	});
+}
+
+/** значение со звёздочкой уточняется сноской блока: «ночное зрение 60 футов*» */
+function withFootnote(values, block, label) {
+	if (!values) return values;
+	const line = lineOf(block, label);
+	const footnote = line && line.star ? footnoteOf(block) : null;
+	if (!footnote) return values;
+	const starred = new Set();
+	for (const match of line.text.matchAll(STAR_BY_NUMBER)) starred.add(match[1]);
+	return values.map((value) => {
+		const number = String(value.value || '').match(/[0-9]+/);
+		if (!number || !starred.has(number[0])) return value;
+		return {...value, note: [value.note, footnote].filter(Boolean).join('; ')};
+	});
+}
+
+/** у чувства должен остаться код, а не английская оговорка: «While wearing…: darkvision» */
+function senseType(value) {
+	const type = String(value.type || '');
+	return type.includes(': ') ? {...value, type: type.split(': ').pop()} : value;
+}
+
+/** «Средний гуманоид (полуэльф), принципиальная злая» — вид записан по-русски только в книге */
+function subTypeOf(block) {
+	const found = String(block.subtitle || '').match(BRACKETS_TEXT);
+	return found ? found[1].trim() : null;
 }
 
 function tokens(text) {
@@ -194,7 +297,7 @@ function matchMonsters(blocks, monsters) {
 }
 
 const STATBLOCK_REF = new RegExp('^[{]@statblock ([^}]+)[}]' + String.fromCharCode(36));
-const NL_MARKER = String.fromCharCode(10) + String.fromCharCode(10);
+const NL_MARKER = String.fromCharCode(10);
 
 function imageOf(node) {
 	return {
@@ -215,7 +318,13 @@ function sameName(file, id) {
 }
 
 function plainName(name) {
-	return String(name || '').toLowerCase().split(String.fromCharCode(1105)).join(String.fromCharCode(1077)).trim();
+	// в вёрстке между словами встречается неразрывный пробел: «Приложение Г. Чудовища»
+	return String(name || '')
+		.toLowerCase()
+		.split(String.fromCharCode(1105))
+		.join(String.fromCharCode(1077))
+		.replace(WHITESPACE, ' ')
+		.trim();
 }
 
 /**
@@ -245,10 +354,18 @@ function withArtwork(images, wanted, byFile) {
 	return result;
 }
 
-function collectMedia(chapters, bestiaryOrder) {
+function collectMedia(chapters, bestiaryOrder, book) {
 	const media = new Map();
 	const byName = new Map();
 	const byFile = [];
+	// сама глава-приложение: её вступление — не описание чудовища, а текст про всех сразу,
+	// а у группового раздела («Пепельники») общий текст как раз описывает вложенных
+	const chapter = (book.chapters || []).find((item) => item.order === bestiaryOrder) || {};
+	const appendix = new Set(
+		[chapter.title, chapter.label, chapter.label && chapter.title ? `${chapter.label}. ${chapter.title}` : null]
+			.filter(Boolean)
+			.map(plainName),
+	);
 
 	const walk = (node, inherited = [], fromBestiary = false) => {
 		if (Array.isArray(node)) return node.forEach((item) => walk(item, inherited, fromBestiary));
@@ -279,10 +396,13 @@ function collectMedia(chapters, bestiaryOrder) {
 			const description = paragraphs.join(NL_MARKER);
 			// раздел, названный именем чудовища, описывает его и в приключении: «Воплощение Илвааша»
 			if (node.name) byName.set(plainName(node.name), {description, images: [...loose, ...refs.flatMap((ref) => ref.images)]});
+			// у самого приложения текст и картинки общие: соседство там ничего не значит —
+			// портрет стоит над блоком параметров и «ближайший» достаётся чужому чудовищу
+			const own = !node.name || !appendix.has(plainName(node.name));
 			for (const ref of refs) {
 				// описание берём только из бестиария: в приключении рядом с блоком лежит текст комнаты
-				const text = fromBestiary ? description : '';
-				const images = ref.images.length ? ref.images : refs.length === 1 && loose.length ? loose : inherited;
+				const text = fromBestiary && own ? description : '';
+				const images = !own ? [] : ref.images.length ? ref.images : refs.length === 1 && loose.length ? loose : inherited;
 				const previous = media.get(ref.id);
 				if (previous && !previous.description && text) previous.description = text;
 				if (previous) previous.images = previous.images.length ? previous.images : images;
@@ -348,8 +468,14 @@ function main() {
 		merged.push({
 			...monster,
 			title: block.name,
+			// вид существа и примечания к защитам есть только в книге: на 5e.tools они по-английски
+			subType: subTypeOf(block) || monster.subType,
+			immune: russianGroupNotes(block, RESIST_LABELS.immune, monster.immune),
+			resist: russianGroupNotes(block, RESIST_LABELS.resist, monster.resist),
+			conditionImmune: russianGroupNotes(block, RESIST_LABELS.conditionImmune, monster.conditionImmune),
+			vulnerable: russianGroupNotes(block, RESIST_LABELS.vulnerable, monster.vulnerable),
 			acNote: acNoteOf(block) || monster.acNote,
-			senses: withRussianNotes(monster.senses, notesByNumber(block, SENSES_LABEL)),
+			senses: withFootnote(withRussianNotes(monster.senses, notesByNumber(block, SENSES_LABEL))?.map(senseType), block, SENSES_LABEL),
 			speed: withRussianNotes(monster.speed, notesByNumber(block, SPEED_LABEL)),
 			page: block.page,
 			source: [{book: book.id, page: block.page}],
@@ -368,14 +494,16 @@ function main() {
 	const linked = replaceStatblocks(chapters, links);
 	fs.writeFileSync(book.ruLinkedFile, JSON.stringify(linked, null, '	'), 'utf8');
 
-	const {media, byName, byFile} = collectMedia(linked, book.bestiary);
+	const {media, byName, byFile} = collectMedia(linked, book.bestiary, book);
 	const artwork = (book.artwork && book.artwork.monsters) || {};
 	// описания уникальных злодеев и союзников: их блоки стоят в главах, а раздела с их именем нет
 	const manual = (book.descriptions && book.descriptions.monsters) || {};
 	for (const monster of merged) {
 		const found = media.get(monster.id) || {};
 		const named = byName.get(plainName(monster.title)) || {};
-		const description = found.description || named.description || manual[monster.id];
+		// раздел бестиария — самый надёжный источник, дальше написанное руками, и только потом
+		// раздел с тем же именем из приключения: там под именем злодея бывает текст встречи
+		const description = found.description || manual[monster.id] || named.description;
 		if (description) monster.description = description;
 		const images = [...(found.images || []), ...(named.images || [])].filter((image) => image.path);
 		// в бестиарии картинки съезжают на соседний раздел, поэтому чужую по имени отбрасываем
@@ -384,9 +512,16 @@ function main() {
 				sameName(image.name, monster.id) ||
 				!merged.some((other) => other.id !== monster.id && sameName(image.name, other.id)),
 		);
+		// подпись под картинкой называет чудовище по имени — это надёжнее соседства: в приложении
+		// портрет стоит над блоком параметров, а не под ним, и по соседству достаётся чужому
+		const captioned = byFile.filter((image) => image.title && plainName(image.title) === plainName(monster.title));
 		// имя файла повторяет название чудовища на 5e.tools — по нему и ищем, если рядом ничего нет
-		const automatic = own.length ? own : byFile.filter((image) => sameName(image.name, monster.id));
-		monster.images = withArtwork(automatic, artwork[monster.id], byFile);
+		const automatic = captioned.length ? captioned : own.length ? own : byFile.filter((image) => sameName(image.name, monster.id));
+		const unique = [];
+		for (const image of withArtwork(automatic, artwork[monster.id], byFile)) {
+			if (!unique.some((item) => item.path === image.path)) unique.push(image);
+		}
+		monster.images = unique;
 	}
 	const unknownArt = Object.entries(artwork)
 		.filter(([id]) => !merged.some((monster) => monster.id === id))

@@ -1,6 +1,7 @@
 import {Arg, Authorized, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {Monster} from '../entity/monster/Monster';
+import {stemLikeTerms} from '../search/text';
 import {MonsterTrait} from '../entity/monster/MonsterTrait';
 import {MonsterGroup} from '../entity/monster/MonsterGroup';
 import {Item} from '../entity/item/Item';
@@ -53,10 +54,11 @@ export class MonsterResolver {
 	@Query((returns) => [Monster])
 	@Authorized('admin')
 	async findMonsters(@Arg('text') text: string) {
-		return Monster.createQueryBuilder('monster')
-			.orderBy('monster.title', 'ASC')
-			.where('monster.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Monster.createQueryBuilder('monster').orderBy('monster.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`monster.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	featuresSort(f1: MonsterTraitBase, f2: MonsterTraitBase) {

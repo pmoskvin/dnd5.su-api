@@ -1,6 +1,7 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {Spell} from '../entity/spell/Spell';
+import {stemLikeTerms} from '../search/text';
 import {LegacySpell} from '../entity/spell/LegacySpell';
 import {SpellInput} from '../inputs/SpellInput';
 import {Feature} from '../entity/feature/Feature';
@@ -115,11 +116,11 @@ export class SpellResolver {
 
 	@Query((returns) => [Spell])
 	async findSpells(@Arg('text') text: string) {
-		return Spell.createQueryBuilder('spell')
-			.addOrderBy('spell.level', 'ASC')
-			.addOrderBy('spell.title', 'ASC')
-			.where('spell.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Spell.createQueryBuilder('spell').addOrderBy('spell.level', 'ASC').addOrderBy('spell.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`spell.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Query(() => Spell)

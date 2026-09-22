@@ -66,8 +66,10 @@ function itemType(raw) {
 }
 
 function convert(items, book) {
+	// у альманаха свой код книги, а в 5e.tools предметы лежат под кодами приключений
+	const sources = new Set(book.englishBooks || [book.id]);
 	return items
-		.filter((item) => item.source === book.id)
+		.filter((item) => sources.has(item.source))
 		.map((item) => ({
 			id: toId(item.name),
 			originalTitle: item.name,

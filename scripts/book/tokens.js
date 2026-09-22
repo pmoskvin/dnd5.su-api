@@ -22,10 +22,10 @@ function uuidFrom(...parts) {
 }
 
 /** адрес токена на 5e.tools: папка — код книги, имя файла — английское название чудовища */
-function tokenUrls(source, name) {
+function tokenUrls(sources, name) {
 	// в именах файлов 5e.tools нет кавычек: «Iarno "Glasstaff" Albrek» лежит как «Iarno Glasstaff Albrek»
 	const names = [name, name.split(String.fromCharCode(34)).join(String.fromCharCode()).split("  ").join(" ")];
-	return [...new Set(names)].map((item) => `${MIRROR}/${encodeURIComponent(source)}/${encodeURIComponent(item)}.webp`);
+	return sources.flatMap((source) => [...new Set(names)].map((item) => `${MIRROR}/${encodeURIComponent(source)}/${encodeURIComponent(item)}.webp`));
 }
 
 async function download(url) {
@@ -107,7 +107,7 @@ async function main() {
 		if (!fs.existsSync(target)) {
 			const name = monster.originalTitle || monster.title;
 			let buffer = null;
-			for (const url of tokenUrls(book.id, name)) {
+			for (const url of tokenUrls(book.englishBooks || [book.id], name)) {
 				buffer = await download(url);
 				if (buffer) break;
 			}

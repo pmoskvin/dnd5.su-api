@@ -22,9 +22,9 @@ async function main() {
 	const layout = exportLayout(book);
 	console.log(`InDesign: ${layout.geometry}, ${layout.graphics}`);
 
-	if (book.english) {
-		await download(book.english, book.englishFile);
-		console.log(`английский json: ${book.englishFile}`);
+	for (const source of book.englishFiles) {
+		await download(source.url, source.name ? source.file : book.englishFile);
+		console.log(`английский json: ${source.name ? source.file : book.englishFile}`);
 	}
 }
 

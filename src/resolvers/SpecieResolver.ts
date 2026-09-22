@@ -1,6 +1,7 @@
 import {Arg, FieldResolver, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
 import {Specie} from '../entity/specie/Specie';
+import {stemLikeTerms} from '../search/text';
 import {SpecieInput} from '../inputs/SpecieInput';
 import {Feature} from '../entity/feature/Feature';
 
@@ -14,10 +15,11 @@ export class SpecieResolver {
 
 	@Query((returns) => [Specie])
 	async findSpecies(@Arg('text') text: string) {
-		return Specie.createQueryBuilder('specie')
-			.orderBy('specie.title', 'ASC')
-			.where('specie.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Specie.createQueryBuilder('specie').orderBy('specie.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`specie.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Query(() => Specie)

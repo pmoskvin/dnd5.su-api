@@ -69,6 +69,6 @@ module.exports = {
 		{order: 10, from: 203, to: 216, label: 'Приложение А', title: 'Бестиарий'},
 		{order: 11, from: 217, to: 220, label: 'Приложение Б', title: 'Магические предметы'},
 		{order: 12, from: 221, to: 222, label: null, title: 'Сюжетный журнал'},
-		{order: 13, from: 2, to: 2, label: null, title: 'Выходные данные'},
+		{order: 13, from: 2, to: 2, label: null, title: 'Выходные данные', toc: false},
 	],
 };

@@ -2,6 +2,7 @@ import {Arg, Authorized, FieldResolver, Mutation, Query, Resolver, Root} from 't
 import {Service} from 'typedi';
 import {Item} from '../entity/item/Item';
 import {In} from 'typeorm';
+import {stemLikeTerms} from '../search/text';
 import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/monster/Monster';
 import {ItemType, ItemSubType, WeaponCategory, WeaponProperty, WeaponMastery, PoisonType} from '../enums';
@@ -83,10 +84,11 @@ export class ItemResolver {
 	@Query((returns) => [Item])
 	@Authorized('admin')
 	async findItems(@Arg('text') text: string) {
-		return Item.createQueryBuilder('item')
-			.addOrderBy('item.title', 'ASC')
-			.where('item.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Item.createQueryBuilder('item').addOrderBy('item.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`item.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Query(() => Item)

@@ -1,6 +1,7 @@
 import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Feat} from '../entity/feat/Feat';
+import {stemLikeTerms} from '../search/text';
 import {FeatInput} from '../inputs/FeatInput';
 import {FeatFilterInput} from '../inputs/FeatFilterInput';
 
@@ -38,10 +39,11 @@ export class FeatResolver {
 	@Query((returns) => [Feat])
 	@Authorized('admin')
 	async findFeat(@Arg('text') text: string) {
-		return Feat.createQueryBuilder('feat')
-			.addOrderBy('feat.title', 'ASC')
-			.where('feat.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Feat.createQueryBuilder('feat').addOrderBy('feat.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`feat.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Mutation((returns) => Feat)

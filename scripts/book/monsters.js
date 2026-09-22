@@ -160,16 +160,30 @@ function toSenses(source) {
 	});
 }
 
+/**
+ * Устойчивости и невосприимчивости: на 5e.tools группа с оговоркой вложена в список типов
+ * («…, poison, {resist: [дробящий…], note}»), а у нас это отдельные группы одного уровня.
+ */
 function toImmune(source) {
-	return source?.map((immune) => {
-		if (immune && typeof immune === 'object') {
-			if (immune.special) return {special: immune.special};
-			const type = immune.immune || immune.conditionImmune || immune.resist || immune.vulnerable;
-			const note = immune.note?.replace(/[()]/g, '');
-			return Array.isArray(type) ? {types: type, note} : {type, note};
+	if (!source) return source;
+	const result = [];
+	const push = (entry, inherited) => {
+		if (!entry) return;
+		if (typeof entry !== 'object') return result.push(inherited ? {type: entry, note: inherited} : {type: entry});
+		if (entry.special) return result.push({special: entry.special});
+		const type = entry.immune || entry.conditionImmune || entry.resist || entry.vulnerable;
+		const note = [entry.preNote, entry.note].filter(Boolean).join(' ').replace(/[()]/g, '').replace(/:\s*$/, '') || inherited;
+		if (Array.isArray(type)) {
+			const plain = type.filter((item) => !item || typeof item !== 'object');
+			const nested = type.filter((item) => item && typeof item === 'object');
+			if (plain.length) result.push({types: plain, note});
+			nested.forEach((item) => push(item, note));
+			return;
 		}
-		return {type: immune};
-	});
+		result.push({type, note});
+	};
+	source.forEach((entry) => push(entry));
+	return result;
 }
 
 function toAc(source) {

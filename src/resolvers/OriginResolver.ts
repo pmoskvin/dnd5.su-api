@@ -1,6 +1,7 @@
 import {Arg, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Origin} from '../entity/origin/Origin';
+import {stemLikeTerms} from '../search/text';
 import {OriginInput} from '../inputs/OriginInput';
 import {Ability} from '../enums';
 import {OriginFilterInput} from '../inputs/OriginFilterInput';
@@ -39,10 +40,11 @@ export class OriginResolver {
 
 	@Query((returns) => [Origin])
 	async findOrigins(@Arg('text') text: string) {
-		return Origin.createQueryBuilder('origin')
-			.orderBy('origin.title', 'ASC')
-			.where('origin.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Origin.createQueryBuilder('origin').orderBy('origin.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`origin.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@Query(() => Origin)

@@ -4,24 +4,11 @@ const fs = require('fs');
 const mysql = require('mysql2/promise');
 
 const {loadBook} = require('./config');
+const {chapterForDatabase} = require('./paragraphs');
 
 const book = loadBook();
 
-const COLUMNS = [
-	'id',
-	'bookId',
-	'order',
-	'title',
-	'label',
-	'originalTitle',
-	'originalLabel',
-	'page',
-	'endPage',
-	'content',
-	'originalContent',
-	'headings',
-	'originalHeadings',
-];
+const COLUMNS = ['id', 'bookId', 'order', 'title', 'label', 'part', 'page', 'endPage', 'content', 'headings'];
 
 function quote(value) {
 	if (value === null || value === undefined) return 'NULL';
@@ -29,21 +16,21 @@ function quote(value) {
 	return `'${String(value).replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
 }
 
-function chapterRow(chapter, english) {
+/** в базу глава ложится плоским списком параграфов — сборка сама переводит дерево */
+function chapterRow(chapter) {
+	const settings = book.chapters.find((item) => item.order === chapter.order);
+	const {content, headings} = chapterForDatabase(chapter, settings);
 	return [
 		chapter.id,
 		book.id,
 		chapter.order,
 		chapter.title,
 		chapter.label,
-		chapter.originalTitle,
-		chapter.originalLabel,
+		chapter.part,
 		chapter.page,
 		chapter.endPage,
-		JSON.stringify(chapter.content),
-		english ? JSON.stringify(english.content) : null,
-		JSON.stringify(chapter.headings),
-		english ? JSON.stringify(english.headings) : null,
+		JSON.stringify(content),
+		JSON.stringify(headings),
 	];
 }
 
@@ -85,8 +72,7 @@ async function apply(rows) {
 async function main() {
 	const source = fs.existsSync(book.ruLinkedFile) ? book.ruLinkedFile : book.ruFile;
 	const ru = JSON.parse(fs.readFileSync(source, 'utf8'));
-	const en = new Map(JSON.parse(fs.readFileSync(book.enFile, 'utf8')).map((chapter) => [chapter.id, chapter]));
-	const rows = ru.map((chapter) => chapterRow(chapter, en.get(chapter.id)));
+	const rows = ru.map((chapter) => chapterRow(chapter));
 
 	const names = COLUMNS.map((column) => `\`${column}\``).join(', ');
 	const updates = COLUMNS.filter((column) => column !== 'id')

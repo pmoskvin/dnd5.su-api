@@ -149,6 +149,36 @@ function bookSections(node: BookNode | null | undefined) {
 	return sections;
 }
 
+type BookParagraph = {id: string; title?: string | null; text?: string | null};
+
+/** глава в нынешнем формате — плоский список параграфов; у старых книг она ещё деревом */
+function bookParagraphs(content: unknown): BookParagraph[] | null {
+	const paragraphs = (content as {paragraphs?: unknown} | null)?.paragraphs;
+	return Array.isArray(paragraphs) ? (paragraphs as BookParagraph[]) : null;
+}
+
+/** весь текст главы одной строкой */
+function paragraphsText(paragraphs: BookParagraph[]): string {
+	return paragraphs
+		.map((paragraph) => [paragraph.title, stripMarkup(paragraph.text)].filter(Boolean).join(' '))
+		.filter(Boolean)
+		.join(' ');
+}
+
+/**
+ * Разделы главы: раздел начинает параграф с заголовком, а параграфы без заголовка продолжают его текст —
+ * так же, как они читаются на странице. Параграфы до первого заголовка ищутся в составе всей главы.
+ */
+function paragraphSections(paragraphs: BookParagraph[]) {
+	const sections: Array<{id: string; name: string; text: string}> = [];
+	for (const paragraph of paragraphs) {
+		const text = stripMarkup(paragraph.text);
+		if (paragraph.title) sections.push({id: paragraph.id, name: paragraph.title, text});
+		else if (sections.length && text) sections[sections.length - 1].text += ` ${text}`;
+	}
+	return sections;
+}
+
 export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 	// eslint-disable-next-line prettier/prettier
 	const [classes, subClasses, features, species, origins, feats, spells, items, monsters, traits, lairs, groups, glossary, books, chapters] =
@@ -342,20 +372,21 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		const bookTitle = bookTitles.get(row.bookId);
 		if (!bookTitle) continue;
 		const content = typeof row.content === "string" ? JSON.parse(row.content) : row.content;
+		const flat = bookParagraphs(content);
 		docs.push(
 			doc({
 				...base(row),
 				section: SearchSection.books,
 				entity: SearchEntity.BookChapter,
 				extra: bookTitle,
-				description: sectionText(content),
+				description: flat ? paragraphsText(flat) : sectionText(content),
 				subtitle: [row.label, bookTitle].filter(Boolean).join(", "),
 				bookId: row.bookId,
 				chapterId: row.id,
 			}),
 		);
 
-		for (const section of bookSections(content)) {
+		for (const section of flat ? paragraphSections(flat) : bookSections(content)) {
 			docs.push(
 				doc({
 					id: section.id,

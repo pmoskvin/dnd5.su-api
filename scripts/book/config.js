@@ -8,6 +8,22 @@ function bookName() {
 	return (arg || process.env.BOOK || 'pabtso').toLowerCase();
 }
 
+/** `english` — либо один адрес json, либо набор «имя приключения → адрес» */
+function englishSources(book) {
+	if (!book.english) return [];
+	if (typeof book.english === 'string') return [['', book.english]];
+	return Object.entries(book.english);
+}
+
+/**
+ * Декорации вёрстки: рамки блоков параметров, кляксы, фоны, логотипы. На сайт они не едут,
+ * иначе встают картинками в тексте и перехватывают подписи у настоящих иллюстраций.
+ */
+function skipImage(book, link) {
+	const file = String(link).split('\\').join('/').toLowerCase();
+	return (book.dropImages || []).some((pattern) => file.includes(String(pattern).toLowerCase()));
+}
+
 function loadBook(name = bookName()) {
 	const file = path.join(__dirname, 'books', `${name}.js`);
 	if (!fs.existsSync(file)) throw new Error(`Нет настроек книги: ${file}`);
@@ -30,6 +46,7 @@ function loadBook(name = bookName()) {
 		geometryFile: path.join(work, 'id-geom.json'),
 		graphicsFile: path.join(work, 'id-graphics.json'),
 		englishFile: path.join(work, 'english.json'),
+		englishFiles: englishSources(book).map(([name, url]) => ({name, url, file: path.join(work, `english-${name}.json`)})),
 		imagesFile: path.join(work, 'out', 'images.json'),
 		ruFile: path.join(work, 'out', `${name}-ru.json`),
 		ruLinkedFile: path.join(work, 'out', `${name}-ru-linked.json`),
@@ -42,4 +59,4 @@ function ensureDirs(book) {
 	return book;
 }
 
-module.exports = {loadBook, ensureDirs, WORK_ROOT};
+module.exports = {loadBook, ensureDirs, skipImage, WORK_ROOT};

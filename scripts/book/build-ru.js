@@ -7,9 +7,10 @@ const {headingLevel, roleOf} = require('./styles');
 const {runsToText, plainText, splitRunIn} = require('./text');
 const {parseStatblock, splitLabelled} = require('./statblock');
 const {createSlugs} = require('./slug');
-const {loadBook, ensureDirs} = require('./config');
+const {loadBook, ensureDirs, skipImage} = require('./config');
 const {tableMarkdown} = require('./table');
 const {applyEdits} = require('./edits');
+const {chapterHeadings} = require('./headings');
 const {placeByEnglish} = require('./place-by-english');
 const {flattenTags} = require('./tags');
 
@@ -22,11 +23,28 @@ const BOOK_FILES = new RegExp('/(art|monsters|items|handout)/', 'i');
 const ORNAMENT = new RegExp('^[A-Za-z]' + String.fromCharCode(36));
 const CREDIT_MARKER = new RegExp('[(]([^)]*)[)] *' + String.fromCharCode(36));
 const WORD = new RegExp('[a-zA-Zа-яёА-ЯЁ][a-zA-Zа-яёА-ЯЁ]*', 'g');
+/** буквица: одна заглавная буква отдельным абзацем */
+const DROP_CAP = /^[A-ZА-ЯЁ]$/;
 
 const layout = loadLayout(book.geometryFile, book.graphicsFile);
 const stories = readStories(book.idmlPath);
 const tocPages = readTocPages(book.idmlPath);
-const english = fs.existsSync(book.englishFile) ? JSON.parse(fs.readFileSync(book.englishFile, 'utf8')) : {data: []};
+/** английский json нужен только при сборке: по нему встают картинки и берутся их размеры */
+const englishSources = new Map(
+	book.englishFiles
+		.map((source) => [source.name, source.name ? source.file : book.englishFile])
+		.filter(([, file]) => fs.existsSync(file))
+		.map(([name, file]) => [name, JSON.parse(fs.readFileSync(file, 'utf8'))]),
+);
+
+/** раздел английской книги: у альманаха в главе указано «приключение:номер», у обычной книги — порядок */
+function englishSection(chapter) {
+	if (chapter.english) {
+		const [name, index] = String(chapter.english).split(':');
+		return englishSources.get(name)?.data?.[Number(index)];
+	}
+	return englishSources.get('')?.data?.[chapter.order - 1];
+}
 const imagesManifest = fs.existsSync(book.imagesFile) ? JSON.parse(fs.readFileSync(book.imagesFile, 'utf8')) : {};
 const sidesFile = path.join(book.out, 'image-sides.json');
 const imageSides = fs.existsSync(sidesFile) ? JSON.parse(fs.readFileSync(sidesFile, 'utf8')) : {};
@@ -39,7 +57,7 @@ const englishImages = new Map();
 		englishImages.set(node.href.path.split('/').pop(), node);
 	}
 	for (const key of Object.keys(node)) collectImages(node[key]);
-})(english.data);
+})([...englishSources.values()].map((source) => source.data));
 
 function chapterOf(page) {
 	return CHAPTERS.find((c) => page >= c.from && page <= c.to);
@@ -101,6 +119,59 @@ function compare(a, b) {
 	return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
 }
 
+/**
+ * Буквица набрана отдельным фреймом, и в порядке чтения она встаёт где придётся — до своего абзаца
+ * или после. Если рядом абзац начинается со строчной («ульт получил…») — буквица его первая буква;
+ * если с той же заглавной («Городок…») — это повтор, и она просто лишняя.
+ */
+function mergeDropCaps(root, chapter) {
+	const strings = [];
+	(function walk(node) {
+		if (!node || typeof node !== 'object' || !Array.isArray(node.entries)) return;
+		node.entries.forEach((entry, index) => {
+			if (typeof entry === 'string') strings.push({owner: node.entries, index, text: entry});
+			else walk(entry);
+		});
+	})(root);
+
+	const removed = new Set();
+	strings.forEach((drop, position) => {
+		const letter = drop.text.trim();
+		if (!DROP_CAP.test(letter)) return;
+		const near = [1, -1, 2, -2, 3, -3].map((shift) => strings[position + shift]).filter(Boolean);
+		const lower = near.find((item) => /^[a-zа-яё]/.test(item.text));
+		if (lower) {
+			lower.text = letter + lower.text;
+			lower.owner[lower.index] = lower.text;
+		} else if (!near.some((item) => item.text.trimStart().startsWith(letter))) {
+			console.log(`${chapter.title}: буквица «${letter}» ни к чему не приклеилась`);
+		}
+		removed.add(drop);
+	});
+
+	for (const drop of [...removed].sort((a, b) => b.index - a.index)) drop.owner.splice(drop.index, 1);
+	return root;
+}
+
+/**
+ * Заголовок на первой странице главы повторяет её название — «Глава 1. Гринест в огне» или просто
+ * «Гринест в огне». В оглавлении он был бы вторым таким же пунктом, поэтому раздел разворачивается
+ * в главу. Сравнение нестрогое: в вёрстке между словами стоит неразрывный пробел.
+ */
+function repeatsChapter(name, chapter) {
+	const plain = (text) =>
+		String(text || '')
+			.replace(/[\s ]+/g, ' ')
+			.replace(/ё/gi, 'е')
+			.replace(/[.\s]+$/, '')
+			.trim()
+			.toLowerCase();
+	const title = plain(chapter.title);
+	const label = plain(chapter.label);
+	const variants = [title, label, label && `${label} ${title}`, label && `${label}. ${title}`, label && `${label}: ${title}`];
+	return variants.filter(Boolean).includes(plain(name));
+}
+
 function buildInset(paragraphs) {
 	const inset = {type: 'inset', entries: []};
 	let list = null;
@@ -127,7 +198,7 @@ function buildInset(paragraphs) {
 		const runIn = splitRunIn(paragraph);
 		const target = inset.entries[inset.entries.length - 1];
 		const bucket = target && target.type === 'entries' && !target.entries.length ? target.entries : inset.entries;
-		if (runIn && runIn.entry) bucket.push({type: 'entries', name: runIn.name, inline: true, entries: [runIn.entry]});
+		if (runIn && runIn.entry) bucket.push({type: 'entries', name: runIn.printed, punctuated: true, inline: true, entries: [runIn.entry]});
 		else bucket.push(text);
 	}
 	if (!inset.entries.length) return null;
@@ -236,6 +307,7 @@ function collectItems(chapter) {
 	for (const graphic of layout.graphics) {
 		if (graphic.page < chapter.from || graphic.page > chapter.to) continue;
 		if (!BOOK_FILES.test(graphic.link) && !graphic.link.toLowerCase().startsWith(book.root.toLowerCase())) continue;
+		if (skipImage(book, graphic.link)) continue;
 		items.push({
 			kind: 'image',
 			page: graphic.page,
@@ -247,7 +319,25 @@ function collectItems(chapter) {
 	}
 
 	items.sort(compare);
-	return items;
+	return replacePages(items, chapter);
+}
+
+/**
+ * Страницы, которые на сайте показываются готовыми картинками вместо разобранной вёрстки:
+ * так сделаны рукописные заметки про драконов — в вёрстке это десятки подписей поверх рисунка.
+ */
+function replacePages(items, chapter) {
+	const ranges = chapter.replacePages || [];
+	if (!ranges.length) return items;
+	const inRange = (page, range) => page >= range.from && page <= range.to;
+	const kept = items.filter((item) => !ranges.some((range) => inRange(item.page, range)));
+	for (const range of ranges) {
+		const at = kept.findIndex((item) => item.page > range.to);
+		const block = {kind: 'blocks', page: range.from, top: 0, column: 0, wide: true, entries: range.entries};
+		if (at < 0) kept.push(block);
+		else kept.splice(at, 0, block);
+	}
+	return kept;
 }
 
 function storyText(item) {
@@ -396,35 +486,53 @@ function assemble(items, chapter) {
 		indent = null;
 		current().entries.push(node);
 	};
+	const pageStatblocks = [];
+	const rememberStatblock = (node) => {
+		if (pageStatblocks.length && pageStatblocks[0].page !== node.page) pageStatblocks.length = 0;
+		pageStatblocks.push(node);
+		lastStatblock = node;
+		return node;
+	};
+	/** заголовок блока, который ещё ждёт своих характеристик: у него нет ни строчки чисел */
+	const waitingStatblock = (page) => pageStatblocks.filter((node) => node.page === page && !node.abilities.length).pop();
 	const newStatblock = (page) => {
 		const node = {type: 'statblock', page, name: null, subtitle: null, defense: [], abilities: [], details: [], sections: []};
 		list = null;
 		open = null;
 		current().entries.push(node);
-		lastStatblock = node;
-		return node;
+		return rememberStatblock(node);
 	};
 	const pushStatblock = (block, page) => {
+		if (process.env.SBDEBUG && page == process.env.SBDEBUG) console.error('PUSH', page, JSON.stringify(block.name), 'def' + block.defense.length, 'ab' + block.abilities.length, 'sec' + block.sections.length, 'last=' + (lastStatblock && lastStatblock.name));
 		const near = lastStatblock && lastStatblock.page === page;
 		const incomplete = near && !lastStatblock.abilities.length;
 		const sameName = near && block.name && lastStatblock.name === block.name;
-		if (near && (!block.name || (incomplete && (!lastStatblock.name || sameName)))) {
-			mergeStatblock(lastStatblock, block);
+		// таблица без названия — это тело блока: на странице его ждёт заголовок без характеристик,
+		// и он не обязательно последний — в вёрстке заголовок и таблица бывают в разных фреймах
+		const target = block.name
+			? near && incomplete && (!lastStatblock.name || sameName) && lastStatblock
+			: waitingStatblock(page) || (near && lastStatblock);
+		if (target) {
+			mergeStatblock(target, block);
+			// дальше читается тело именно этого блока: следующие абзацы — его особенности
+			lastStatblock = target;
 			return;
 		}
-		if (!block.name && !block.sections.length) return;
+		// пустой довесок отбрасываем, а таблицу с характеристиками держим: её название в другом фрейме
+		if (!block.name && !block.sections.length && !block.defense.length && !block.abilities.length) return;
 		const node = {type: 'statblock', page, ...block};
 		list = null;
 		open = null;
 		current().entries.push(node);
-		lastStatblock = node;
+		rememberStatblock(node);
 	};
 	const statblockEntry = (paragraph, role, page) => {
 		const text = runsToText(paragraph.runs);
 		if (!text.trim()) return;
 		if (role === 'sbName') {
 			const name = plainText(paragraph.runs);
-			if (lastStatblock && lastStatblock.page === page && !lastStatblock.name && !lastStatblock.abilities.length) lastStatblock.name = name;
+			// название стоит отдельным фреймом: оно достаётся блоку на той же странице, который ещё без имени
+			if (lastStatblock && lastStatblock.page === page && !lastStatblock.name) lastStatblock.name = name;
 			else newStatblock(page).name = name;
 			return;
 		}
@@ -470,13 +578,23 @@ function assemble(items, chapter) {
 			id: slug(name),
 			entries: [],
 		};
-		if (inline) node.inline = true;
+		if (inline) {
+			node.inline = true;
+			node.punctuated = true;
+		} else node.level = level;
+		// заголовок закрывает начатые блоки: иначе абзацы нового раздела дописываются в блок предыдущего
 		list = null;
+		open = null;
+		indent = null;
 		current().entries.push(node);
 		stack.push({level, node});
 	};
 
 	for (const item of items) {
+		if (item.kind === 'blocks') {
+			item.entries.forEach((entry) => push(JSON.parse(JSON.stringify(entry))));
+			continue;
+		}
 		if (item.kind === 'image') {
 			push(imageEntry(item));
 			continue;
@@ -530,7 +648,17 @@ function assemble(items, chapter) {
 			statblockEntry(paragraph, role, item.page);
 			continue;
 		}
-		if (role === 'readaloud' || role === 'insetBody' || role === 'insetHeading' || role === 'insetList' || role === 'noteHeading' || role === 'noteBody') {
+		// сноска со звёздочкой сразу под таблицей набрана стилем врезки, но это подпись таблицы, а не врезка
+		const previous = current().entries[current().entries.length - 1];
+		// у таблицы бывает и вторая сноска («**»): она дописывается к первой с новой строки
+		if (role === 'insetBody' && /^\\?\*/.test(text.trim()) && previous && previous.type === 'table') {
+			const note = text.trim().replace(/^((?:\\?\*)+)\s*/, (stars) => stars.replace(/\\/g, '').trim() + ' ');
+			previous.footer = previous.footer ? `${previous.footer}\n${note}` : note;
+			continue;
+		}
+		// таблица бывает вложена в пустой абзац со стилем врезки: её собирают как обычную таблицу ниже
+		const tableOnly = tables.length > 0 && !text.trim();
+		if (!tableOnly && (role === 'readaloud' || role === 'insetBody' || role === 'insetHeading' || role === 'insetList' || role === 'noteHeading' || role === 'noteBody')) {
 			const type = role === 'readaloud' ? 'insetReadaloud' : 'inset';
 			if (!open || open.type !== type) {
 				open = {type, entries: [], page: item.page};
@@ -577,7 +705,7 @@ function assemble(items, chapter) {
 		if (text.trim()) {
 			const runIn = splitRunIn(paragraph);
 			if (runIn && runIn.entry) {
-				openHeading(5, runIn.name, item.page, true);
+				openHeading(5, runIn.printed, item.page, true);
 				current().entries.push(runIn.entry);
 			} else {
 				push(text);
@@ -602,28 +730,11 @@ function assemble(items, chapter) {
 	}
 
 	const [first] = root.entries.filter((e) => e.type === 'section');
-	if (first && first.name && first.name.toLowerCase() === chapter.title.toLowerCase()) {
+	if (first && first.name && repeatsChapter(first.name, chapter)) {
 		const at = root.entries.indexOf(first);
 		root.entries.splice(at, 1, ...first.entries);
 	}
 	return root;
-}
-
-function flattenHeadings(node, out = [], level = 0) {
-	if (Array.isArray(node)) {
-		node.forEach((n) => flattenHeadings(n, out, level));
-		return out;
-	}
-	if (!node || typeof node !== 'object') return out;
-	if (node.name && (node.type === 'section' || node.type === 'entries') && node.id) {
-		out.push({id: node.id, name: node.name, page: node.page, level});
-	}
-	// врезки в оглавление не идут, но ссылаться на них из текста можно
-	if (node.name && node.type === 'inset' && node.id) {
-		out.push({id: node.id, name: node.name, page: node.page, level, kind: 'inset'});
-	}
-	if (node.entries) flattenHeadings(node.entries, out, node.name ? level + 1 : level);
-	return out;
 }
 
 /** у врезки тоже свой адрес: на неё ссылаются из текста */
@@ -664,15 +775,6 @@ function numberInsets(section) {
 	return section;
 }
 
-const ENGLISH_LABEL = new RegExp('^((?:Chapter|Appendix|Part)[^:]*): (.+)');
-
-function englishChapter(order) {
-	const section = english.data && english.data[order - 1];
-	if (!section) return {label: null, title: null};
-	const match = String(section.name || '').match(ENGLISH_LABEL);
-	return match ? {label: match[1].trim(), title: match[2].trim()} : {label: null, title: section.name};
-}
-
 /** пробел в правке совпадает с любым пробелом вёрстки: между словами часто стоит неразрывный */
 const fixPatterns = (book.fixes || []).map(([from, to]) => [
 	new RegExp(from.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '[\\s\\u00A0]+'), 'g'),
@@ -692,21 +794,20 @@ function build() {
 	const chapters = [];
 	for (const chapter of CHAPTERS) {
 		const items = attachCaptions(collectItems(chapter));
-		const section = assemble(items, chapter);
-		const englishSection = english.data && english.data[chapter.order - 1];
-		if (englishSection) placeByEnglish(section, englishSection);
+		const section = mergeDropCaps(assemble(items, chapter), chapter);
+		const original = englishSection(chapter);
+		if (original) placeByEnglish(section, original);
 		const fixed = numberInsets(applyFixes(section));
 		chapters.push({
 			id: `${book.id}-${String(chapter.order).padStart(2, '0')}`,
 			order: chapter.order,
 			title: chapter.title,
 			label: chapter.label,
-			originalTitle: englishChapter(chapter.order).title,
-			originalLabel: englishChapter(chapter.order).label,
+			part: chapter.part || null,
 			page: chapter.from,
 			endPage: chapter.to,
 			content: fixed,
-			headings: flattenHeadings(fixed.entries),
+			headings: chapterHeadings(chapter, fixed),
 		});
 	}
 	return chapters;
@@ -722,4 +823,4 @@ if (require.main === module) {
 	}
 }
 
-module.exports = {build, flattenHeadings};
+module.exports = {build};

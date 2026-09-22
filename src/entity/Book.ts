@@ -27,20 +27,20 @@ export class Book extends TimestampedEntity {
 	alternativeTitles: string[];
 
 	@Column({nullable: true})
-	@Field()
-	group: string;
+	@Field(() => String, {nullable: true})
+	group?: string | null;
 
 	@Column({nullable: true})
-	@Field()
-	level: string;
+	@Field(() => String, {nullable: true})
+	level?: string | null;
 
 	@Column({nullable: true})
-	@Field()
-	storyline: string;
+	@Field(() => String, {nullable: true})
+	storyline?: string | null;
 
 	@Column({type: 'date', nullable: true})
-	@Field()
-	publishedAt: string;
+	@Field(() => String, {nullable: true})
+	publishedAt?: string | null;
 
 	/** Книга переведена и выложена у нас: только такие показываются в разделе «Книги» */
 	@Column({type: 'boolean', default: false})

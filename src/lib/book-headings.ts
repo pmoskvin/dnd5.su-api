@@ -1,3 +1,5 @@
+import {isParagraphs, paragraphHeadings} from './book-paragraphs';
+
 type Node = {type?: string; name?: string; id?: string; page?: number | null; entries?: unknown};
 
 type Heading = {id: string; name: string; page?: number | null; level: number; kind?: string};
@@ -22,6 +24,14 @@ export function flattenHeadings(node: unknown, out: Heading[] = [], level = 0): 
 }
 
 export function chapterHeadings(content: unknown): Heading[] {
+	if (isParagraphs(content)) return paragraphHeadings(content);
 	const root = content as Node;
 	return flattenHeadings(root && root.entries ? root.entries : content);
+}
+
+export function bookToc(headings: unknown, ids?: string[] | null): Heading[] {
+	const list = Array.isArray(headings) ? (headings as Heading[]) : [];
+	if (!ids) return list.filter((heading) => !heading.kind && heading.level <= 1);
+	const chosen = new Set(ids);
+	return list.filter((heading) => chosen.has(heading.id));
 }

@@ -1,10 +1,17 @@
 const fs = require('fs');
+const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
+const {execFileSync} = require('child_process');
 
 const SHARP_PATH = process.env.SHARP_PATH || 'D:/OneDrive/Папка 1 прогон/картинки/_work/node_modules/sharp';
 const sharp = require(SHARP_PATH);
 
-const {loadBook, ensureDirs} = require('./config');
+/** форматы вёрстки, которые sharp не читает: их разворачивает ImageMagick */
+const MAGICK = process.env.MAGICK_PATH || 'C:/Program Files/ImageMagick-7.1.2-Q16-HDRI/magick.exe';
+const LAYERED = new RegExp('[.](psd|psb|tif|tiff|ai|eps)' + String.fromCharCode(36), 'i');
+
+const {loadBook, ensureDirs, skipImage} = require('./config');
 const {folderHashes, findTwin, remember} = require('./dedupe');
 
 const book = ensureDirs(loadBook());
@@ -21,15 +28,18 @@ function kebab(name) {
 }
 
 function englishNames() {
-	if (!fs.existsSync(book.englishFile)) return [];
-	const source = JSON.parse(fs.readFileSync(book.englishFile, 'utf8'));
+	const files = book.englishFiles
+		.map((source) => (source.name ? source.file : book.englishFile))
+		.filter((file) => fs.existsSync(file));
+	if (!files.length) return [];
+	const sources = files.map((file) => JSON.parse(fs.readFileSync(file, 'utf8')));
 	const names = new Set();
 	(function walk(node) {
 		if (Array.isArray(node)) return node.forEach(walk);
 		if (!node || typeof node !== 'object') return;
 		if (typeof node.path === 'string') names.add(node.path.split('/').pop());
 		for (const key of Object.keys(node)) walk(node[key]);
-	})(source.data);
+	})(sources.map((source) => source.data));
 	return [...names];
 }
 
@@ -55,14 +65,27 @@ function publishedName(file, english) {
 	return kebab(base) + '.webp';
 }
 
+/** страницы, которые на сайте заменены картинками из PDF: графика вёрстки с них не нужна */
+function replacedPages() {
+	const pages = new Set();
+	for (const chapter of book.chapters || []) {
+		for (const range of chapter.replacePages || []) {
+			for (let page = range.from; page <= range.to; page += 1) pages.add(page);
+		}
+	}
+	return pages;
+}
+
 function sources(english) {
 	const graphics = JSON.parse(fs.readFileSync(book.graphicsFile, 'utf8').replace(/[\u0000-\u001f]/g, ' '));
 	const links = new Map();
 	const folders = new Set();
+	const replaced = replacedPages();
 	for (const graphic of graphics) {
 		if (!graphic.link) continue;
+		if (replaced.has(Number(graphic.page))) continue;
 		const inBook = BOOK_FOLDERS.test(graphic.link) || graphic.link.toLowerCase().startsWith(ROOT_PREFIX);
-		if (!inBook) continue;
+		if (!inBook || skipImage(book, graphic.link)) continue;
 		links.set(graphic.link, graphic.link.split('/').pop());
 		folders.add(path.dirname(graphic.link));
 	}
@@ -73,10 +96,29 @@ function sources(english) {
 		for (const file of fs.readdirSync(folder)) {
 			if (!wanted.has(file)) continue;
 			const link = path.join(folder, file).split(path.sep).join('/');
+			if (skipImage(book, link)) continue;
 			if (!links.has(link)) links.set(link, file);
 		}
 	}
 	return links;
+}
+
+/**
+ * Картинка берётся ровно та, что стоит в вёрстке. Слоёные форматы (psd и подобные) sharp не читает,
+ * поэтому их сводит ImageMagick: первый кадр, слои сведены, дальше — обычный webp.
+ */
+async function readSource(link) {
+	if (LAYERED.test(link)) {
+		const temp = path.join(os.tmpdir(), `book-${crypto.randomUUID()}.png`);
+		try {
+			execFileSync(MAGICK, [`${link}[0]`, '-flatten', temp], {stdio: ['ignore', 'ignore', 'pipe']});
+			return await sharp(temp).webp({lossless: true}).toBuffer();
+		} finally {
+			fs.rmSync(temp, {force: true});
+		}
+	}
+	if (/\.webp$/i.test(link)) return fs.readFileSync(link);
+	return sharp(link).webp({lossless: true}).toBuffer();
 }
 
 async function run() {
@@ -103,7 +145,7 @@ async function run() {
 		}
 		collisions.set(name, file);
 
-		const source = /\.webp$/i.test(link) ? fs.readFileSync(link) : await sharp(link).webp({lossless: true}).toBuffer();
+		const source = await readSource(link);
 		const twin = findTwin(published, source);
 		if (twin && twin !== name) {
 			twins.push(`${name} = ${twin}`);

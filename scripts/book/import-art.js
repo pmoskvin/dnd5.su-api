@@ -8,6 +8,8 @@ const {loadBook, ensureDirs} = require('./config');
 
 const EXTENSION = new RegExp('[.][^.]+' + String.fromCharCode(36));
 const IMAGE_COLUMNS = ['id', 'path', 'description', 'credits', 'width', 'height'];
+/** иллюстрации книги встают после картинок 5e.tools: у тех порядок с нуля */
+const BOOK_ART_ORDER = 10;
 
 function uuidFrom(...parts) {
 	const hash = crypto.createHash('sha1').update(parts.join('|')).digest('hex');
@@ -56,7 +58,7 @@ function rows(artwork, images) {
 	]) {
 		for (const [id, names] of Object.entries(map)) {
 			names.forEach((name, index) => {
-				const image = images.get(name);
+				const image = images.get(name) || (artwork.files || {})[name];
 				if (!image) {
 					unknown.push(name);
 					return;
@@ -65,7 +67,7 @@ function rows(artwork, images) {
 				if (!imageRows.has(imageId)) {
 					imageRows.set(imageId, [imageId, image.path, image.title, image.credit, image.width, image.height]);
 				}
-				links[table].push({column, row: [id, imageId, index]});
+				links[table].push({column, row: [id, imageId, BOOK_ART_ORDER + index]});
 			});
 		}
 	}
@@ -125,7 +127,9 @@ async function apply(data) {
 
 async function main() {
 	const book = ensureDirs(loadBook());
-	const chapters = JSON.parse(fs.readFileSync(book.ruLinkedFile, 'utf8'));
+	// картинки берём из несвязанной сборки: в связанной статьи предметов заменены на {@item-block},
+	// а вместе с ними исчезают их иллюстрации
+	const chapters = JSON.parse(fs.readFileSync(book.ruFile, 'utf8'));
 	const images = bookImages(chapters);
 	const artwork = book.artwork || {monsters: {}, items: {}};
 	const data = rows(artwork, images);

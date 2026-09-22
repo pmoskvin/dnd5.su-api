@@ -19,7 +19,7 @@
 | `englishPrefix` | префикс путей картинок в этом json |
 | `imageBase` | префикс пути картинок на сайте (`books/pabtso`) |
 | `images` | куда класть картинки в `dnd2-images` |
-| `chapters` | границы глав: `from`/`to` — страницы книги, `label`/`title` — надпись и заголовок |
+| `chapters` | границы глав: `from`/`to` — страницы книги, `label`/`title` — надпись и заголовок, `toc: false` — глава без оглавления |
 | `fixes` | замены в тексте вёрстки: пары «было» → «стало» |
 | `dropBlocks` | id блоков, которые выкидываются из любой главы (логотип издателя) |
 | `dropText` | абзацы, совпадающие со строкой целиком (ссылка издателя) |
@@ -29,6 +29,8 @@
 
 Правки `dropBlocks`, `dropText` и `chapterEntries` применяет `edits.js` при сборке, поэтому
 пересборка их не теряет. Для уже собранной книги есть `apply-edits.js` — он же правит базу разработки.
+Оглавление главы считается уже после правок: у сюжетного журнала от текста вёрстки не остаётся ничего,
+и старые заголовки в оглавлении висеть не должны.
 
 Рабочие файлы — `D:\OneDrive\Папка 1 прогон\книги\<имя>` (меняется переменной `BOOK_WORK`),
 результат — в подпапке `out`.
@@ -38,24 +40,44 @@
 ```
 node scripts/book/extract.js pabtso          # распаковать IDML, снять геометрию из InDesign, скачать английский json
 node scripts/book/images.js pabtso           # картинки в dnd2-images + варианты 200/400/900
+node scripts/book/pdf-pages.js pabtso        # страницы-картинки из PDF (pagePdfs), если они есть
 node scripts/book/image-sides.js pabtso      # с какой стороны текста встают вытянутые картинки
 node scripts/book/styles-report.js pabtso    # какие стили абзацев есть в вёрстке и что с ними делает сборка
 node scripts/book/build-ru.js pabtso         # главы на русском  -> out/pabtso-ru.json
-node scripts/book/build-en.js pabtso         # главы на английском -> out/pabtso-en.json
 node scripts/book/monsters.js pabtso         # бестиарий 5e.tools в наш формат -> out/monsters-en.json
 node scripts/book/merge-monsters.js pabtso   # сопоставить с блоками вёрстки -> out/monsters.json + ссылки {@statblock}
 node scripts/book/items.js pabtso            # предметы 5e.tools -> out/items-en.json
-node scripts/book/merge-items.js pabtso      # сопоставить с приложением -> out/items.json + ссылки {@itemParams}
+node scripts/book/merge-items.js pabtso      # сопоставить с приложением -> out/items.json + ссылки {@item-block}
 node scripts/book/import-monsters.js pabtso --apply   # SQL + запись в базу
 node scripts/book/import-items.js pabtso --apply
 node scripts/book/import-art.js pabtso --apply   # иллюстрации книги чудовищам и предметам (после импорта)
 node scripts/book/tokens.js pabtso --apply       # токены чудовищ с 5e.tools в dnd2-images/monster-tokens
+node scripts/alt-titles.js monsters --book=PaBTSO --apply   # альтернативные названия чудовищ и предметов
 node scripts/book/markup.js pabtso --apply   # ссылки {@spell}, {@item}, {@monster}… в тексте глав
 node scripts/book/apply-edits.js pabtso --apply  # ручные правки из настроек книги, если главы уже собраны
 node scripts/book/import-db.js pabtso --apply   # главы в book_chapter (без --apply только out/chapters.sql)
+node scripts/book/markup-bold.js --apply         # дометка полужирных чудовищ прямо в главах базы
+node scripts/book/markup-zones.js PaBTSO --apply # ссылки на номерные зоны («в зоне 14») и главы («главе 9»)
 node scripts/book/export-book.js pabtso          # запись книги (название, обложка, описание) -> out/book.sql
+node scripts/book/chapters-sql.js pabtso         # главы из базы разработки -> out/chapters.sql (после правок на сайте)
+node scripts/book/headings-sql.js pabtso         # только оглавление: UPDATE по главам, когда текст уже на проде
 node scripts/book/migration.js pabtso           # собрать всё в одну миграцию для прода
 ```
+
+Главы в общей миграции лежат обычным строковым литералом: в нём кавычки, точки с запятой и слеши,
+а сам запрос — одна строка в сотни килобайт. Клиент, который делит файл на запросы сам, такой литерал
+ломает, и главы молча не доезжают. Поэтому перед миграцией запускайте `chapters-sql.js`: он выгружает главы
+из базы разработки шестнадцатеричными кусками по 16 тысяч символов (`SET @content = CONCAT(CONVERT(0x… USING utf8mb4), …)`) —
+ни кавычек, ни слешей, ни точек с запятой внутри, строки по 64 КБ. Резать текст нужно именно
+по символам: разрез посреди кириллической буквы даёт неверный utf8, и MySQL обрезает главу молча.
+
+`markup-bold.js` и `markup-zones.js` работают не с файлами сборки, а с главами в базе: так они не теряют
+ручные правки, сделанные на сайте. Без `--apply` оба только печатают, что изменят. `markup-bold.js` берёт
+параграф, лишь если каждая новая ссылка разворачивается обратно в тот же полужирный кусок, —
+одиночная звёздочка сноски под таблицей иначе съедается разметкой. `markup-zones.js --missed` печатает
+упоминания, для которых зона не нашлась: обычно это ссылки раздела на самого себя.
+
+Главы, которые лежат в базе ещё старым деревом, переводит в формат параграфов `convert-db.js <книга>`.
 
 Без `--apply` скрипты импорта только пишут `out/*.sql`. На прод с дева не ходим: `migration.js`
 склеивает `book.sql`, `monsters.sql`, `items.sql`, `art.sql`, `tokens.sql` и `chapters.sql` в один файл
@@ -81,6 +103,14 @@ ToUnicode). Поэтому `extract.js` через COM просит открыт
 курсивом в начале абзаца (символьный стиль `Heading`), она превращается в `{"type":"entries","name":…}`.
 Id заголовка — транслит названия (`ruiny-tandertri`), он же якорь на странице. Плоский список заголовков со страницами кладётся в `book_chapter.headings` — по нему строится
 оглавление без загрузки текста главы.
+
+Считает заголовки `headings.js` — по готовому содержимому главы, то есть после правок из настроек книги.
+У выходных данных оглавления нет: в списке остаётся только сама глава, поэтому в настройках у неё
+стоит `toc: false`, и заголовки не собираются ни по-русски, ни по-английски. Так же помечается любая
+глава, внутри которой разделы не нужны, — например лист сюжетного журнала.
+
+Если текст глав на проде уже лежит и поменялось только оглавление, отдельную миграцию даёт
+`headings-sql.js`: `UPDATE` по каждой главе, без выгрузки текста.
 
 ## Откуда берётся порядок блоков
 
@@ -184,7 +214,7 @@ Id заголовка — транслит названия (`ruiny-tandertri`),
 Путь именно относительный: с абсолютным, собранным через `process.cwd()`, сборщик Next считает его
 каталогом ресурсов, лезет внутрь `public/images` — а там симлинки за пределы проекта, и сборка падает.
 
-Файлы, которые не картинки (лист сюжетного журнала в PDF), лежат в `images/files` и ставятся в текст
+Файлы, которые не картинки (лист сюжетного журнала PaBTSO, таблица решений Совета ToD — PDF), лежат в `images/files` и ставятся в текст
 обычной ссылкой: `[Скачать лист для печати (PDF)](/images/files/story-tracker.pdf)`.
 
 Запись самой книги (название, обложка, описание) выгружает `export-book.js` — из базы разработки,
@@ -196,3 +226,5 @@ Id заголовка — транслит названия (`ruiny-tandertri`),
 внутри блока — по числам в тексте и словарю частых названий (`terms.js`). Предметы — по редкости,
 настройке, типу и числам; варианты («Кристалл разума (быстрый)») — по словарю метамагии.
 Всё, что не сопоставилось, скрипты печатают списком.
+
+Формат главы в базе — [FORMAT.md](FORMAT.md).

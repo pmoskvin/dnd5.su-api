@@ -194,7 +194,11 @@ function withParagraphs(node: BookNode, name: string, text: string): BookNode {
 		throw new Error(`В тексте не хватает блоков: ${lost.join(', ')}. Верните их плашки на место — иначе блок потеряется`);
 	}
 
-	return {...node, name: name || node.name, entries};
+	const next: BookNode = {...node, entries};
+	// пустой заголовок — это не «оставить как было»: название убирают, когда оно не нужно
+	if (name.trim()) next.name = name.trim();
+	else delete next.name;
+	return next;
 }
 
 /** сторона вытянутой картинки: слева или справа от текста она стоит */
@@ -233,11 +237,31 @@ function writeEntry(entry: BookEntry, values: BlockValues): BookEntry {
 	}
 }
 
+/** раздел держится на заголовке: без него раздела нет, а врезка и картинка без названия живут дальше */
+const HEADING_KINDS = new Set(['section', 'entries']);
+
+/**
+ * Заголовок убрали — значит, раздела больше нет: его содержимое встаёт на его место у соседей,
+ * а вложенные разделы поднимаются на уровень выше. У самой главы заголовок убрать нельзя.
+ */
+function unwrapBlock(content: BookNode, path: number[], node: BookNode): BookNode {
+	if (!path.length) throw new Error('У главы заголовок убрать нельзя: он берётся из её названия');
+	const parentPath = path.slice(0, -1);
+	const index = path[path.length - 1];
+	const entries = [...entriesAt(content, parentPath)];
+	entries.splice(index, 1, ...(node.entries || []));
+	return replaceEntries(content, parentPath, entries);
+}
+
 export function writeBlock(content: BookNode, path: number[], values: BlockValues, kind?: string | null): BookNode {
 	const entry = blockAt(content, path);
 	if (entry === undefined) throw new Error('Блока по такому пути нет');
 	const target = kind && kind !== readEntry(entry).kind ? convertEntry(entry, kind, content, values.name) : entry;
-	return replaceAt(content, path, writeEntry(target, values));
+	const written = writeEntry(target, values);
+	if (isNode(written) && HEADING_KINDS.has(String(written.type)) && !written.name) {
+		return unwrapBlock(content, path, written);
+	}
+	return replaceAt(content, path, written);
 }
 
 const KINDS = new Set(['text', 'section', 'entries', 'inset', 'insetReadaloud', 'table', 'list', 'image']);

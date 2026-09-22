@@ -1,6 +1,7 @@
 import {Class} from '../entity/class/Class';
 import {Arg, Args, Authorized, FieldResolver, Int, Mutation, Query, Resolver, Root} from 'type-graphql';
 import {Service} from 'typedi';
+import {stemLikeTerms} from '../search/text';
 import {ClassInput} from '../inputs/ClassInput';
 import {Feature} from '../entity/feature/Feature';
 import {SubClass} from '../entity/class/SubClass';
@@ -35,10 +36,11 @@ export class ClassResolver {
 	@Query((returns) => [Class])
 	@Authorized('admin')
 	async findClasses(@Arg('text') text: string) {
-		return Class.createQueryBuilder('class')
-			.orderBy('class.title', 'ASC')
-			.where('class.title LIKE :text', {text: '%' + text + '%'})
-			.getMany();
+		let qb = Class.createQueryBuilder('class').orderBy('class.title', 'ASC');
+		for (const [i, stem] of stemLikeTerms(text).entries()) {
+			qb = qb.andWhere(`class.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
+		}
+		return qb.getMany();
 	}
 
 	@FieldResolver((returns) => [Feature])

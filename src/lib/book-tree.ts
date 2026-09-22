@@ -50,6 +50,14 @@ function findId(node: BookNode, id: string, path: number[]): number[] | null {
 	return null;
 }
 
+/** все адреса блоков главы: по ним видно, какой якорь пропал после правки */
+export function blockIds(node: BookEntry, ids = new Set<string>()): Set<string> {
+	if (!isNode(node)) return ids;
+	if (typeof node.id === 'string') ids.add(node.id);
+	(node.entries || []).forEach((entry) => blockIds(entry, ids));
+	return ids;
+}
+
 /** обратный перевод: по нему страница узнаёт, куда уехал блок после переноса или добавления */
 export function blockAddress(content: BookNode, path: number[]): string {
 	const parentPath = path.slice(0, -1);
