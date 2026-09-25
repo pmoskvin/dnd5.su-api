@@ -5,7 +5,7 @@ const {readStories, readTocPages, paragraphText} = require('./idml');
 const {loadLayout, pageOrigin, PAGE_WIDTH} = require('./layout');
 const {headingLevel, roleOf} = require('./styles');
 const {runsToText, plainText, splitRunIn} = require('./text');
-const {parseStatblock, splitLabelled} = require('./statblock');
+const {parseStatblock, splitLabelled, isAbilitiesTable} = require('./statblock');
 const {createSlugs} = require('./slug');
 const {loadBook, ensureDirs, skipImage} = require('./config');
 const {tableMarkdown} = require('./table');
@@ -526,6 +526,33 @@ function assemble(items, chapter) {
 		current().entries.push(node);
 		rememberStatblock(node);
 	};
+	/** строки параметров блока: «Класс брони: …», «Опасность: 5 (1 800 ПО). Бонус умения: +3» */
+	const STAT_LABELS = [
+		'Класс брони', 'КБ', 'ПЗ', 'Хиты', 'Очки здоровья', 'Скорость', 'Спасброски', 'Навыки', 'Умения',
+		'Снаряжение', 'Уязвимость к урону', 'Уязвимость', 'Устойчивость к урону', 'Устойчивость', 'Сопротивление к урону', 'Сопротивление',
+		'Невосприимчивость к состояниям', 'Невосприимчивость к урону', 'Невосприимчивость', 'Восприятие',
+		'Чувства', 'Языки', 'Опасность', 'Бонус умения', 'Использование заклинаний', 'Исполнение заклинаний',
+	];
+	// в вёрстке внутри меток стоит неразрывный пробел («Устойчивость к урону»), поэтому \s+ между словами
+	const STAT_LINE = new RegExp(
+		'(?:^|(?<=[.;]\\s))(' + STAT_LABELS.map((label) => label.split(' ').join('\\s+')).join('|') + ')\\s*:',
+		'g',
+	);
+	const DEFENSE_LABEL = /^(Класс брони|КБ|ПЗ|Хиты|Очки здоровья|Скорость)/;
+	/**
+	 * Метки вроде «ПЗ» короче минимума splitLabelled, поэтому строки параметров разбираются
+	 * по известным названиям: «Опасность: 2 (450 ПО). Бонус умения: +2.» → две пары.
+	 * Строка без метки в начале — не параметры, возвращаем null.
+	 */
+	const splitStatblockLine = (text) => {
+		const matches = [...text.matchAll(STAT_LINE)];
+		if (!matches.length || matches[0].index !== 0) return null;
+		return matches.map((m, i) => {
+			const start = m.index + m[0].length;
+			const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+			return {label: m[1].trim(), value: text.slice(start, end).replace(/\s*[.;]\s*$/, '').trim()};
+		});
+	};
 	const statblockEntry = (paragraph, role, page) => {
 		const text = runsToText(paragraph.runs);
 		if (!text.trim()) return;
@@ -552,7 +579,16 @@ function assemble(items, chapter) {
 			block.sections.push({name: plainText(paragraph.runs), entries: []});
 			return;
 		}
-		if (!block.sections.length) block.sections.push({name: null, entries: []});
+		if (!block.sections.length) {
+			// у lrdt строки параметров набраны стилем особенностей: «Класс брони: …» до первой
+			// секции — это защита и характеристики, а не текст секции
+			const pairs = splitStatblockLine(plainText(paragraph.runs));
+			if (pairs) {
+				for (const pair of pairs) (DEFENSE_LABEL.test(pair.label) ? block.defense : block.details).push(pair);
+				return;
+			}
+			block.sections.push({name: null, entries: []});
+		}
 		const section = block.sections[block.sections.length - 1];
 		const runIn = splitRunIn(paragraph);
 		section.entries.push(runIn && runIn.entry ? {name: runIn.name, entry: runIn.entry} : text);
@@ -606,7 +642,12 @@ function assemble(items, chapter) {
 					if (object.kind === 'table') pushStatblock(parseStatblock(object.table), item.page);
 				}
 				const role = roleOf(paragraph.style);
-				if (role.startsWith('sb')) statblockEntry(paragraph, role, item.page);
+				if (role.startsWith('sb')) {
+					statblockEntry(paragraph, role, item.page);
+				} else if (role === 'heading' && plainText(paragraph.runs).trim()) {
+					// название блока и заголовки его секций бывают набраны обычными заголовками (lrdt)
+					statblockEntry(paragraph, headingLevel(paragraph.style) <= 2 ? 'sbName' : 'sbSection', item.page);
+				}
 			}
 			continue;
 		}
@@ -713,7 +754,8 @@ function assemble(items, chapter) {
 		}
 
 		for (const table of tables) {
-			if (isStatblockTable(table.table)) {
+			// таблица характеристик живёт своим фреймом без statblock-стилей — это часть блока параметров
+			if (isStatblockTable(table.table) || isAbilitiesTable(table.table)) {
 				pushStatblock(parseStatblock(table.table), item.page);
 				continue;
 			}

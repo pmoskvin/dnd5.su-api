@@ -6,6 +6,7 @@
  *   dropBlocks    — id блоков, которые выкидываем из любой главы
  *   dropText      — абзацы, совпадающие с этой строкой целиком
  *   chapterEntries — содержимое главы целиком, ключ — её порядковый номер
+ *   transform     — функция, переписывающая собранное содержимое главы (блоки, которых на сайте нет)
  */
 
 const {chapterHeadings} = require('./headings');
@@ -38,8 +39,9 @@ function applyEdits(chapters, book) {
 			? {...chapter.content, entries: JSON.parse(JSON.stringify(entries))}
 			: chapter.content;
 		const content = blocks.length || texts.length ? drop(replacedContent, blocks, texts) : replacedContent;
+		const transformed = typeof book.transform === 'function' ? book.transform(content) : content;
 		// оглавление считаем по тому, что осталось: у сюжетного журнала от старого текста не остаётся ничего
-		return {...chapter, content, headings: chapterHeadings(settings.get(chapter.order), content)};
+		return {...chapter, content: transformed, headings: chapterHeadings(settings.get(chapter.order), transformed)};
 	});
 }
 

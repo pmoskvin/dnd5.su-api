@@ -7,6 +7,7 @@ import {MonsterGroup} from '../entity/monster/MonsterGroup';
 import {Item} from '../entity/item/Item';
 import {Language} from '../entity/Language';
 import {MonsterInput} from '../inputs/MonsterInput';
+import {MonsterDescriptionInput} from '../inputs/MonsterDescriptionInput';
 import onlyUnique from '../lib/onlyUnique';
 import {Spell} from '../entity/spell/Spell';
 import {MonsterFilterInput} from '../inputs/MonsterFilterInput';
@@ -332,6 +333,17 @@ export class MonsterResolver {
 			}));
 		}
 
+		await monster.save();
+
+		return this.monster(id);
+	}
+
+	@Mutation((returns) => Monster, {nullable: true})
+	async updateMonsterDescription(@Arg('id') id: string, @Arg('monster') monsterInput: MonsterDescriptionInput) {
+		const monster = await Monster.createQueryBuilder('monster').where('monster.id = :id', {id}).getOne();
+		if (!monster) return null;
+
+		monster.description = monsterInput.description ?? null;
 		await monster.save();
 
 		return this.monster(id);

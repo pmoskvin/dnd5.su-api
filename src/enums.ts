@@ -55,6 +55,7 @@ export enum SourceBook {
 	FRAiF = 'FRAiF',
 	PaBTSO = 'PaBTSO',
 	ToD = 'ToD',
+	DDBD = 'DDBD',
 }
 
 export enum TraitType {
@@ -371,6 +372,7 @@ export enum FeatCategory {
 	General = 'G',
 	FightingStyle = 'FS',
 	EpicBones = 'EB',
+	PlanarPact = 'PP',
 }
 
 export enum GlossaryType {

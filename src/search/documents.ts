@@ -83,6 +83,7 @@ const FEAT_CATEGORY_NAMES: Record<string, string> = {
 	[FeatCategory.General]: 'Универсальная черта',
 	[FeatCategory.FightingStyle]: 'Черта боевого стиля',
 	[FeatCategory.EpicBones]: 'Эпический дар',
+	[FeatCategory.PlanarPact]: 'Планарный договор',
 };
 
 function doc(fields: Partial<SearchDoc> & Pick<SearchDoc, 'section' | 'entity' | 'id' | 'title'>): SearchDoc {
@@ -141,7 +142,8 @@ function bookSections(node: BookNode | null | undefined) {
 	const walk = (entries: Array<string | BookNode>) => {
 		for (const entry of entries) {
 			if (!entry || typeof entry === 'string') continue;
-			if (entry.id && entry.name) sections.push({id: entry.id, name: String(entry.name), text: sectionText(entry)});
+			if (entry.id && entry.name)
+				sections.push({id: entry.id, name: String(entry.name), text: sectionText(entry)});
 			if (Array.isArray(entry.entries)) walk(entry.entries);
 		}
 	};
@@ -181,26 +183,43 @@ function paragraphSections(paragraphs: BookParagraph[]) {
 
 export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 	// eslint-disable-next-line prettier/prettier
-	const [classes, subClasses, features, species, origins, feats, spells, items, monsters, traits, lairs, groups, glossary, books, chapters] =
-		await Promise.all([
-			select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
-			select(
-				'SELECT id, title, originalTitle, alternativeTitles, description, levels, type, prerequisite, classId, subClassId, specieId FROM feature',
-			),
-			select('SELECT id, title, originalTitle, description FROM specie'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description FROM origin'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description, category, prerequisite FROM feat'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description, level FROM spell'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description FROM item'),
-			select('SELECT id, title, originalTitle, alternativeTitles, description, cr, groupId, monsterLairId FROM monster'),
-			select('SELECT monsterId, monsterLairId, title, description FROM monster_trait'),
-			select('SELECT id, title, description FROM monster_lair'),
-			select('SELECT id, title FROM monster_group'),
-			select('SELECT id, title, originalTitle, description FROM glossary_item'),
-			select('SELECT id, title FROM book WHERE available = 1'),
-			select('SELECT id, bookId, title, label, page, content FROM book_chapter'),
-		]);
+	const [
+		classes,
+		subClasses,
+		features,
+		species,
+		origins,
+		feats,
+		spells,
+		items,
+		monsters,
+		traits,
+		lairs,
+		groups,
+		glossary,
+		books,
+		chapters,
+	] = await Promise.all([
+		select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
+		select(
+			'SELECT id, title, originalTitle, alternativeTitles, description, levels, type, prerequisite, classId, subClassId, specieId FROM feature',
+		),
+		select('SELECT id, title, originalTitle, description FROM specie'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description FROM origin'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description, category, prerequisite FROM feat'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description, level FROM spell'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description FROM item'),
+		select(
+			'SELECT id, title, originalTitle, alternativeTitles, description, cr, groupId, monsterLairId FROM monster',
+		),
+		select('SELECT monsterId, monsterLairId, title, description FROM monster_trait'),
+		select('SELECT id, title, description FROM monster_lair'),
+		select('SELECT id, title FROM monster_group'),
+		select('SELECT id, title, originalTitle, description FROM glossary_item'),
+		select('SELECT id, title FROM book WHERE available = 1'),
+		select('SELECT id, bookId, title, label, page, content FROM book_chapter'),
+	]);
 
 	const docs: SearchDoc[] = [];
 
@@ -329,9 +348,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 	}
 
 	for (const row of items) {
-		docs.push(
-			doc({...base(row), section: SearchSection.items, entity: SearchEntity.Item}),
-		);
+		docs.push(doc({...base(row), section: SearchSection.items, entity: SearchEntity.Item}));
 	}
 
 	// особенности и действия чудовища — его текст; особенности логова — текст всех чудовищ с этим логовом
@@ -339,8 +356,14 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 	const traitsByLair = new Map<string, string[]>();
 	for (const row of traits) {
 		const text = `${row.title ?? ''}. ${stripMarkup(row.description)}`;
-		if (row.monsterId) (traitsByMonster.get(row.monsterId) ?? traitsByMonster.set(row.monsterId, []).get(row.monsterId)!).push(text);
-		if (row.monsterLairId) (traitsByLair.get(row.monsterLairId) ?? traitsByLair.set(row.monsterLairId, []).get(row.monsterLairId)!).push(text);
+		if (row.monsterId)
+			(traitsByMonster.get(row.monsterId) ?? traitsByMonster.set(row.monsterId, []).get(row.monsterId)!).push(
+				text,
+			);
+		if (row.monsterLairId)
+			(
+				traitsByLair.get(row.monsterLairId) ?? traitsByLair.set(row.monsterLairId, []).get(row.monsterLairId)!
+			).push(text);
 	}
 	const lairById = new Map(lairs.map((row) => [row.id, row]));
 	const groupTitles = new Map(groups.map((row) => [row.id, row.title as string]));
@@ -371,7 +394,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 	for (const row of chapters) {
 		const bookTitle = bookTitles.get(row.bookId);
 		if (!bookTitle) continue;
-		const content = typeof row.content === "string" ? JSON.parse(row.content) : row.content;
+		const content = typeof row.content === 'string' ? JSON.parse(row.content) : row.content;
 		const flat = bookParagraphs(content);
 		docs.push(
 			doc({
@@ -380,7 +403,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 				entity: SearchEntity.BookChapter,
 				extra: bookTitle,
 				description: flat ? paragraphsText(flat) : sectionText(content),
-				subtitle: [row.label, bookTitle].filter(Boolean).join(", "),
+				subtitle: [row.label, bookTitle].filter(Boolean).join(', '),
 				bookId: row.bookId,
 				chapterId: row.id,
 			}),

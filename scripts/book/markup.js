@@ -39,6 +39,8 @@ const WORD = new RegExp('[A-Za-zА-Яа-яЁё0-9]+(?:-[A-Za-zА-Яа-яЁё0-9]
 const BRACKETS = new RegExp(' *[(][^)]*[)]', 'g');
 const AREA_CODE = new RegExp('(?:(зон[аеуыах]{0,3}|зонами) +)?([А-ЯЁ]{1,2} ?[0-9]+)(?![0-9])', 'gi');
 const QUOTED = new RegExp('[«"]([^»"]{3,60})[»"]', 'g');
+/** пунктуация, которую не может содержать связное название: ссылка не должна её перешагивать */
+const INTERRUPTION = new RegExp('[.!?…:;,«»—-]');
 
 /** обычные слова, которые совпадают с названиями сущностей: по одному слову их не размечаем */
 const STOP_WORDS = [
@@ -402,6 +404,10 @@ function markWords(text, dictionary, counters) {
 		let matched = null;
 		for (let size = Math.min(dictionary.longest + 3, words.length - position); size >= 1; size -= 1) {
 			const slice = words.slice(position, position + size);
+			// ссылка — непрерывная фраза: название не может перешагнуть знак конца предложения
+			// или кавычку, иначе «персонажи. Игроки» разметится как «персонаж игрока»
+			const span = text.slice(slice[0].index, slice[size - 1].index + slice[size - 1][0].length);
+			if (INTERRUPTION.test(span)) continue;
 			const all = slice.map((word) => normal(word[0].toLowerCase()));
 			if (FILLERS.has(all[0]) || FILLERS.has(all[all.length - 1])) continue;
 			const stemKey = meaningful(all);

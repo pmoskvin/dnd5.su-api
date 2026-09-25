@@ -10,4 +10,6 @@ module.exports = {
 	items: {},
 	spells: {},
 	feats: {},
+	origins: {},
+	species: {},
 };

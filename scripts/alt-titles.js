@@ -30,6 +30,7 @@ const ENTITIES = {
 			'5e14.ttg.club': 'bestiary',
 			'next.dnd.su': 'bestiary',
 			'5e14.dnd.su': 'bestiary',
+			'ruleholder.com': 'monsters',
 		},
 	},
 	items: {
@@ -40,6 +41,7 @@ const ENTITIES = {
 			'next.dnd.su': 'items',
 			'5e14.dnd.su': 'items',
 			'dndvault.ru': 'magic-items',
+			'ruleholder.com': ['equipment', 'magic-items'],
 		},
 	},
 	spells: {
@@ -51,6 +53,7 @@ const ENTITIES = {
 			'next.dnd.su': 'spells',
 			'5e14.dnd.su': 'spells',
 			'dndvault.ru': 'spells',
+			'ruleholder.com': 'spells',
 		},
 	},
 	feats: {
@@ -62,7 +65,23 @@ const ENTITIES = {
 			'next.dnd.su': 'feats',
 			'5e14.dnd.su': 'feats',
 			'dndvault.ru': 'feats',
+			'ruleholder.com': 'feats',
 		},
+	},
+	origins: {
+		table: 'origin',
+		json: false,
+		sources: {
+			'ruleholder.com': 'backgrounds',
+		},
+	},
+	species: {
+		table: 'specie',
+		json: true,
+		sources: {
+			'ruleholder.com': 'species',
+		},
+		alter: 'ALTER TABLE `specie` ADD COLUMN `alternativeTitles` json NULL;',
 	},
 };
 
@@ -79,6 +98,7 @@ const READERS = {
 	'next.dnd.su': {kind: 'next', origin: 'https://next.dnd.su'},
 	'5e14.dnd.su': {kind: 'piece', origin: 'https://5e14.dnd.su'},
 	'dndvault.ru': {kind: 'vault', origin: 'https://dndvault.ru'},
+	'ruleholder.com': {kind: 'ruleholder', origin: 'https://ruleholder.com'},
 };
 
 async function get(url, options = {}) {
@@ -131,13 +151,68 @@ async function readVault(origin, section) {
 	return [...html.matchAll(pattern)].map((match) => ({ru: match[2].trim(), en: match[1].replace(/-/g, ' ')}));
 }
 
+/**
+ * ruleholder.com — серверный html, ~100 записей на страницу, пагинация `?page=N`.
+ * Карточки (backgrounds/species/spells/equipment/magic-items): <h3>рус.</h3> + <p>English</p>.
+ * Компактные строки (monsters/feats): русское в последнем видимом <span>, английского
+ * в карточке нет, но он есть в сериализованном JSON страницы: `"slug":"x","name":"рус.",…,
+ * "originalName":"Eng"` — берём оттуда (по слагу, между соседними "slug"). Если записи
+ * в JSON нет, остаётся слаг из href. У книжных сущностей слаг имеет префикс источника
+ * (`hof-`, `ddb-`, `ddb-drops-` …): отрезанные варианты кладём в приставочный индекс,
+ * который подмешивается только для ключей, отсутствующих в основном словаре.
+ */
+async function readRuleholder(origin, section) {
+	const out = [];
+	const links = new RegExp(`<a[^>]*href="/${section}/([a-z0-9-]+)"[^>]*>([\\s\\S]*?)</a>`, 'g');
+	for (let page = 1; page <= 40; page += 1) {
+		const html = await get(`${origin}/${section}?page=${page}`);
+		const found = [...html.matchAll(links)];
+		if (!found.length) break;
+
+		// сериализованный JSON: слаг → {name, originalName}
+		const unq = html.replace(/\\"/g, '"');
+		const slugHits = [...unq.matchAll(/"slug":"([a-z0-9-]+)"/g)];
+		const embedded = new Map();
+		for (let i = 0; i < slugHits.length; i++) {
+			const region = unq.slice(slugHits[i].index, slugHits[i + 1]?.index);
+			const name = region.match(/"name":"([^"]+)"/)?.[1];
+			const en = region.match(/"originalName":"([^"]+)"/)?.[1];
+			if (name || en) embedded.set(slugHits[i][1], {name, en});
+		}
+
+		for (const match of found) {
+			const inner = match[2];
+			const h3 = inner.match(/<h3[^>]*>([^<]+)/);
+			const p = inner.match(/<p[^>]*>([^<]+)</);
+			let ru = h3 && h3[1].trim();
+			if (!ru) {
+				const spans = [...inner.matchAll(/<span([^>]*)>([^<]+)/g)]
+					.filter((span) => !/sr-only/.test(span[1]) && /[а-яё]/i.test(span[2]));
+				ru = spans.length ? spans[spans.length - 1][2].trim() : null;
+			}
+			const json = embedded.get(match[1]);
+			if (!ru) ru = json?.name;
+			if (!ru) continue;
+			const en = p ? p[1].trim().replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&') : json?.en;
+			if (en) {
+				out.push({ru, en});
+			} else {
+				const slug = match[1];
+				out.push({ru, en: slug.replace(/-/g, ' '), slug});
+			}
+		}
+		if (found.length < 90) break;
+	}
+	return out;
+}
+
 async function loadSource(name, section, refresh) {
 	fs.mkdirSync(WORK, {recursive: true});
 	const file = path.join(WORK, `${name}-${section.replace('/', '-')}.json`);
 	if (!refresh && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
 
 	const reader = READERS[name];
-	const read = {ttg: readTtg, next: readNext, piece: readPiece, vault: readVault}[reader.kind];
+	const read = {ttg: readTtg, next: readNext, piece: readPiece, vault: readVault, ruleholder: readRuleholder}[reader.kind];
 	const list = (await read(reader.origin, section)).filter((item) => item.ru && item.en);
 	fs.writeFileSync(file, JSON.stringify(list, null, '\t'), 'utf8');
 	console.log(`${name}/${section}: ${list.length} записей`);
@@ -177,20 +252,40 @@ async function main() {
 	const refresh = args.includes('--refresh');
 
 	const dictionary = new Map();
-	for (const [name, section] of Object.entries(entity.sources)) {
-		let list = [];
-		try {
-			list = await loadSource(name, section, refresh);
-		} catch (error) {
-			console.log(`${name}/${section}: не прочитался — ${error.message}`);
-			continue;
+	const stripped = new Map();
+	for (const [name, sections] of Object.entries(entity.sources)) {
+		for (const section of [].concat(sections)) {
+			let list = [];
+			try {
+				list = await loadSource(name, section, refresh);
+			} catch (error) {
+				console.log(`${name}/${section}: не прочитался — ${error.message}`);
+				continue;
+			}
+			for (const item of list) {
+				const key = english(item.en);
+				if (!key) continue;
+				if (!dictionary.has(key)) dictionary.set(key, new Map());
+				dictionary.get(key).set(russian(item.ru), item.ru.trim());
+				// слаг с книжным префиксом («hof-lords-alliance-agent», «ddb-drops-mageguard-sphere»)
+				// — отдельные запасные ключи: без первого сегмента и без двух первых
+				if (item.slug) {
+					const parts = item.slug.split('-');
+					for (const cut of [1, 2]) {
+						if (parts.length <= cut + 1 || parts.slice(0, cut).some((p) => p.length > 6)) continue;
+						const skey = english(parts.slice(cut).join(' '));
+						if (skey && skey !== key) {
+							if (!stripped.has(skey)) stripped.set(skey, new Map());
+							stripped.get(skey).set(russian(item.ru), item.ru.trim());
+						}
+					}
+				}
+			}
 		}
-		for (const item of list) {
-			const key = english(item.en);
-			if (!key) continue;
-			if (!dictionary.has(key)) dictionary.set(key, new Map());
-			dictionary.get(key).set(russian(item.ru), item.ru.trim());
-		}
+	}
+	for (const [key, variants] of stripped) {
+		if (dictionary.has(key)) continue;
+		dictionary.set(key, variants);
 	}
 	console.log(`английских названий в словаре: ${dictionary.size}`);
 
@@ -244,8 +339,9 @@ async function main() {
 
 	const stamp = new Date().toISOString().slice(0, 10);
 	const lines = [
-		`-- Альтернативные названия ${kind}${book ? ` из ${book}` : ''} (ttg.club, dnd.su, dndvault.ru), ${stamp}`,
+		`-- Альтернативные названия ${kind}${book ? ` из ${book}` : ''} (ttg.club, dnd.su, dndvault.ru, ruleholder.com), ${stamp}`,
 		`-- ${entity.table}.alternativeTitles — ${entity.json ? 'JSON-массив' : 'simple-array через запятую'}; updatedAt MySQL обновит сама`,
+		...(entity.alter ? ['', `-- если колонки ещё нет, сначала выполнить:`, entity.alter] : []),
 		'',
 		...updates.map((update) => {
 			const value = entity.json ? JSON.stringify(update.titles) : update.titles.join(',');
@@ -263,6 +359,16 @@ async function main() {
 	console.log(`SQL: ${out}`);
 
 	if (process.argv.includes('--apply')) {
+		if (entity.alter) {
+			const [col] = await connection.query(
+				`SELECT COUNT(*) c FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = 'alternativeTitles'`,
+				[process.env.DB_NAME, entity.table],
+			);
+			if (!col[0].c) {
+				await connection.query(entity.alter);
+				console.log(`добавлена колонка ${entity.table}.alternativeTitles`);
+			}
+		}
 		for (const update of updates) {
 			const value = entity.json ? JSON.stringify(update.titles) : update.titles.join(',');
 			await connection.query(`UPDATE \`${entity.table}\` SET \`alternativeTitles\` = ? WHERE \`id\` = ?`, [

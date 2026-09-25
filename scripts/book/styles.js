@@ -13,6 +13,7 @@ const HEADING_LEVELS = {
 	'Heading 3': 3,
 	'Heading 3 new column': 3,
 	'Heading 3 Огл 3 lvl': 3,
+	'Heading 4': 4,
 	'Heading 5': 4,
 	'Heading 5 Огл': 4,
 };

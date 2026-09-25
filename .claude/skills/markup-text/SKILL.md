@@ -18,6 +18,7 @@ description: Разметить русский текст ссылками са�
 | `{@magic-item}` | /items/:id, курсивом | id предмета | `{@magic-item potion-of-healing, зелье исцеления}` |
 | `{@monster}` | /monsters/:id | id чудовища | `{@monster mind-flayer, свежевателя разума}` |
 | `{@feat}` | /feats/:id | id черты | `{@feat alert, Бдительный}` |
+| `{@feature}` | /classes/:classId/:featureId | id особенности класса (classId = первый сегмент id) | `{@feature fighter-weapon-mastery, Оружейное мастерство}` |
 | `{@term}` | /glossary/:id | id статьи глоссария | `{@term emanation, Эманации}` |
 | `{@condition}` | /glossary/:id | id состояния | `{@condition poisoned, Отравлен}` |
 | `{@action}` | /glossary/:id | id действия | `{@action dash, Рывок}` |
@@ -257,7 +258,8 @@ node scripts/book/markup-zones.js ToD --apply    # записать
 «Сфера» в его описании — предмет); негативный контекст («Конус
 нежизни», «концентрация власти», «Сфера быстро вырастает» — объекты,
 не области); статические колонки (`monster.hp` и т.п.), JSON-комментарии
-`availSpells.comment`, поля `title`/`alternativeTitles`.
+`availSpells.comment`, поля `title`/`alternativeTitles`, подписи картинок
+`image.description` (таблица исключена из разметчиков).
 
 Второй набор терминов — с контекстными ограничениями:
 

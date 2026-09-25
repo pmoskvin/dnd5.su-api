@@ -23,6 +23,10 @@ export class Specie extends TimestampedEntity {
 	@Field()
 	originalTitle: string;
 
+	@Column({type: 'json', nullable: true})
+	@Field((type) => [String], {nullable: true})
+	alternativeTitles: string[];
+
 	@Column({type: 'text', nullable: true})
 	@Field({nullable: true})
 	description: string;

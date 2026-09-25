@@ -82,4 +82,14 @@ function parseStatblock(table) {
 	return block;
 }
 
-module.exports = {parseStatblock, splitLabelled};
+/** таблица характеристик без statblock-стилей: строка «СИЛ ЛВК ВЫН ИНТ МДР ХАР» над значениями (lrdt) */
+function isAbilitiesTable(table) {
+	return rowsOf(table).some((row) => {
+		const texts = row
+			.map((cell) => cell.paragraphs.map((p) => plainText(p.runs)).join('').trim())
+			.filter(Boolean);
+		return texts.length >= 6 && texts.every((text) => ABILITY.test(text));
+	});
+}
+
+module.exports = {parseStatblock, splitLabelled, isAbilitiesTable};
