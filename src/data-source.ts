@@ -1,7 +1,6 @@
 import 'reflect-metadata';
 import {DataSource} from 'typeorm';
 
-import {Article} from './entity/Article';
 import {Book} from './entity/Book';
 import {BookChapter} from './entity/BookChapter';
 import {Class} from './entity/class/Class';
@@ -55,7 +54,6 @@ export const AppDataSource = new DataSource({
 	// классы перечислены явно: glob по src/entity/*.ts работал только под ts-node,
 	// а в сборке исходников рядом нет
 	entities: [
-		Article,
 		Book,
 		BookChapter,
 		Class,

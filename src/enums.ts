@@ -24,15 +24,6 @@ export enum DurationType {
 	Timed = 'timed',
 }
 
-export enum ArticleType {
-	Action = 'Action',
-	BonusAction = 'BonusAction',
-	Reaction = 'Reaction',
-	Condition = 'Condition',
-	OtherCondition = 'OtherCondition',
-	Disease = 'Disease',
-}
-
 export enum Ability {
 	Strength = 'Strength',
 	Dexterity = 'Dexterity',
@@ -394,7 +385,6 @@ registerEnumType(TraitType, {name: 'TraitType'});
 registerEnumType(ActionType, {name: 'ActionType'});
 registerEnumType(SourceBook, {name: 'SourceBook'});
 registerEnumType(Ability, {name: 'Ability'});
-registerEnumType(ArticleType, {name: 'ArticleType'});
 registerEnumType(ItemType, {name: 'ItemType'});
 registerEnumType(ItemSubType, {name: 'ItemSubType'});
 registerEnumType(ItemTypeDetail, {name: 'ItemTypeDetail'});
