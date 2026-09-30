@@ -12,8 +12,5 @@ export class UserInput {
 	password!: string;
 
 	@Field({nullable: true})
-	lastName!: string;
-
-	@Field({nullable: true})
-	firstName!: string;
+	nickname!: string;
 }

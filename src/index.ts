@@ -15,6 +15,7 @@ import {expressMiddleware} from '@as-integrations/express5';
 import createResolverContext from './lib/createResolverContext';
 import {Ctx} from './lib/ResolverContext';
 import {AppDataSource} from './data-source';
+import {UsersDataSource} from './users-data-source';
 import {createSchema} from './schema';
 import {SearchIndex} from './search/search-index';
 
@@ -29,7 +30,7 @@ const SESSIONS_PATH = process.env.SESSIONS_PATH || resolve(process.cwd(), '..', 
 
 useContainer(Container);
 
-AppDataSource.initialize()
+Promise.all([AppDataSource.initialize(), UsersDataSource.initialize()])
 	.then(async () => {
 		const schema = await createSchema();
 
@@ -53,7 +54,8 @@ AppDataSource.initialize()
 				cookie: {
 					httpOnly: true,
 					sameSite: 'lax',
-					secure: process.env.NODE_ENV === 'production',
+					// на проде NODE_ENV не задан (иначе выключился бы synchronize), поэтому признак — https в SITE_URL
+					secure: process.env.NODE_ENV === 'production' || (process.env.SITE_URL || '').startsWith('https://'),
 				},
 				store: new FileStore({path: SESSIONS_PATH}),
 			}),

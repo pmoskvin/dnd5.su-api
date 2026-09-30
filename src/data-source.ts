@@ -4,7 +4,6 @@ import {DataSource} from 'typeorm';
 import {Article} from './entity/Article';
 import {Book} from './entity/Book';
 import {BookChapter} from './entity/BookChapter';
-import {CharacterSheet} from './entity/character/CharacterSheet';
 import {Class} from './entity/class/Class';
 import {LegacyClass} from './entity/class/LegacyClass';
 import {Feat} from './entity/feat/Feat';
@@ -42,7 +41,6 @@ import {Specie} from './entity/specie/Specie';
 import {Spell} from './entity/spell/Spell';
 import {LegacySpell} from './entity/spell/LegacySpell';
 import {SubClass} from './entity/class/SubClass';
-import {User} from './entity/User';
 import {GlobalDescription} from './entity/GlobalDescription';
 
 export const AppDataSource = new DataSource({
@@ -60,7 +58,6 @@ export const AppDataSource = new DataSource({
 		Article,
 		Book,
 		BookChapter,
-		CharacterSheet,
 		Class,
 		LegacyClass,
 		Feat,
@@ -98,7 +95,6 @@ export const AppDataSource = new DataSource({
 		Spell,
 		LegacySpell,
 		SubClass,
-		User,
 		GlobalDescription,
 	],
 	charset: 'utf8mb4_general_ci',

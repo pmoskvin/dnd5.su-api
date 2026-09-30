@@ -17,13 +17,9 @@ export class User extends BaseEntity {
 	@Field()
 	password: string;
 
-	@Column()
+	@Column({default: ''})
 	@Field()
-	firstName: string;
-
-	@Column()
-	@Field()
-	lastName: string;
+	nickname: string;
 
 	@Column({default: false})
 	@Field()

@@ -6,3 +6,5 @@ temp/
 spells/
 features/
 .next/
+# секреты и локальные настройки: ключи Resend, Яндекса, пароли баз
+.env

@@ -8,6 +8,7 @@
       "@types/express": "^5.0.6",
       "@types/express-session": "^1.19.0",
       "@types/node": "^22.20.0",
+      "@types/nodemailer": "^8.0.2",
       "prettier": "^3.9.6",
       "ts-node": "^10.9.2",
       "ts-node-dev": "^2.0.0",
@@ -16,6 +17,7 @@
    "dependencies": {
       "@apollo/server": "^5.5.1",
       "@as-integrations/express5": "^1.1.2",
+      "@simplewebauthn/server": "^14.0.3",
       "bcrypt": "^6.0.0",
       "class-validator": "^0.15.1",
       "cookie-parser": "^1.4.7",
@@ -27,6 +29,7 @@
       "graphql-scalars": "^1.25.0",
       "minisearch": "^7.2.0",
       "mysql2": "^3.24.4",
+      "nodemailer": "^10.0.13",
       "reflect-metadata": "^0.2.2",
       "session-file-store": "^1.5.0",
       "snowball-stemmers": "^0.6.0",
