@@ -8,6 +8,7 @@ import {Feature} from '../feature/Feature';
 import {Image} from '../image/Image';
 import {SpellImage} from './SpellImage';
 import {SpellBase} from './SpellBase';
+import {Any} from '../../Any';
 
 @Entity()
 @ObjectType()
@@ -53,4 +54,25 @@ export class Spell extends SpellBase {
 
 	@Field(() => Spell, {nullable: true})
 	legacySpell?: Spell | null;
+
+	/**
+	 * Что получает цель, пока заклинание на ней действует: словарь props особенности
+	 * (acBonus, unarmoredDefense, speedBonus, darkvision, resists, savingThrowAdvantage...) плюс
+	 *  speedMultiplier: number;                      // Ускорение
+	 *  rollBonus: [{kind: 'attack'|'save'|'check', dice: '1d4', ability?: Ability}]; // Благословение, Указание
+	 *  rollMode: [{kind, ability?, mode: 'advantage'|'disadvantage'}];               // Усиление характеристики
+	 *  tempHP: number|'{formula}'.
+	 * В формулах доступны {level} (круг ячейки) и {spellcasting} (модификатор заклинательной характеристики).
+	 */
+	@Column({type: 'json', nullable: true})
+	@Field(() => Any, {nullable: true})
+	props?: any;
+
+	/**
+	 * Выборы при накладывании в формате choose особенности: вид урона у Защиты от энергии,
+	 * характеристика у Усиления характеристики. На выбор ссылаются из props строкой '{<key>}'.
+	 */
+	@Column({type: 'json', nullable: true})
+	@Field(() => [Any], {nullable: true})
+	choose?: any[];
 }

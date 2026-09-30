@@ -5,6 +5,16 @@ import {UserInput} from '../inputs/UserInput';
 import * as bcrypt from 'bcrypt';
 import {Context} from 'vm';
 
+/** почта без пробелов по краям и в нижнем регистре: так она хранится и так сравнивается */
+const normalizeEmail = (email: string | undefined) => (email || '').trim().toLowerCase();
+
+/**
+ * Пользователь по почте. Старые записи могли сохраниться с пробелами и заглавными буквами, а сравнение в базе
+ * учитывает хвостовые пробелы — поэтому почта в базе тоже нормализуется при сравнении.
+ */
+const userByEmail = (email: string) =>
+	User.createQueryBuilder('user').where('LOWER(TRIM(user.email)) = :email', {email: normalizeEmail(email)});
+
 @Resolver(() => User)
 @Service()
 export class UserResolver {
@@ -20,12 +30,16 @@ export class UserResolver {
 		@Arg('remember', {nullable: true}) remember: boolean,
 		@Ctx() context: Context,
 	): Promise<User> {
-		const user = await User.createQueryBuilder('user')
-			.where('user.email = :email', {email: email.trim()})
-			.andWhere('user.isDeleted = 0')
-			.getOne();
+		const candidates = await userByEmail(email).andWhere('user.isDeleted = 0').getMany();
+		let user: User | undefined;
+		for (const candidate of candidates) {
+			if (await bcrypt.compare(password.trim(), candidate.password)) {
+				user = candidate;
+				break;
+			}
+		}
 
-		if (user && (await bcrypt.compare(password.trim(), user.password))) {
+		if (user) {
 			// новый идентификатор сессии на вход: иначе вошедшим можно стать по заранее подсунутой куке
 			await new Promise<void>((done, fail) =>
 				context.ctx.req.session.regenerate((error: unknown) => (error ? fail(error) : done())),
@@ -43,15 +57,16 @@ export class UserResolver {
 
 	@Mutation(() => Boolean)
 	async register(@Arg('user') user: UserInput, @Ctx() context: Context): Promise<boolean> {
-		const existsUser = await User.findOne({where: {email: user.email.trim()}});
-		if (existsUser) {
-			throw new Error('Такой E-mail уже кем то используется!');
+		const email = normalizeEmail(user.email);
+		if (!email) throw new Error('Укажите E-mail');
+		if (await userByEmail(email).getOne()) {
+			throw new Error('Такой E-mail уже кем-то используется!');
 		}
 
 		const hash = await bcrypt.hash(user.password, 10);
 
-		await User.create({...user, password: hash} as Partial<User>).save();
-		context.ctx.req.session.userId = user.id;
+		const created = await (User.create({...user, email, password: hash} as Partial<User>) as User).save();
+		context.ctx.req.session.userId = created.id;
 		return true;
 	}
 

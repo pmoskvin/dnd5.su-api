@@ -31,7 +31,9 @@ export class FeatResolver {
 		return Feat.createQueryBuilder('feat')
 			.leftJoinAndSelect('feat.imageLinks', 'imageLinks')
 			.leftJoinAndSelect('imageLinks.image', 'image')
+			.leftJoinAndSelect('feat.features', 'features')
 			.addOrderBy('imageLinks.sortOrder', 'ASC')
+			.addOrderBy('features.order', 'ASC')
 			.where('feat.id = :id', {id})
 			.getOne();
 	}

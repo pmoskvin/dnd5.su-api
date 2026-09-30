@@ -4,6 +4,7 @@ import {Class} from '../class/Class';
 import {SubClass} from '../class/SubClass';
 import {Spell} from '../spell/Spell';
 import {Specie} from '../specie/Specie';
+import {Feat} from '../feat/Feat';
 import {FeatureType, Source} from '../../enums';
 import {Any} from '../../Any';
 import {TimestampedEntity} from '../TimestampedEntity';
@@ -51,53 +52,76 @@ export class Feature extends TimestampedEntity {
 	order: number;
 
 	/**
-	 *  darkvision: 60,
-	 *  action: { // bonusAction, reaction, attack, extendedAttack
-	 *    usage: number | 'proficiency';
-	 *    recharge: 'longRest' | 'shortRest'
-	 *  },
-	 *  resists: Array<DamageType | string>; // В качестве строки может быть ключ из choose
-	 *  savingThrowConditionAdvantage: Array<ConditionType>
-	 *  savingThrowAdvantage: Array<Ability>
-	 *  hpIncrementEveryLevel: number;
-	 *  armorProficiencies: Array<string | "heavy" | "light" | "medium" | "shields">;
-	 *  weaponProficiencies: Array<string | "simple" | "martial" | "improvised">;
-	 *  toolsProficiencies: Array<string>;
-	 *  musicalInstrumentProficiencies: Array<string>;
-	 *  gamingSetProficiencies: Array<string>;
-	 *  savingThrows: Array<Ability>;
-	 *  rangedAttackRoll: number
+	 * Что особенность даёт автоматически. Формулы-строки: "{proficiency}", "{level}",
+	 * "{Wis}" (мод. характеристики), "{dice:2d8}", "{table:Колонка}" (колонка классовой
+	 * таблицы, incl. "@Cantrips"/"@PreparedSpells"/"@WeaponMastery"), "{<resourceId>-die}".
+	 *
+	 *  darkvision / blindsight / tremorsense / truesight: number; // футы
+	 *  speed / speedBonus / flySpeed / swimSpeed / climbSpeed / burrowSpeed: number|'{formula}'
+	 *  size: Size;
+	 *  resists / immunities: DamageType[] | '{<choose-key>}'; // строка — ссылка на выбор
+	 *  conditionImmunities: ConditionType[];
+	 *  savingThrowAdvantage: Ability[];   savingThrowConditionAdvantage: ConditionType[];
+	 *  savingThrowProficiency: Ability[];
+	 *  unarmoredDefense: {abilities: Ability[], base: number};
+	 *  acBonus: number|'{formula}';   tempHP: number|'{formula}';
+	 *  abilityIncrease: {<Ability>: <+N>, cap?: 20|30}; // повышение характеристики
+	 *  repeatable: true;   note?: string; // черту можно брать повторно
+	 *  hpIncrementEveryLevel / hpMax: number;
+	 *  extraAttack: number;   critRange: number;   unarmedDamageDie: '{dice:..}'|'{table:..}';
+	 *  carryingSizeBonus: number; // считаться на N размеров больше для грузоподъёмности
+	 *  damageBonus: number|'{formula}';
+	 *  armorProficiencies / weaponProficiencies / toolsProficiencies /
+	 *    musicalInstrumentProficiencies / gamingSetProficiencies: string[];
+	 *  skillProficiencies: SkillType[];   languages: string[];
+	 *  spells: [{spell: spellId, level?: number, ability?: Ability|'{chooseKey}',
+	 *            usage?: number|'{formula}'|'at-will', recharge?, prepared?: boolean}];
+	 *  spellcasting: {class?: classId, ability: Ability, mode: 'prepared'|'known'|'spellbook'};
+	 *  afterLongRest: {heroicInspiration?: number};
+	 *  resources: [{id, die?: '{dice:..}'|'{table:..}', max?: number|'{formula}',
+	 *               recharge: 'shortRest'|'longRest'|'shortOrLongRest', regainsOnShortRest?: number}];
+	 *  action / bonusAction / reaction / magicAction / free:
+	 *    {usage?, recharge?, regainsOnShortRest?, resource?: resourceId, props?: {...}};
+	 *    — props внутри действуют пока эффект активен; resource — трата очка ресурса.
+	 *  usage / recharge на верхнем уровне — лимит особенности без явного действия.
+	 *  levels: {"<уровень>": {...такой же props...}} — бонусы, открывающиеся с уровнем.
 	 */
 	@Column({type: 'json', nullable: true})
 	@Field((returns) => Any, {nullable: true})
 	props: any;
 
 	/**
-	 * Первый уровень для И, второй для ИЛИ
-	 * {
-	 *  key: string; // (subClass, resist, skill, skills, ability, damage, originFeets, language, gamingSet, musicalInstrument, spell, selectedSkill, item);
-	 *  type?: string;// ability, class, wizardSpells, children
+	 * Выборы игрока при получении особенности.
+	 * choose = [ [group], [group] ... ] — внешний уровень И (каждая группа — отдельный выбор).
+	 * group = {
+	 *  key: string; // семантический ключ результата: 'subClass', 'skill', 'expertise',
+	 *               // 'feat', 'spell', 'language', 'tool', 'weaponMastery' или свой
+	 *               // ('draconic-ancestry', '<feature>-spellcasting-ability'...)
+	 *  type?: string; // 'ability'|'children'|'feat'|'spell'|'skill'|'language'|'tool'|
+	 *                 // 'weapon'|'feature'|'expertise'
+	 *  label?: string; // по-русски
 	 *  filters?: {
-	 *    class: string[]; // Например для заклинаний
-	 *    spellLevel: number[]; // Уровень заклинаний
-	 *    school: string[]; // Школа
-	 *    ritual: boolean;
-	 *    unknown: boolean; // Убирает из списка уже добавленные сущности
+	 *    class?: string[];          // список класса заклинаний
+	 *    spellLevel?: number[];     // круги (0 = фокус)
+	 *    school?: SpellSchool[];    // буквы enum
+	 *    ritual?: boolean;
+	 *    featCategory?: FeatCategory[]; // 'O'|'G'|'FS'|'EB'|'PP'
+	 *    featureType?: FeatureType[]|FeatureType; // для type:'feature'
+	 *    weaponCategory?: WeaponCategory[];
+	 *    skillProficient?: boolean; // только умелые навыки (экспертность)
 	 *  }
-	 *  params: { // Допараметры для выбора
-	 *    abilityCap: number; // Максимум для характеристики для этого выбора
-	 *    spellcastingAbility: Ability; // Для заклинаний
-	 *    spellLevel: number; // Круг заклинаний
-	 *    prepared: boolean; // Заклианние подготовлено
-	 *    usage: number; // Количество использоваений
-	 *    recharge: 'longRest' | 'shortRest'; // Когда использования перезараядаются
+	 *  params?: { // доппараметры применения выбора
+	 *    abilityCap?: number; increase?: number; cap?: number; // для type:'ability'
+	 *    spellcastingAbility?: Ability|'{chooseKey}';
+	 *    prepared?: boolean; usage?: number|'{formula}'; recharge?: 'longRest'|'shortRest';
 	 *  }
-	 *  multiple?: boolean;
+	 *  multiple?: boolean; // выбор нескольких сущностей
 	 *  label?: string;
-	 *  options?: Array<Array<{key: string, label: string: props:{}>>;
-	 *  max?: number // (для множественного выбора;
-	 *  default?: string; // key из options
-	 *  change?: 'longRest'; // когда можно менять
+	 *  options?: string[] | [[{key, label, props?, choose?}]]; // плоский список ключей
+	 *               // или «богатые» варианты со своими props и вложенными choose
+	 *  max?: number|'{formula}'; // сколько выбрать (по умолчанию 1)
+	 *  default?: string;  // рекомендуемый вариант (key из options или id сущности)
+	 *  change?: 'levelUp'|'longRest'|'eachLevel'; // когда можно переподбирать
 	 * }
 	 **/
 	@Column({type: 'json', nullable: true})
@@ -115,6 +139,10 @@ export class Feature extends TimestampedEntity {
 	@Column({nullable: true})
 	@Field({nullable: true})
 	specieId: string;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	featId: string;
 
 	@Column({type: 'json', nullable: true})
 	@Field(() => [Source!], {nullable: true})
@@ -147,6 +175,10 @@ export class Feature extends TimestampedEntity {
 	@ManyToOne(() => Specie, (specie) => specie.features)
 	@Field(() => Specie, {nullable: true})
 	specie: Specie;
+
+	@ManyToOne(() => Feat, (feat) => feat.features)
+	@Field(() => Feat, {nullable: true})
+	feat: Feat;
 
 	@ManyToMany(() => Spell, (spell) => spell.features, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})

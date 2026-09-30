@@ -37,7 +37,11 @@ export class Language extends TimestampedEntity {
 
 	@Column({nullable: true})
 	@Field({nullable: true})
-	humanoidAvailable: boolean;
+	standard: boolean;
+
+	@Column({nullable: true})
+	@Field({nullable: true})
+	exotic: boolean;
 
 	@Column({type: 'text', nullable: true})
 	@Field({nullable: true})

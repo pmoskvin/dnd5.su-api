@@ -1,6 +1,7 @@
 import {Entity, PrimaryColumn, Column, ManyToMany, JoinTable, OneToMany} from 'typeorm';
 import {Field, ObjectType} from 'type-graphql';
 import {Spell} from '../spell/Spell';
+import {Feature} from '../feature/Feature';
 import {FeatCategory, Source} from '../../enums';
 import {Any} from '../../Any';
 import {Image} from '../image/Image';
@@ -50,6 +51,15 @@ export class Feat extends TimestampedEntity {
 	@Field({nullable: true})
 	repeatable: boolean;
 
+	/**
+	 * Ключ choose-группы, задающий «вариант» черты — выбор, который определяет
+	 * черту ещё на этапе получения (напр. у Посвящённого в магию — список заклинаний).
+	 * Происхождение/класс может заранее фиксировать его значением variant у связи.
+	 */
+	@Column({nullable: true})
+	@Field({nullable: true})
+	variantKey: string;
+
 	@Column({type: 'enum', enum: FeatCategory})
 	@Field(() => FeatCategory)
 	category: FeatCategory;
@@ -66,6 +76,13 @@ export class Feat extends TimestampedEntity {
 	@ManyToMany(() => Spell, (spell) => spell.feats, {nullable: true})
 	@Field((type) => [Spell], {nullable: true})
 	spells: Spell[];
+
+	@OneToMany(() => Feature, (f) => f.feat, {
+		eager: true,
+		cascade: true,
+	})
+	@Field(() => [Feature], {nullable: true})
+	features: Feature[];
 
 	@OneToMany(() => FeatImage, (l) => l.feat)
 	imageLinks: FeatImage[];

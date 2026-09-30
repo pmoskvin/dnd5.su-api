@@ -4,6 +4,7 @@ import {Monster} from '../monster/Monster';
 import {Image} from '../image/Image';
 import {ItemImage} from './ItemImage';
 import {ItemBase} from './ItemBase';
+import {Any} from '../../Any';
 
 @Entity()
 @ObjectType()
@@ -37,4 +38,36 @@ export class Item extends ItemBase {
 
 	@Field(() => Item, {nullable: true})
 	legacyItem?: Item | null;
+
+	/**
+	 * Что предмет даёт персонажу в листе. Внутри частей — тот же словарь, что у props особенности
+	 * (acBonus, resists, immunities, conditionImmunities, spells, resources, action/bonusAction/reaction,
+	 * speed/flySpeed/..., savingThrowAdvantage и т.д.), плюс ключи, нужные только предметам:
+	 *  savingThrowBonus / abilityCheckBonus / spellAttackBonus / spellSaveDcBonus / proficiencyBonus: number;
+	 *  abilityMinimum: {<Ability>: N}; // характеристика не ниже N: Рукавицы мощи огра
+	 *  weapon: {attackBonus?: number, damageBonus?: number}; // к атакам самим этим предметом
+	 *  unarmedStrike: {attackBonus?: number, damageBonus?: number}; // Обмотки безоружной мощи
+	 *  resources: [{id: 'charges', max, recharge: 'dawn'|'longRest'|..., regain?: '1d6+1'}] — заряды;
+	 *  spells: [{spell, resource?: 'charges', cost?: number, saveDc?: number, attackBonus?: number}].
+	 *
+	 * props = {
+	 *  equipped?: {...}; // пока предмет надет, в руках или используется
+	 *  attuned?: {...};  // только если персонаж настроен на предмет (и предмет надет)
+	 * }
+	 * Предмет без настройки пишет магию в equipped. Предмет с настройкой пишет в equipped только то,
+	 * что работает без неё, а магию — в attuned. КБ и урон самого доспеха и оружия остаются в ac/dmg1.
+	 */
+	@Column({type: 'json', nullable: true})
+	@Field(() => Any, {nullable: true})
+	props?: any;
+
+	/**
+	 * Выборы, когда предмет попадает в снаряжение: формат choose особенности.
+	 * Для предметов добавлен type:'item' с filters {itemType?: ItemType[], armorKind?: ('Light'|'Medium'|'Heavy'|'Shield')[],
+	 * weaponCategory?: WeaponCategory[]}: key 'baseItem' — конкретный доспех или оружие для «Броня +1», «Оружие +1».
+	 * На выбор ссылаются из props строкой '{<key>}', как у особенностей.
+	 */
+	@Column({type: 'json', nullable: true})
+	@Field(() => [Any], {nullable: true})
+	choose?: any[];
 }

@@ -37,6 +37,24 @@ export class Origin extends TimestampedEntity {
 	@Field()
 	feat: string;
 
+	/** Черта происхождения (id). NULL — черта выбирается игроком (см. featCategory). */
+	@Column({nullable: true})
+	@Field({nullable: true})
+	featId: string;
+
+	/**
+	 * Значение «варианта» черты (см. Feat.variantKey), зафиксированное происхождением —
+	 * напр. у Посвящённого в магию «(Жрец)» фиксирует список заклинаний в 'cleric'.
+	 */
+	@Column({nullable: true})
+	@Field({nullable: true})
+	featVariant: string;
+
+	/** Если черта выбирается игроком — категория FeatCategory, ограничивающая выбор (напр. 'PP'). */
+	@Column({nullable: true})
+	@Field({nullable: true})
+	featCategory: string;
+
 	@Column({type: 'text'})
 	@Field()
 	skills: string;

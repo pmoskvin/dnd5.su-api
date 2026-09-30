@@ -13,13 +13,17 @@ import {Language} from '../entity/Language';
 export class LanguageResolver {
 	@Query((returns) => [Language])
 	async languages(
-		@Arg('humanoidAvailable', {nullable: true}) humanoidAvailable?: boolean,
+		@Arg('standard', {nullable: true}) standard?: boolean,
+		@Arg('exotic', {nullable: true}) exotic?: boolean,
 		@Arg('title', {nullable: true}) title?: string,
 		@Arg('parent', {nullable: true}) parent?: string,
 	): Promise<Language[]> {
 		const query = Language.createQueryBuilder('language').orderBy('language.title', 'ASC');
-		if (humanoidAvailable) {
-			query.andWhere('language.humanoidAvailable = :humanoidAvailable', {humanoidAvailable});
+		if (standard != null) {
+			query.andWhere('language.standard = :standard', {standard});
+		}
+		if (exotic != null) {
+			query.andWhere('language.exotic = :exotic', {exotic});
 		}
 		if (title) {
 			query.andWhere('language.title LIKE :title', {title: `%${title}%`});

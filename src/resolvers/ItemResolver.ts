@@ -32,9 +32,13 @@ export class ItemResolver {
 				'item.wondrous',
 				'item.rarity',
 				'item.weaponProperty',
+				'item.weaponCategory',
+				'item.weaponMastery',
 				'item.originalTitle',
 				'item.alternativeTitles',
 				'item.legacyItemId',
+				'item.parentId',
+				'item.choose',
 			])
 			.orderBy('item.title', 'ASC');
 		if (types) {
@@ -89,6 +93,16 @@ export class ItemResolver {
 			qb = qb.andWhere(`item.title LIKE :s${i}`, {[`s${i}`]: `%${stem}%`});
 		}
 		return qb.getMany();
+	}
+
+	@Query(() => [Item])
+	async itemsByIds(@Arg('ids', () => [String]) ids: string[]) {
+		if (!ids.length) return [];
+		const items = await Item.find({where: {id: In(ids)}});
+		const baseIds = items.map((item) => item.baseItemId).filter(Boolean);
+		const baseItems = baseIds.length ? await Item.find({where: {id: In(baseIds)}}) : [];
+		for (const item of items) item.baseItem = baseItems.find((base) => base.id === item.baseItemId);
+		return items;
 	}
 
 	@Query(() => Item)
