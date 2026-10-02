@@ -50,6 +50,7 @@ const TABLES = [
 	'glossary_item',
 	'book',
 	'book_chapter',
+	'name_set',
 ];
 
 /**

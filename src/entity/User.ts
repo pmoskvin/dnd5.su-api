@@ -42,4 +42,9 @@ export class User extends BaseEntity {
 	@Column({default: false})
 	@Field()
 	isAdmin: boolean;
+
+	/** запрет писать комментарии: ставит администратор, уже написанное остаётся */
+	@Column({default: false})
+	@Field()
+	isCommentsBlocked: boolean;
 }

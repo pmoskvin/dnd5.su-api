@@ -4,13 +4,13 @@ import {Book} from './Book';
 import {TimestampedEntity} from './TimestampedEntity';
 
 @Entity('book_chapter')
+@Index(['bookId', 'order'])
 @ObjectType()
 export class BookChapter extends TimestampedEntity {
 	@PrimaryColumn()
 	@Field()
 	id: string;
 
-	@Index()
 	@Column()
 	@Field()
 	bookId: string;

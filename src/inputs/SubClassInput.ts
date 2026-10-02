@@ -18,6 +18,12 @@ export class SubClassInput {
 	alternativeTitles: string[];
 
 	@Field({nullable: true})
+	caption: string;
+
+	@Field({nullable: true})
+	shortDescription: string;
+
+	@Field({nullable: true})
 	description!: string;
 
 	@Field({nullable: true})

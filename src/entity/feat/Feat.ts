@@ -27,8 +27,9 @@ export class Feat extends TimestampedEntity {
 	@Field(() => [String], {nullable: true})
 	alternativeTitles: string[];
 
-	@Column({type: 'text'})
-	@Field()
+	// Только вводный текст («Вы получаете следующую пользу.»): сами пользы — особенности (feature.featId)
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
 	description: string;
 
 	/**

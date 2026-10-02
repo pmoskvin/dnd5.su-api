@@ -18,7 +18,10 @@ export class FeatInput implements Partial<Feat> {
 	alternativeTitles: string[];
 
 	@Field({nullable: true})
-	description!: string;
+	description: string;
+
+	@Field({nullable: true})
+	repeatable: boolean;
 
 	@Field(() => [SourceInput!], {nullable: true})
 	source: SourceInput[];

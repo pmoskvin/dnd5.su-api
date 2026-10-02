@@ -4,6 +4,7 @@ import {Monster} from '../entity/monster/Monster';
 import {stemLikeTerms} from '../search/text';
 import {MonsterTrait} from '../entity/monster/MonsterTrait';
 import {MonsterGroup} from '../entity/monster/MonsterGroup';
+import {MonsterGroupInput} from '../inputs/MonsterGroupInput';
 import {Item} from '../entity/item/Item';
 import {Language} from '../entity/Language';
 import {MonsterInput} from '../inputs/MonsterInput';
@@ -336,6 +337,27 @@ export class MonsterResolver {
 		await monster.save();
 
 		return this.monster(id);
+	}
+
+	@Mutation((returns) => MonsterGroup, {nullable: true})
+	async updateMonsterGroup(@Arg('id') id: string, @Arg('group') groupInput: MonsterGroupInput) {
+		const group = await MonsterGroup.createQueryBuilder('group').where('group.id = :id', {id}).getOne();
+		if (!group) return null;
+
+		const {title, originalTitle, about, originalAbout, description, originalDescription, environment, treasure} = groupInput;
+		Object.assign(group, {
+			title: title ?? group.title,
+			originalTitle: originalTitle ?? group.originalTitle,
+			about: about || null,
+			originalAbout: originalAbout || null,
+			description: description || null,
+			originalDescription: originalDescription || null,
+			environment: environment?.length ? environment : null,
+			treasure: treasure?.length ? treasure : null,
+		});
+		await group.save();
+
+		return group;
 	}
 
 	@Mutation((returns) => Monster, {nullable: true})

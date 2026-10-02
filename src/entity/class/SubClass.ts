@@ -32,6 +32,10 @@ export class SubClass extends TimestampedEntity {
 	@Field(() => [String], {nullable: true})
 	alternativeTitles: string[];
 
+	@Column({type: 'text', nullable: true})
+	@Field({nullable: true})
+	shortDescription: string;
+
 	@Column({type: 'text'})
 	@Field()
 	description: string;

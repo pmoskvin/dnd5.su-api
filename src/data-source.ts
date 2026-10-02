@@ -41,6 +41,7 @@ import {Spell} from './entity/spell/Spell';
 import {LegacySpell} from './entity/spell/LegacySpell';
 import {SubClass} from './entity/class/SubClass';
 import {GlobalDescription} from './entity/GlobalDescription';
+import {NameSet} from './entity/name/NameSet';
 
 export const AppDataSource = new DataSource({
 	type: 'mysql',
@@ -54,6 +55,7 @@ export const AppDataSource = new DataSource({
 	// классы перечислены явно: glob по src/entity/*.ts работал только под ts-node,
 	// а в сборке исходников рядом нет
 	entities: [
+		NameSet,
 		Book,
 		BookChapter,
 		Class,

@@ -22,6 +22,7 @@ import {SearchIndex} from './search/search-index';
 const FileStore = fileStore(session);
 
 const PORT = Number(process.env.SERVER_PORT) || 4000;
+const HOST = process.env.SERVER_HOST || undefined;
 /**
  * Каталог сессий лежит на уровень выше корня проекта: деплой синхронизирует корень через
  * `rsync --delete`, и всё, чего нет в архиве, стирается — внутри корня сессии не пережили бы выкатку.
@@ -68,8 +69,8 @@ Promise.all([AppDataSource.initialize(), UsersDataSource.initialize()])
 			expressMiddleware(server, {context: async (ctx) => createResolverContext(ctx as Ctx)}),
 		);
 
-		app.listen(PORT, () => {
-			console.log(`Server is running, GraphQL available at http://localhost:${PORT}/graphql`);
+		app.listen(PORT, HOST as string, () => {
+			console.log(`Server is running, GraphQL available at http://${HOST || 'localhost'}:${PORT}/graphql`);
 		});
 	})
 	.catch((error) => console.log(error));

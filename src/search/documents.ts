@@ -199,6 +199,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		glossary,
 		books,
 		chapters,
+		nameSets,
 	] = await Promise.all([
 		select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
@@ -219,6 +220,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		select('SELECT id, title, originalTitle, description FROM glossary_item'),
 		select('SELECT id, title FROM book WHERE available = 1'),
 		select('SELECT id, bookId, title, label, page, content FROM book_chapter'),
+		select('SELECT id, title, genitive, `groups` FROM name_set'),
 	]);
 
 	const docs: SearchDoc[] = [];
@@ -387,6 +389,25 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 
 	for (const row of glossary) {
 		docs.push(doc({...base(row), section: SearchSection.glossary, entity: SearchEntity.GlossaryItem}));
+	}
+
+	for (const row of nameSets) {
+		const groups = (typeof row.groups === 'string' ? JSON.parse(row.groups) : row.groups) as Array<{title: string; people?: string | null; items: string[]}>;
+		const peoples = [...new Set(groups.map((group) => group.people).filter(Boolean))];
+		docs.push(
+			doc({
+				id: String(row.id),
+				title: `Имена ${row.genitive}`,
+				alternativeTitles: [`Генератор имён ${row.genitive}`, row.title].join('\n'),
+				section: SearchSection.names,
+				entity: SearchEntity.NameSet,
+				extra: peoples.join(' '),
+				description: groups
+					.flatMap((group) => group.items.map((item) => item.split('|')[0].replace(/\s*\(.*\)\s*$/, '')))
+					.join(', '),
+				subtitle: 'Генератор имён',
+			}),
+		);
 	}
 
 	const bookTitles = new Map(books.map((row) => [row.id, row.title as string]));

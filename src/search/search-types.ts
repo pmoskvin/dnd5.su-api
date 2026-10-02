@@ -12,6 +12,7 @@ export enum SearchSection {
 	monsters = 'monsters',
 	glossary = 'glossary',
 	books = 'books',
+	names = 'names',
 }
 
 registerEnumType(SearchSection, {name: 'SearchSection', description: 'Раздел сайта, по которому сгруппирована выдача'});
@@ -30,6 +31,7 @@ export enum SearchEntity {
 	GlossaryItem = 'GlossaryItem',
 	BookChapter = 'BookChapter',
 	BookSection = 'BookSection',
+	NameSet = 'NameSet',
 }
 
 registerEnumType(SearchEntity, {name: 'SearchEntity'});
