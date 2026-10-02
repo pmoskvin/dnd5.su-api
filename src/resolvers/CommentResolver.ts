@@ -1,6 +1,6 @@
-import {Arg, Authorized, Ctx, Field, Mutation, ObjectType, Query, Resolver} from 'type-graphql';
+import {Arg, Authorized, Ctx, Field, Int, Mutation, ObjectType, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
-import {MoreThan} from 'typeorm';
+import {In, MoreThan} from 'typeorm';
 
 import {AppDataSource} from '../data-source';
 import {Comment, CommentTargetType} from '../entity/Comment';
@@ -70,9 +70,125 @@ class CommentActivity {
 	lastCommentAt: Date;
 }
 
+@ObjectType()
+class AdminComment {
+	@Field()
+	id: string;
+
+	@Field(() => CommentTargetType)
+	targetType: CommentTargetType;
+
+	@Field()
+	targetId: string;
+
+	/** название страницы, на которой написан комментарий; пусто, если страницы больше нет */
+	@Field(() => String, {nullable: true})
+	targetTitle: string | null;
+
+	/** у подкласса — id класса: без него не построить адрес страницы */
+	@Field(() => String, {nullable: true})
+	targetParentId: string | null;
+
+	@Field(() => String, {nullable: true})
+	parentId: string | null;
+
+	@Field()
+	authorId: string;
+
+	@Field()
+	authorName: string;
+
+	@Field()
+	authorBlocked: boolean;
+
+	/** текст отдаётся как есть, в том числе у удалённых */
+	@Field()
+	text: string;
+
+	@Field()
+	isDeleted: boolean;
+
+	@Field(() => String, {nullable: true})
+	editedBy: string | null;
+
+	@Field(() => Date, {nullable: true})
+	editedAt: Date | null;
+
+	@Field(() => Date)
+	createdAt: Date;
+}
+
+@ObjectType()
+class AdminCommentsPage {
+	@Field(() => Int)
+	total: number;
+
+	@Field(() => [AdminComment])
+	items: AdminComment[];
+}
+
 @Resolver(() => Comment)
 @Service()
 export class CommentResolver {
+	/** Все комментарии сайта, свежие первыми, для раздела модерации. Только администратору */
+	@Authorized('admin')
+	@Query(() => AdminCommentsPage)
+	async adminComments(
+		@Arg('offset', () => Int, {defaultValue: 0}) offset: number,
+		@Arg('limit', () => Int, {defaultValue: 50}) limit: number,
+	): Promise<AdminCommentsPage> {
+		const [comments, total] = await withAuthor()
+			.addSelect('author.isCommentsBlocked')
+			.orderBy('comment.createdAt', 'DESC')
+			.skip(Math.max(offset, 0))
+			.take(Math.min(Math.max(limit, 1), 500))
+			.getManyAndCount();
+
+		const titles = await this.targetTitles(comments);
+		const items = comments.map((comment) => {
+			const target = titles.get(`${comment.targetType}:${comment.targetId}`);
+			return {
+				id: comment.id,
+				targetType: comment.targetType,
+				targetId: comment.targetId,
+				targetTitle: target?.title ?? null,
+				targetParentId: target?.parentId ?? null,
+				parentId: comment.parentId,
+				authorId: comment.authorId,
+				authorName: comment.author?.nickname || 'Пользователь',
+				authorBlocked: !!comment.author?.isCommentsBlocked,
+				text: comment.text,
+				isDeleted: comment.isDeleted,
+				editedBy: comment.editedBy,
+				editedAt: comment.editedAt,
+				createdAt: comment.createdAt,
+			};
+		});
+		return {total, items};
+	}
+
+	private async targetTitles(comments: Comment[]) {
+		const ids = new Map<CommentTargetType, Set<string>>();
+		for (const {targetType, targetId} of comments) {
+			if (!ids.has(targetType)) ids.set(targetType, new Set());
+			ids.get(targetType)!.add(targetId);
+		}
+
+		const result = new Map<string, {title: string; parentId: string | null}>();
+		for (const [type, set] of ids) {
+			const rows = (await AppDataSource.getRepository(TARGETS[type]).find({
+				where: {id: In([...set])} as never,
+			})) as Array<{id: string; title: string; classId?: string}>;
+			for (const row of rows) {
+				result.set(`${type}:${row.id}`, {
+					title: row.title,
+					parentId: type === CommentTargetType.SubClass ? (row.classId ?? null) : null,
+				});
+			}
+		}
+		return result;
+	}
+
 	@Query(() => [Comment])
 	async comments(
 		@Arg('targetType', () => CommentTargetType) targetType: CommentTargetType,

@@ -25,6 +25,7 @@ import {SearchResolver} from './resolvers/SearchResolver';
 import {DayCardResolver} from './resolvers/DayCardResolver';
 import {NameSetResolver} from './resolvers/NameSetResolver';
 import {CommentResolver} from './resolvers/CommentResolver';
+import {ImageResolver} from './resolvers/ImageResolver';
 
 /** Схема собирается отдельно от сервера — так её можно построить без подключения к базе */
 export function createSchema(): Promise<GraphQLSchema> {
@@ -52,6 +53,7 @@ export function createSchema(): Promise<GraphQLSchema> {
 			DayCardResolver,
 			NameSetResolver,
 			CommentResolver,
+			ImageResolver,
 		],
 		container: Container,
 		authChecker,
