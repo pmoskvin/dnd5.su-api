@@ -13,6 +13,7 @@ export enum SearchSection {
 	glossary = 'glossary',
 	books = 'books',
 	names = 'names',
+	pages = 'pages',
 }
 
 registerEnumType(SearchSection, {name: 'SearchSection', description: 'Раздел сайта, по которому сгруппирована выдача'});
@@ -32,6 +33,7 @@ export enum SearchEntity {
 	BookChapter = 'BookChapter',
 	BookSection = 'BookSection',
 	NameSet = 'NameSet',
+	Page = 'Page',
 }
 
 registerEnumType(SearchEntity, {name: 'SearchEntity'});
@@ -61,6 +63,9 @@ export class SearchHit {
 
 	@Field(() => [String], {description: 'Слова в названиях и фрагменте, совпавшие с запросом, — для подсветки'})
 	highlights: string[];
+
+	@Field({nullable: true, description: 'Готовый адрес страницы — у записей-страниц и фильтров списков'})
+	href?: string;
 
 	@Field({nullable: true})
 	classId?: string;

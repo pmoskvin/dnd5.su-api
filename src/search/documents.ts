@@ -2,6 +2,7 @@ import {AppDataSource} from '../data-source';
 import {FeatCategory, FeatureType} from '../enums';
 import {stripMarkup} from './strip-markup';
 import {SearchEntity, SearchSection} from './search-types';
+import {pageDocuments} from './pages-catalog';
 
 /** Запись индекса: одна сущность сайта со всем текстом, по которому её можно найти */
 export type SearchDoc = {
@@ -20,6 +21,7 @@ export type SearchDoc = {
 	/** особенности, действия и логово чудовища — много текста, поэтому отдельное поле с малым весом */
 	traits: string;
 	subtitle: string | null;
+	href?: string;
 	classId: string | null;
 	subClassId: string | null;
 	specieId: string | null;
@@ -446,6 +448,8 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 			);
 		}
 	}
+
+	docs.push(...pageDocuments());
 
 	return docs;
 }
