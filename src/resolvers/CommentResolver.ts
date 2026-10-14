@@ -7,6 +7,7 @@ import {Comment, CommentTargetType} from '../entity/Comment';
 import {User} from '../entity/User';
 import {Context} from '../lib/context.interface';
 import {Book} from '../entity/Book';
+import {WikiArticle} from '../entity/WikiArticle';
 import {Class} from '../entity/class/Class';
 import {SubClass} from '../entity/class/SubClass';
 import {Feat} from '../entity/feat/Feat';
@@ -34,6 +35,7 @@ const TARGETS: Record<CommentTargetType, Function> = {
 	[CommentTargetType.Monster]: Monster,
 	[CommentTargetType.Glossary]: GlossaryItem,
 	[CommentTargetType.Book]: Book,
+	[CommentTargetType.Wiki]: WikiArticle,
 };
 
 const withAuthor = () =>

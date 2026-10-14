@@ -1,4 +1,14 @@
-import {BaseEntity, Column, CreateDateColumn, Entity, Generated, Index, JoinColumn, ManyToOne, PrimaryColumn} from 'typeorm';
+import {
+	BaseEntity,
+	Column,
+	CreateDateColumn,
+	Entity,
+	Generated,
+	Index,
+	JoinColumn,
+	ManyToOne,
+	PrimaryColumn,
+} from 'typeorm';
 import {Field, ObjectType, registerEnumType} from 'type-graphql';
 import {User} from './User';
 
@@ -13,6 +23,7 @@ export enum CommentTargetType {
 	Monster = 'monster',
 	Glossary = 'glossary',
 	Book = 'book',
+	Wiki = 'wiki',
 }
 
 registerEnumType(CommentTargetType, {name: 'CommentTargetType'});
