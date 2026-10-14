@@ -13,14 +13,16 @@ export class SearchResolver {
 	constructor(private readonly searchIndex: SearchIndex) {}
 
 	@Query(() => [SearchGroup], {
-		description: 'Поиск по всем разделам. Группы по разделам в порядке релевантности, в группе — лучшие limit записей',
+		description:
+			'Поиск по всем разделам. Группы по разделам в порядке релевантности, в группе — лучшие limit записей',
 	})
 	async search(
 		@Arg('query') query: string,
 		@Arg('limit', () => Int, {defaultValue: 5}) limit: number,
 		@Arg('section', () => SearchSection, {nullable: true}) section?: SearchSection,
+		@Arg('prefer', () => SearchSection, {nullable: true}) prefer?: SearchSection,
 	) {
-		return (await this.searchIndex.search(query, clampLimit(limit), section)).groups;
+		return (await this.searchIndex.search(query, clampLimit(limit), section, prefer)).groups;
 	}
 
 	@Query(() => SearchResponse, {
@@ -30,7 +32,12 @@ export class SearchResolver {
 		@Arg('query') query: string,
 		@Arg('limit', () => Int, {defaultValue: 5}) limit: number,
 		@Arg('section', () => SearchSection, {nullable: true}) section?: SearchSection,
+		@Arg('prefer', () => SearchSection, {
+			nullable: true,
+			description: 'Раздел, где сейчас пользователь: его записи идут первыми',
+		})
+		prefer?: SearchSection,
 	) {
-		return this.searchIndex.search(query, clampLimit(limit), section);
+		return this.searchIndex.search(query, clampLimit(limit), section, prefer);
 	}
 }

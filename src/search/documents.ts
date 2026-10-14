@@ -88,6 +88,33 @@ const FEAT_CATEGORY_NAMES: Record<string, string> = {
 	[FeatCategory.PlanarPact]: 'Планарный договор',
 };
 
+/** названия типов статей вики — те же, что в справочнике типов на фронте (pages/wiki/infobox/wiki-types.ts) */
+const WIKI_TYPE_TITLES: Record<string, string> = {
+	god: 'Бог',
+	pantheon: 'Пантеон',
+	world: 'Мир',
+	continent: 'Континент',
+	region: 'Регион',
+	realm: 'Государство',
+	island: 'Остров',
+	city: 'Город',
+	fortress: 'Крепость',
+	district: 'Район',
+	street: 'Улица',
+	building: 'Здание',
+	place: 'Место',
+	forest: 'Лес',
+	hills: 'Холмы',
+	mountains: 'Горы',
+	swamp: 'Болото',
+	water: 'Водоём',
+	organization: 'Организация',
+	race: 'Раса',
+	person: 'Персонаж',
+	era: 'Эпоха',
+	event: 'Событие',
+};
+
 function doc(fields: Partial<SearchDoc> & Pick<SearchDoc, 'section' | 'entity' | 'id' | 'title'>): SearchDoc {
 	return {
 		// у разделов книг id повторяются от главы к главе, поэтому в ключ входит и глава
@@ -202,6 +229,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		books,
 		chapters,
 		nameSets,
+		wiki,
 	] = await Promise.all([
 		select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
@@ -223,6 +251,7 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		select('SELECT id, title FROM book WHERE available = 1'),
 		select('SELECT id, bookId, title, label, page, content FROM book_chapter'),
 		select('SELECT id, title, genitive, `groups` FROM name_set'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description, types FROM wiki_article'),
 	]);
 
 	const docs: SearchDoc[] = [];
@@ -394,7 +423,11 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 	}
 
 	for (const row of nameSets) {
-		const groups = (typeof row.groups === 'string' ? JSON.parse(row.groups) : row.groups) as Array<{title: string; people?: string | null; items: string[]}>;
+		const groups = (typeof row.groups === 'string' ? JSON.parse(row.groups) : row.groups) as Array<{
+			title: string;
+			people?: string | null;
+			items: string[];
+		}>;
 		const peoples = [...new Set(groups.map((group) => group.people).filter(Boolean))];
 		docs.push(
 			doc({
@@ -447,6 +480,20 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 				}),
 			);
 		}
+	}
+
+	for (const row of wiki) {
+		const types = titles(row.types)
+			.map((type) => WIKI_TYPE_TITLES[type])
+			.filter(Boolean);
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.wiki,
+				entity: SearchEntity.WikiArticle,
+				subtitle: types.length ? types.join(', ') : 'Статья вики',
+			}),
+		);
 	}
 
 	docs.push(...pageDocuments());

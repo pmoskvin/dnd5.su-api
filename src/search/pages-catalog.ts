@@ -4,7 +4,6 @@ import {SearchEntity, SearchSection} from './search-types';
 type Page = {
 	href: string;
 	title: string;
-	/** другие названия и синонимы через запятую в массиве */
 	alternatives?: string[];
 	subtitle: string;
 };
@@ -82,7 +81,6 @@ const SOURCES: Record<string, string> = {
 	DDBD: 'D&D Beyond Drops',
 };
 
-/** Тип предмета: параметр type, название страницы и другие названия */
 const ITEM_TYPES: Array<[string, string, string[]]> = [
 	['Weapon', 'Оружие', []],
 	['Armor', 'Броня', ['Доспехи']],
@@ -110,7 +108,6 @@ const ITEM_TYPES: Array<[string, string, string[]]> = [
 	['Ship', 'Суда', ['Судно', 'Корабли']],
 ];
 
-/** Подтип предмета: параметр, значение, название страницы и другие названия */
 const ITEM_SUB_TYPES: Array<[string, string, string, string[]]> = [
 	['weapon', 'Melee', 'Оружие ближнего боя', ['Ближнего боя']],
 	['weapon', 'Ranged', 'Дистанционное оружие', ['Дальнобойное оружие', 'Оружие дальнего боя']],
@@ -335,7 +332,6 @@ function itemPages(): Page[] {
 	return pages;
 }
 
-/** Страницы сайта, которые ищутся как записи: разделы, инструменты и страницы списков с включённым фильтром */
 export function pageDocuments(): SearchDoc[] {
 	return [...staticPages(), ...spellPages(), ...itemPages()].map((page) => ({
 		key: `Page:${page.href}`,

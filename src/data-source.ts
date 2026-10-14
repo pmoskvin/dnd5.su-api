@@ -8,6 +8,7 @@ import {LegacyClass} from './entity/class/LegacyClass';
 import {Feat} from './entity/feat/Feat';
 import {Feature} from './entity/feature/Feature';
 import {GlossaryItem} from './entity/GlossaryItem';
+import {WikiArticle} from './entity/WikiArticle';
 import {Image} from './entity/image/Image';
 import {SubClassImage} from './entity/class/SubClassImage';
 import {ClassImage} from './entity/class/ClassImage';
@@ -42,6 +43,9 @@ import {LegacySpell} from './entity/spell/LegacySpell';
 import {SubClass} from './entity/class/SubClass';
 import {GlobalDescription} from './entity/GlobalDescription';
 import {NameSet} from './entity/name/NameSet';
+import {GameMap} from './entity/map/GameMap';
+import {MapLabel} from './entity/map/MapLabel';
+import {MapPath} from './entity/map/MapPath';
 
 export const AppDataSource = new DataSource({
 	type: 'mysql',
@@ -63,6 +67,7 @@ export const AppDataSource = new DataSource({
 		Feat,
 		Feature,
 		GlossaryItem,
+		WikiArticle,
 		Image,
 		SubClassImage,
 		ClassImage,
@@ -96,6 +101,9 @@ export const AppDataSource = new DataSource({
 		LegacySpell,
 		SubClass,
 		GlobalDescription,
+		GameMap,
+		MapLabel,
+		MapPath,
 	],
 	charset: 'utf8mb4_general_ci',
 	subscribers: [],

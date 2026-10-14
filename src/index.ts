@@ -65,7 +65,7 @@ Promise.all([AppDataSource.initialize(), UsersDataSource.initialize()])
 		// Apollo Server 5 не разбирает тело запроса сам — это делает приложение
 		app.use(
 			'/graphql',
-			express.json(),
+			express.json({limit: '10mb'}),
 			expressMiddleware(server, {context: async (ctx) => createResolverContext(ctx as Ctx)}),
 		);
 

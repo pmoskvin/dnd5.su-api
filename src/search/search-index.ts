@@ -6,7 +6,14 @@ import {normalizePhrase, normalizeTerm, tokenize, WORD} from './text';
 import {SearchGroup, SearchHit, SearchResponse, SearchSection} from './search-types';
 import {switchLayout} from './layout';
 
-const FIELDS: Array<keyof SearchDoc> = ['title', 'alternativeTitles', 'originalTitle', 'extra', 'description', 'traits'];
+const FIELDS: Array<keyof SearchDoc> = [
+	'title',
+	'alternativeTitles',
+	'originalTitle',
+	'extra',
+	'description',
+	'traits',
+];
 const STORE_FIELDS: Array<keyof SearchDoc> = [
 	'section',
 	'entity',
@@ -52,6 +59,7 @@ const TABLES = [
 	'book',
 	'book_chapter',
 	'name_set',
+	'wiki_article',
 ];
 
 /**
@@ -200,17 +208,36 @@ export class SearchIndex {
 	}
 
 	/** Если по запросу ничего нет, пробует его же в другой раскладке и возвращает запрос, по которому нашлось */
-	async search(query: string, limit: number, section?: SearchSection | null): Promise<SearchResponse> {
+	async search(
+		query: string,
+		limit: number,
+		section?: SearchSection | null,
+		prefer?: SearchSection | null,
+	): Promise<SearchResponse> {
 		const text = query.trim().slice(0, MAX_QUERY_LENGTH);
 		if (text.replace(/\s/g, '').length < 2) return {query: text, groups: []};
 		const index = await this.ready();
 
-		const groups = this.find(index, text, limit, section);
+		const groups = this.preferred(index, text, limit, section, prefer);
 		if (groups.length) return {query: text, groups};
 
 		const switched = switchLayout(text);
-		const corrected = switched ? this.find(index, switched, limit, section) : [];
+		const corrected = switched ? this.preferred(index, switched, limit, section, prefer) : [];
 		return corrected.length ? {query: text, correctedQuery: switched!, groups: corrected} : {query: text, groups};
+	}
+
+	/** раздел, в котором сейчас пользователь, идёт первым, если в нём что-то нашлось */
+	private preferred(
+		index: MiniSearch<SearchDoc>,
+		text: string,
+		limit: number,
+		section?: SearchSection | null,
+		prefer?: SearchSection | null,
+	): SearchGroup[] {
+		const groups = this.find(index, text, limit, section);
+		if (!prefer || section) return groups;
+		const own = groups.find((group) => group.section === prefer) ?? this.find(index, text, limit, prefer)[0];
+		return own ? [own, ...groups.filter((group) => group.section !== prefer)] : groups;
 	}
 
 	private find(
@@ -278,7 +305,9 @@ export class SearchIndex {
 		this.index = index;
 		this.signature = signature;
 		const heap = Math.round((process.memoryUsage().heapUsed - heapBefore) / 1024 / 1024);
-		console.log(`Поиск: проиндексировано ${docs.length} записей за ${Date.now() - started} мс (память ≈ +${heap} МБ)`);
+		console.log(
+			`Поиск: проиндексировано ${docs.length} записей за ${Date.now() - started} мс (память ≈ +${heap} МБ)`,
+		);
 	}
 
 	/** Число строк и последнее изменение по каждой таблице */

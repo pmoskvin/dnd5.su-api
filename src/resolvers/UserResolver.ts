@@ -85,6 +85,9 @@ export class UserResolver {
 		const hash = await bcrypt.hash(user.password, 10);
 
 		const created = await (User.create({...user, nickname, email, password: hash} as Partial<User>) as User).save();
+		await new Promise<void>((done, fail) =>
+			context.ctx.req.session.regenerate((error: unknown) => (error ? fail(error) : done())),
+		);
 		context.ctx.req.session.userId = created.id;
 		return true;
 	}

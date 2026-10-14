@@ -21,11 +21,13 @@ import {CharacterSheetResolver} from './resolvers/CharacterSheetResolver';
 import {LanguageResolver} from './resolvers/LanguageResolver';
 import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
 import {GlossaryResolver} from './resolvers/GlossaryResolver';
+import {WikiResolver} from './resolvers/WikiResolver';
 import {SearchResolver} from './resolvers/SearchResolver';
 import {DayCardResolver} from './resolvers/DayCardResolver';
 import {NameSetResolver} from './resolvers/NameSetResolver';
 import {CommentResolver} from './resolvers/CommentResolver';
 import {ImageResolver} from './resolvers/ImageResolver';
+import {MapResolver} from './resolvers/MapResolver';
 
 /** Схема собирается отдельно от сервера — так её можно построить без подключения к базе */
 export function createSchema(): Promise<GraphQLSchema> {
@@ -49,11 +51,13 @@ export function createSchema(): Promise<GraphQLSchema> {
 			LanguageResolver,
 			MonsterTraitResolver,
 			GlossaryResolver,
+			WikiResolver,
 			SearchResolver,
 			DayCardResolver,
 			NameSetResolver,
 			CommentResolver,
 			ImageResolver,
+			MapResolver,
 		],
 		container: Container,
 		authChecker,

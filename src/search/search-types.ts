@@ -13,6 +13,7 @@ export enum SearchSection {
 	glossary = 'glossary',
 	books = 'books',
 	names = 'names',
+	wiki = 'wiki',
 	pages = 'pages',
 }
 
@@ -33,6 +34,7 @@ export enum SearchEntity {
 	BookChapter = 'BookChapter',
 	BookSection = 'BookSection',
 	NameSet = 'NameSet',
+	WikiArticle = 'WikiArticle',
 	Page = 'Page',
 }
 
@@ -105,7 +107,8 @@ export class SearchResponse {
 
 	@Field({
 		nullable: true,
-		description: 'Запрос в другой раскладке, если по исходному ничего не нашлось, а по нему нашлось: «jutyysq» → «огненный»',
+		description:
+			'Запрос в другой раскладке, если по исходному ничего не нашлось, а по нему нашлось: «jutyysq» → «огненный»',
 	})
 	correctedQuery?: string;
 
