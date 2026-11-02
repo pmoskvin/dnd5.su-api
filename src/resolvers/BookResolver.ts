@@ -156,6 +156,7 @@ export class BookResolver {
 		if (!book) throw new Error(`Книга ${id} не найдена`);
 		if (input.description !== undefined) book.description = input.description;
 		if (input.cover !== undefined) book.cover = input.cover;
+		if (input.buyUrl !== undefined) book.buyUrl = input.buyUrl.trim() || null;
 		await book.save();
 		return book;
 	}

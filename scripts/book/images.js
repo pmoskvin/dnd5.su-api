@@ -57,6 +57,10 @@ function publishedName(file, english) {
 	if (sameBase) return sameBase;
 	const prefixed = english.find((name) => name.startsWith(base + '.'));
 	if (prefixed) return withoutPlayer(prefixed, base, english);
+	// номер в имени вёрстки бывает чужим («212-f5-ru»), поэтому сначала сверяем само название
+	const title = base.replace(/^\d{3}-/, '').replace(/-ru$/, '');
+	const sameTitle = english.find((name) => name.replace(/^\d{3}-/, '').replace(/\.[^.]+$/, '') === title);
+	if (sameTitle) return withoutPlayer(sameTitle, base, english);
 	const number = base.match(/^(\d{3})-/);
 	if (number) {
 		const byNumber = english.filter((name) => name.startsWith(number[1] + '-'));
@@ -111,7 +115,8 @@ async function readSource(link) {
 	if (LAYERED.test(link)) {
 		const temp = path.join(os.tmpdir(), `book-${crypto.randomUUID()}.png`);
 		try {
-			execFileSync(MAGICK, [`${link}[0]`, '-flatten', temp], {stdio: ['ignore', 'ignore', 'pipe']});
+			// без -flatten: сведение заливает прозрачность белым, а кадр [0] и так сводный
+			execFileSync(MAGICK, [`${link}[0]`, temp], {stdio: ['ignore', 'ignore', 'pipe']});
 			return await sharp(temp).webp({lossless: true}).toBuffer();
 		} finally {
 			fs.rmSync(temp, {force: true});

@@ -22,11 +22,19 @@ export function tokenize(text: string): string[] {
  */
 export function normalizeTerm(word: string): string | null {
 	const lower = word.toLowerCase().replace(/ё/g, 'е');
+	// сокращение из заглавных («ПО», «КБ», «СЛ») — не служебное слово, даже если пишется так же
+	if (/^[А-ЯЁ]{2,4}$/.test(word)) return lower;
 	if (STOP_WORDS.has(lower)) return null;
 	if (lower.length === 1 && !/\d/.test(lower)) return null;
 	if (/[а-я]/.test(lower)) return russian.stem(lower);
 	if (/^[a-z]+$/.test(lower)) return english.stem(lower);
 	return lower;
+}
+
+/** запрос из одних служебных слов («по», «до») — скорее всего, сокращение, набранное строчными */
+export function onlyStopWords(text: string): boolean {
+	const words = tokenize(text);
+	return words.length > 0 && words.every((word) => STOP_WORDS.has(word.toLowerCase().replace(/ё/g, 'е')));
 }
 
 /** Фраза целиком в нормализованном виде — для сравнения названия с запросом */

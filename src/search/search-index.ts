@@ -2,7 +2,7 @@ import MiniSearch, {SearchResult} from 'minisearch';
 import {Service} from 'typedi';
 import {AppDataSource} from '../data-source';
 import {loadSearchDocuments, SearchDoc} from './documents';
-import {normalizePhrase, normalizeTerm, tokenize, WORD} from './text';
+import {normalizePhrase, normalizeTerm, onlyStopWords, tokenize, WORD} from './text';
 import {SearchGroup, SearchHit, SearchResponse, SearchSection} from './search-types';
 import {switchLayout} from './layout';
 
@@ -55,11 +55,14 @@ const TABLES = [
 	'monster_trait',
 	'monster_lair',
 	'monster_group',
-	'glossary_item',
 	'book',
 	'book_chapter',
 	'name_set',
 	'wiki_article',
+	'rule',
+	'bastion',
+	'supernatural_gift',
+	'adventure_map',
 ];
 
 /**
@@ -214,8 +217,9 @@ export class SearchIndex {
 		section?: SearchSection | null,
 		prefer?: SearchSection | null,
 	): Promise<SearchResponse> {
-		const text = query.trim().slice(0, MAX_QUERY_LENGTH);
-		if (text.replace(/\s/g, '').length < 2) return {query: text, groups: []};
+		const typed = query.trim().slice(0, MAX_QUERY_LENGTH);
+		if (typed.replace(/\s/g, '').length < 2) return {query: typed, groups: []};
+		const text = onlyStopWords(typed) ? typed.toUpperCase() : typed;
 		const index = await this.ready();
 
 		const groups = this.preferred(index, text, limit, section, prefer);
@@ -247,9 +251,11 @@ export class SearchIndex {
 		section?: SearchSection | null,
 	): SearchGroup[] {
 		const filter = section ? (result: SearchResult) => result.section === section : undefined;
+		// сокращение («ПО», «КБ») ищется целиком: иначе «ПО» тонет в словах, которые на «по» только начинаются
+		const exact = /^[А-ЯЁ]{2,4}$/.test(text.trim()) ? {prefix: false, fuzzy: false} : {};
 		// сначала записи со всеми словами запроса; если таких нет — с любым из слов
-		let results = index.search(text, {combineWith: 'AND', filter}) as Hit[];
-		if (!results.length) results = index.search(text, {combineWith: 'OR', filter}) as Hit[];
+		let results = index.search(text, {combineWith: 'AND', filter, ...exact}) as Hit[];
+		if (!results.length) results = index.search(text, {combineWith: 'OR', filter, ...exact}) as Hit[];
 
 		// Название, в котором нашлись все слова запроса, поднимаем выше; если оно из них и состоит — ещё выше.
 		// Считаем по совпавшим терминам, а не по строке: так работает и с опечаткой, и с недописанным словом

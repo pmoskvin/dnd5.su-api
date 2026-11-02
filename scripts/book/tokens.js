@@ -107,7 +107,7 @@ async function main() {
 		if (!fs.existsSync(target)) {
 			const name = monster.originalTitle || monster.title;
 			let buffer = null;
-			for (const url of tokenUrls(book.englishBooks || [book.id], name)) {
+			for (const url of tokenUrls(book.artSources || book.englishBooks || [book.id], name)) {
 				buffer = await download(url);
 				if (buffer) break;
 			}

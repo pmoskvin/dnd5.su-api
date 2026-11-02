@@ -6,6 +6,10 @@ export class BookInput {
 	@Field({nullable: true})
 	description?: string;
 
+	/** адрес страницы магазина, где можно купить книгу; пустая строка убирает кнопку «Купить» */
+	@Field({nullable: true})
+	buyUrl?: string;
+
 	/** путь обложки от корня dnd2-images; его возвращает загрузка файла */
 	@Field({nullable: true})
 	cover?: string;

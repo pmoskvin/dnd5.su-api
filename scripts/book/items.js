@@ -68,8 +68,10 @@ function itemType(raw) {
 function convert(items, book) {
 	// у альманаха свой код книги, а в 5e.tools предметы лежат под кодами приключений
 	const sources = new Set(book.englishBooks || [book.id]);
+	// переизданные предметы из других книг (Дьявольская сбруя из MTF в приложении BGDIA)
+	const extraNames = new Set(book.extraItemNames || []);
 	return items
-		.filter((item) => sources.has(item.source))
+		.filter((item) => sources.has(item.source) || extraNames.has(item.name))
 		.map((item) => ({
 			id: toId(item.name),
 			originalTitle: item.name,
@@ -90,6 +92,8 @@ if (require.main === module) {
 	const book = ensureDirs(loadBook());
 	const source = JSON.parse(fs.readFileSync(path.join(book.work, 'items-5e.json'), 'utf8'));
 	const items = convert(source.item, book);
+	// варианты без записи в 5e.tools (Оружие пламени преисподней) — карточка пишется руками
+	if (book.extraItemRecords) items.push(...book.extraItemRecords);
 	fs.writeFileSync(path.join(book.out, 'items-en.json'), JSON.stringify(items, null, '\t'), 'utf8');
 	console.log(`предметов: ${items.length}`);
 }

@@ -23,7 +23,7 @@ export class WikiArticle extends TimestampedEntity {
 	@Field(() => [String], {nullable: true})
 	alternativeTitles: string[];
 
-	/** типы статьи: god, city, region… Справочник типов и их полей — на фронте, pages/wiki/infobox */
+	/** типы статьи: god, city, region… Справочник типов и их полей — на фронте, pages/lore/infobox */
 	@Column({type: 'simple-array', nullable: true})
 	@Field(() => [String], {nullable: true})
 	types: string[];

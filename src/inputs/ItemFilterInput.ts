@@ -1,5 +1,5 @@
 import {Field, InputType} from 'type-graphql';
-import {ItemRarity, ItemSubType, ItemType, SourceBook} from '../enums';
+import {ItemRarity, ItemSubType, ItemType, SourceBook, WeaponCategory} from '../enums';
 
 @InputType({description: 'Фильтр списка предметов; внутри одного поля значения объединяются через «или»'})
 export class ItemFilterInput {
@@ -11,6 +11,15 @@ export class ItemFilterInput {
 
 	@Field(() => [ItemSubType], {nullable: true})
 	subTypes?: ItemSubType[];
+
+	@Field(() => [WeaponCategory], {nullable: true, description: 'Категории оружия: Простое, Военное'})
+	weaponCategories?: WeaponCategory[];
+
+	@Field({
+		nullable: true,
+		description: 'Огнестрельное оружие: свойство «Боеприпас огнестрельного оружия» или пули в качестве боеприпаса',
+	})
+	firearms?: boolean;
 
 	@Field(() => [ItemRarity], {nullable: true})
 	rarities?: ItemRarity[];

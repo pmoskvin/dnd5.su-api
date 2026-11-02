@@ -12,6 +12,9 @@ import {Class} from '../entity/class/Class';
 import {SubClass} from '../entity/class/SubClass';
 import {Feat} from '../entity/feat/Feat';
 import {GlossaryItem} from '../entity/GlossaryItem';
+import {Rule} from '../entity/Rule';
+import {Bastion} from '../entity/Bastion';
+import {SupernaturalGift} from '../entity/SupernaturalGift';
 import {Item} from '../entity/item/Item';
 import {Monster} from '../entity/monster/Monster';
 import {Origin} from '../entity/origin/Origin';
@@ -36,6 +39,9 @@ const TARGETS: Record<CommentTargetType, Function> = {
 	[CommentTargetType.Glossary]: GlossaryItem,
 	[CommentTargetType.Book]: Book,
 	[CommentTargetType.Wiki]: WikiArticle,
+	[CommentTargetType.Rule]: Rule,
+	[CommentTargetType.Bastion]: Bastion,
+	[CommentTargetType.SupernaturalGift]: SupernaturalGift,
 };
 
 const withAuthor = () =>

@@ -47,6 +47,10 @@ export enum SourceBook {
 	PaBTSO = 'PaBTSO',
 	ToD = 'ToD',
 	DDBD = 'DDBD',
+	WDH = 'WDH',
+	BGDIA = 'BGDIA',
+	TCE = 'TCE',
+	VGM = 'VGM',
 }
 
 export enum TraitType {
@@ -190,6 +194,7 @@ export enum ItemType {
 	Scroll = 'SC',
 	SpellcastingFocus = 'SCF',
 	Staff = 'ST',
+	SiegeEquipment = 'SE',
 }
 
 /**
@@ -330,10 +335,10 @@ export enum WeaponProperty {
 }
 
 export enum RechargeTime {
-	Dawn = 'Dawn',
-	Midnight = 'Midnight',
-	Special = 'Special',
-	Dusk = 'Dusk',
+	Dawn = 'dawn',
+	Midnight = 'midnight',
+	Special = 'special',
+	Dusk = 'dusk',
 }
 
 export enum AgeType {
@@ -412,6 +417,58 @@ export class Source {
 
 	@Field(() => Int, {nullable: true})
 	page?: number;
+}
+
+export enum ThreatSeverity {
+	nuisance = 'nuisance',
+	deadly = 'deadly',
+}
+
+registerEnumType(ThreatSeverity, {name: 'ThreatSeverity'});
+
+export enum HazardKind {
+	environmental = 'environmental',
+}
+
+registerEnumType(HazardKind, {name: 'HazardKind'});
+
+@ObjectType()
+export class RuleThreat {
+	@Field(() => ThreatSeverity)
+	severity: ThreatSeverity;
+
+	/** диапазон уровней персонажей: [5, 10] */
+	@Field(() => [Int])
+	levels: number[];
+}
+
+@ObjectType()
+export class RuleProperties {
+	/** тяжесть ловушки или опасности для разных уровней персонажей */
+	@Field(() => [RuleThreat], {nullable: true})
+	threat?: RuleThreat[];
+
+	/** вид опасности: эффект окружающей среды и т. п. */
+	@Field(() => HazardKind, {nullable: true})
+	hazardKind?: HazardKind;
+}
+
+@InputType()
+export class RuleThreatInput {
+	@Field(() => ThreatSeverity)
+	severity: ThreatSeverity;
+
+	@Field(() => [Int])
+	levels: number[];
+}
+
+@InputType()
+export class RulePropertiesInput {
+	@Field(() => [RuleThreatInput], {nullable: true})
+	threat?: RuleThreatInput[];
+
+	@Field(() => HazardKind, {nullable: true})
+	hazardKind?: HazardKind;
 }
 
 @ObjectType()

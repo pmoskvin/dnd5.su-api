@@ -19,6 +19,8 @@ import {Specie} from '../entity/specie/Specie';
 import {SpecieImage} from '../entity/specie/SpecieImage';
 import {Spell} from '../entity/spell/Spell';
 import {SpellImage} from '../entity/spell/SpellImage';
+import {AdventureMap} from '../entity/map/AdventureMap';
+import {AdventureMapImage} from '../entity/map/AdventureMapImage';
 
 export enum ImageTarget {
 	Monster = 'monster',
@@ -29,6 +31,7 @@ export enum ImageTarget {
 	Spell = 'spell',
 	Class = 'class',
 	SubClass = 'subClass',
+	AdventureMap = 'adventureMap',
 }
 
 registerEnumType(ImageTarget, {name: 'ImageTarget'});
@@ -44,6 +47,7 @@ const LINKS: Record<ImageTarget, Link> = {
 	[ImageTarget.Spell]: {entity: Spell, link: SpellImage, column: 'spellId'},
 	[ImageTarget.Class]: {entity: Class, link: ClassImage, column: 'classId'},
 	[ImageTarget.SubClass]: {entity: SubClass, link: SubClassImage, column: 'subClassId'},
+	[ImageTarget.AdventureMap]: {entity: AdventureMap, link: AdventureMapImage, column: 'adventureMapId'},
 };
 
 const IMAGE_PATH = /^[a-z0-9][a-z0-9-]*\/[a-z0-9][a-z0-9._-]*\.webp$/i;

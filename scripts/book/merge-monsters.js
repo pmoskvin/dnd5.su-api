@@ -51,6 +51,18 @@ function collectStatblocks(chapters) {
 	return blocks;
 }
 
+/** разделы описаний (у них может быть _mid — id чудовища без своего блока в вёрстке) */
+function collectSections(chapters) {
+	const sections = [];
+	(function walk(node) {
+		if (Array.isArray(node)) return node.forEach(walk);
+		if (!node || typeof node !== 'object') return;
+		if (node.type === 'section' && node.name) sections.push(node);
+		for (const key of Object.keys(node)) walk(node[key]);
+	})(chapters.map((c) => c.content));
+	return sections;
+}
+
 function abilityValues(block) {
 	return block.abilities.map((a) => parseInt(String(a.value).trim(), 10));
 }
@@ -274,7 +286,15 @@ function attachEnglish(features, englishFeatures) {
 function matchMonsters(blocks, monsters) {
 	const pairs = [];
 	const used = new Set();
+	// блоки из OCR-вёрстки несут matchId из конфига книги — имя надёжнее параметров
 	for (const block of blocks) {
+		if (!block.matchId) continue;
+		const monster = monsters.find((m) => m.id === block.matchId);
+		if (monster) used.add(monster.id);
+		pairs.push({block, monster});
+	}
+	for (const block of blocks) {
+		if (block.matchId) continue;
 		const abilities = abilityValues(block);
 		const hp = hpOf(block);
 		const monster =
@@ -449,6 +469,19 @@ function main() {
 	const monsters = JSON.parse(fs.readFileSync(path.join(book.out, 'monsters-en.json'), 'utf8'));
 	const blocks = collectStatblocks(chapters);
 	const pairs = matchMonsters(blocks, monsters);
+	// у переизданных чудовищ («Занатар — бехолдер с кольцами») блока в вёрстке нет:
+	// если у раздела описания стоит _mid, запись всё равно добавляем с описанием
+	const sections = collectSections(chapters);
+	const pairedIds = new Set(pairs.filter((p) => p.monster).map((p) => p.monster.id));
+	for (const monster of monsters) {
+		if (pairedIds.has(monster.id)) continue;
+		const section = sections.find((s) => s._mid === monster.id);
+		if (!section) continue;
+		pairs.push({
+			block: {name: section.name, page: section.page, subtitle: '', defense: [], abilities: [], details: [], sections: []},
+			monster,
+		});
+	}
 
 	const merged = [];
 	const problems = [];

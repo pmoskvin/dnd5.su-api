@@ -24,6 +24,11 @@ export class Monster extends MonsterBase {
 	@Field({nullable: true})
 	lairGroupId?: string | null;
 
+	/** статья «Истории мира» о герое: её текст заменяет описание чудовища на вкладке «Описание» */
+	@Column({type: 'varchar', nullable: true})
+	@Field(() => String, {nullable: true})
+	wikiArticleId?: string | null;
+
 	/*@Field(() => [MonsterGroup], {nullable: true})
 	groups?: MonsterGroup[] | null;*/
 
@@ -78,8 +83,7 @@ export class Monster extends MonsterBase {
 	@OneToMany(() => MonsterImage, (l) => l.monster)
 	imageLinks: MonsterImage[];
 
-	// Картинки галереи в порядке sortOrder
-	@Field(() => [Image], {nullable: true})
+	// Картинки галереи в порядке sortOrder; в GraphQL поле отдаёт MonsterResolver.images (у героя — картинки статьи вики)
 	get images(): Image[] | null {
 		if (!this.imageLinks) return null;
 		return [...this.imageLinks].sort((a, b) => a.sortOrder - b.sortOrder).map((l) => l.image);

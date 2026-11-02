@@ -5,7 +5,10 @@
 export function stripMarkup(text?: string | null): string {
 	if (!text) return '';
 	return text
-		.replace(/\{@\w+\s+([^}]*)\}/g, (_, inner: string) => {
+		.replace(/\\(.)/g, '$1')
+		.replace(/\{@(?:randomTable|statblock|item-block)\s+[^}]*\}/g, ' ')
+		.replace(/\{@[\w-]+\}/g, ' ')
+		.replace(/\{@[\w-]+\s+([^}]*)\}/g, (_, inner: string) => {
 			const args = inner.split(',');
 			return (args.length > 1 ? args.slice(1).join(',') : args[0]).trim();
 		})

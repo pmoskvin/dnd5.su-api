@@ -8,7 +8,10 @@ const {exportLayout} = require('./indesign');
 async function download(url, file) {
 	const response = await fetch(url);
 	if (!response.ok) throw new Error(`${url}: ${response.status}`);
-	fs.writeFileSync(file, Buffer.from(await response.arrayBuffer()));
+	const json = await response.json();
+	// в новых данных 5e.tools приключение лежит в adventureData[0], сборка читает data
+	const adventure = json.adventureData ? json.adventureData[0] : json;
+	fs.writeFileSync(file, JSON.stringify(adventure), 'utf8');
 }
 
 async function main() {

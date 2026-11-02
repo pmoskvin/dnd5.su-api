@@ -1,6 +1,6 @@
 import {PrimaryColumn, Column} from 'typeorm';
 import {Field, Float, Int, ObjectType} from 'type-graphql';
-import {GlobalDescription} from '../GlobalDescription';
+import {RuleExcerpt} from '../RuleExcerpt';
 import {Any} from '../../Any';
 import {
 	AgeType,
@@ -13,12 +13,14 @@ import {
 	ItemType,
 	PoisonType,
 	RechargeTime,
+	Size,
 	Source,
 	WeaponCategory,
 	WeaponMastery,
 	WeaponProperty,
 } from '../../enums';
 import {TimestampedEntity} from '../TimestampedEntity';
+import {VehicleAbilities, VehicleTrait} from './Vehicle';
 
 @ObjectType()
 export abstract class ItemBase extends TimestampedEntity {
@@ -165,6 +167,41 @@ export abstract class ItemBase extends TimestampedEntity {
 	@Column({nullable: true})
 	@Field(() => Int, {nullable: true})
 	vehDmgThresh: number;
+
+	// Предел сбоя транспорта: урон от одного источника, после которого бросают по таблице сбоев
+	@Column({nullable: true})
+	@Field(() => Int, {nullable: true})
+	vehMishapThresh: number;
+
+	// Комментарий к КБ транспорта, например «19, когда неподвижен»
+	@Column({nullable: true})
+	@Field({nullable: true})
+	vehAcNote: string;
+
+	// Размер транспорта с блоком параметров
+	@Column({type: 'text', nullable: true})
+	@Field(() => Size, {nullable: true})
+	vehSize: Size;
+
+	// Характеристики транспорта с блоком параметров
+	@Column({type: 'json', nullable: true})
+	@Field(() => VehicleAbilities, {nullable: true})
+	vehAbilities: VehicleAbilities;
+
+	// Сколько существ среднего размера вмещает транспорт
+	@Column({nullable: true})
+	@Field(() => Int, {nullable: true})
+	capCreature: number;
+
+	// Максимум груза транспорта, фунты
+	@Column({nullable: true})
+	@Field(() => Int, {nullable: true})
+	capCargoLb: number;
+
+	// Особенности, боевые посты и ответные действия транспорта
+	@Column({type: 'json', nullable: true})
+	@Field(() => [VehicleTrait], {nullable: true})
+	vehicleTraits: VehicleTrait[];
 
 	// Какие хар-ки повышает
 	@Column({type: 'json', nullable: true})
@@ -390,7 +427,7 @@ export abstract class ItemBase extends TimestampedEntity {
 	@Field(() => [String], {nullable: true})
 	sets: string[];
 
-	// Вычисляемые общие описания свойств (свойства оружия, типы брони, яды и т.д.)
-	@Field(() => [GlobalDescription], {nullable: true})
-	globalDescriptions?: GlobalDescription[] | null;
+	/** пояснения из правил: свойства оружия, категории брони, яды, транспорт */
+	@Field(() => [RuleExcerpt], {nullable: true})
+	ruleExcerpts?: RuleExcerpt[] | null;
 }

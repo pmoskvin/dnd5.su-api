@@ -55,6 +55,11 @@ export class Book extends TimestampedEntity {
 	@Field({nullable: true})
 	cover?: string | null;
 
+	/** Где купить печатную книгу: адрес страницы магазина, показывается кнопкой «Купить» */
+	@Column({nullable: true})
+	@Field(() => String, {nullable: true})
+	buyUrl?: string | null;
+
 	/** Описание книги: markdown, показывается в карточке книги */
 	@Column({type: 'longtext', nullable: true})
 	@Field({nullable: true})

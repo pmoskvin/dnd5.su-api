@@ -39,7 +39,7 @@ export class FeaturesResolver {
 
 	@Query(() => Feature)
 	async feature(@Arg('id') id: string) {
-		return Feature.findOne({where: {id}});
+		return Feature.findOne({where: {id}, relations: {subClass: true}});
 	}
 
 	@Mutation((returns) => Feature)

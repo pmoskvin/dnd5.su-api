@@ -88,11 +88,14 @@ const FEAT_CATEGORY_NAMES: Record<string, string> = {
 	[FeatCategory.PlanarPact]: 'Планарный договор',
 };
 
-/** названия типов статей вики — те же, что в справочнике типов на фронте (pages/wiki/infobox/wiki-types.ts) */
+const CR_FRACTIONS: Record<string, string> = {'1/8': '⅛', '1/4': '¼', '1/2': '½'};
+
+/** названия типов статей вики — те же, что в справочнике типов на фронте (pages/lore/infobox/wiki-types.ts) */
 const WIKI_TYPE_TITLES: Record<string, string> = {
 	god: 'Бог',
 	pantheon: 'Пантеон',
 	world: 'Мир',
+	plane: 'План бытия',
 	continent: 'Континент',
 	region: 'Регион',
 	realm: 'Государство',
@@ -225,11 +228,14 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		traits,
 		lairs,
 		groups,
-		glossary,
 		books,
 		chapters,
 		nameSets,
 		wiki,
+		rules,
+		bastions,
+		gifts,
+		adventureMaps,
 	] = await Promise.all([
 		select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
@@ -247,11 +253,14 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		select('SELECT monsterId, monsterLairId, title, description FROM monster_trait'),
 		select('SELECT id, title, description FROM monster_lair'),
 		select('SELECT id, title FROM monster_group'),
-		select('SELECT id, title, originalTitle, description FROM glossary_item'),
 		select('SELECT id, title FROM book WHERE available = 1'),
 		select('SELECT id, bookId, title, label, page, content FROM book_chapter'),
 		select('SELECT id, title, genitive, `groups` FROM name_set'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, types FROM wiki_article'),
+		select('SELECT id, title, originalTitle, alternativeTitles, summary, description, parentId FROM rule'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description, kind, level FROM bastion'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description, kind, bastionId FROM supernatural_gift'),
+		select('SELECT id, title, originalTitle, alternativeTitles FROM adventure_map'),
 	]);
 
 	const docs: SearchDoc[] = [];
@@ -413,13 +422,9 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 				// название группы («Гоблиноиды») находит всех её чудовищ; текст группы пока не индексируем
 				extra: groupTitles.get(row.groupId) || '',
 				traits: monsterTraits.join('\n'),
-				subtitle: row.cr != null && row.cr !== '' ? `Чудовище, КО ${row.cr}` : 'Чудовище',
+				subtitle: row.cr != null && row.cr !== '' ? `Чудовище, КО ${CR_FRACTIONS[row.cr] ?? row.cr}` : 'Чудовище',
 			}),
 		);
-	}
-
-	for (const row of glossary) {
-		docs.push(doc({...base(row), section: SearchSection.glossary, entity: SearchEntity.GlossaryItem}));
 	}
 
 	for (const row of nameSets) {
@@ -494,6 +499,66 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 				subtitle: types.length ? types.join(', ') : 'Статья вики',
 			}),
 		);
+	}
+
+	const ruleTitles = new Map(rules.map((row) => [row.id, row.title as string]));
+	for (const row of rules) {
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.rules,
+				entity: SearchEntity.Rule,
+				extra: stripMarkup(row.summary),
+				subtitle: ruleTitles.get(row.parentId) || 'Правило',
+			}),
+		);
+	}
+
+	const BASTION_KINDS: Record<string, string> = {basic: 'Обычное помещение Оплота', special: 'Особое помещение Оплота'};
+	for (const row of bastions) {
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.bastions,
+				entity: SearchEntity.Bastion,
+				subtitle: row.level ? `${BASTION_KINDS[row.kind]}, ${row.level}-й уровень` : BASTION_KINDS[row.kind] || 'Оплот',
+			}),
+		);
+	}
+
+	for (const row of gifts) {
+		docs.push(
+			doc({
+				...base(row),
+				section: SearchSection.supernaturalGifts,
+				entity: SearchEntity.SupernaturalGift,
+				subtitle: row.kind === 'blessing' ? 'Благословение' : row.bastionId ? 'Чары помещения Оплота' : 'Чары',
+			}),
+		);
+	}
+
+	for (const row of adventureMaps) {
+		const href = `/maps/adventure/${row.id}`;
+		docs.push({
+			key: `Page:${href}`,
+			section: SearchSection.pages,
+			entity: SearchEntity.Page,
+			id: href,
+			title: row.title,
+			originalTitle: row.originalTitle || '',
+			alternativeTitles: String(row.alternativeTitles || '').split(',').filter(Boolean).join('\n'),
+			extra: '',
+			description: '',
+			traits: '',
+			subtitle: 'Карта для приключения',
+			href,
+			classId: null,
+			subClassId: null,
+			specieId: null,
+			featureType: null,
+			bookId: null,
+			chapterId: null,
+		});
 	}
 
 	docs.push(...pageDocuments());

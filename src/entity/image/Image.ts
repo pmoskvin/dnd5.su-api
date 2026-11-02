@@ -15,6 +15,7 @@ import {Spell} from '../spell/Spell';
 import {Feat} from '../feat/Feat';
 import {Specie} from '../specie/Specie';
 import {TimestampedEntity} from '../TimestampedEntity';
+import {AdventureMapImage} from '../map/AdventureMapImage';
 
 @Entity()
 @ObjectType()
@@ -68,4 +69,6 @@ export class Image extends TimestampedEntity {
 	classLinks: ClassImage[];
 	@OneToMany(() => SubClassImage, (l) => l.image)
 	subClassLinks: SubClassImage[];
+	@OneToMany(() => AdventureMapImage, (l) => l.image)
+	adventureMapLinks: AdventureMapImage[];
 }

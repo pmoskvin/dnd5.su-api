@@ -21,6 +21,9 @@ export class MonsterInput {
 	@Field({nullable: true})
 	description!: string;
 
+	@Field(() => String, {nullable: true})
+	wikiArticleId?: string | null;
+
 	@Field({nullable: true})
 	hp: string;
 

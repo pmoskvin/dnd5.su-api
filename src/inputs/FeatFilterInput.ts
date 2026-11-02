@@ -1,5 +1,5 @@
 import {Field, InputType} from 'type-graphql';
-import {FeatCategory, SourceBook} from '../enums';
+import {Ability, FeatCategory, SourceBook} from '../enums';
 
 @InputType({description: 'Фильтр списка черт'})
 export class FeatFilterInput {
@@ -8,4 +8,7 @@ export class FeatFilterInput {
 
 	@Field(() => [SourceBook], {nullable: true})
 	sources?: SourceBook[];
+
+	@Field(() => [Ability], {nullable: true, description: 'Черта может повысить хотя бы одну из характеристик'})
+	abilities?: Ability[];
 }

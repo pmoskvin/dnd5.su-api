@@ -70,14 +70,14 @@ const SPELL_SOURCES = ['XPHB', 'AU', 'FRHoF', 'DDBD'];
 const ITEM_SOURCES = ['XPHB', 'XDMG', 'AU', 'FRHoF', 'FRAiF', 'PaBTSO', 'ToD', 'DDBD', 'SCAG'];
 
 const SOURCES: Record<string, string> = {
-	SCAG: 'Побережье мечей: руководство искателя приключений',
+	SCAG: 'Побережье мечей. Руководство искателя приключений',
 	ToD: 'Тирания драконов',
 	XPHB: 'Книга игрока',
 	XDMG: 'Руководство мастера подземелий',
 	AU: 'Раскрытая магия',
-	FRHoF: 'Забытые Королевства: герои Фейруна',
-	FRAiF: 'Забытые Королевства: приключения в Фейруне',
-	PaBTSO: 'Фандельвер и его глубины: Расколотый обелиск',
+	FRHoF: 'Забытые Королевства. Герои Фейруна',
+	FRAiF: 'Забытые Королевства. Приключения в Фейруне',
+	PaBTSO: 'Фандельвер и его глубины. Расколотый обелиск',
 	DDBD: 'D&D Beyond Drops',
 };
 
@@ -94,7 +94,6 @@ const ITEM_TYPES: Array<[string, string, string[]]> = [
 	['Scroll', 'Свитки', ['Свиток']],
 	['SpellcastingFocus', 'Фокусирующие предметы', ['Фокусировка', 'Фокус для заклинаний']],
 	['AdventuringGear', 'Снаряжение искателя приключений', ['Снаряжение']],
-	['Explosive', 'Взрывчатка', []],
 	['Tool', 'Инструменты', ['Инструмент']],
 	['ArtisansTools', 'Инструменты ремесленника', ['Ремесленные инструменты']],
 	['GamingSet', 'Настольные игры', ['Игровой набор']],
@@ -109,9 +108,13 @@ const ITEM_TYPES: Array<[string, string, string[]]> = [
 ];
 
 const ITEM_SUB_TYPES: Array<[string, string, string, string[]]> = [
+	['weapon', 'Simple', 'Простое оружие', []],
+	['weapon', 'Martial', 'Военное оружие', []],
 	['weapon', 'Melee', 'Оружие ближнего боя', ['Ближнего боя']],
 	['weapon', 'Ranged', 'Дистанционное оружие', ['Дальнобойное оружие', 'Оружие дальнего боя']],
+	['weapon', 'Firearms', 'Огнестрельное оружие', ['Огнестрел']],
 	['weapon', 'Ammunition', 'Боеприпасы', ['Боеприпас']],
+	['weapon', 'Explosive', 'Взрывчатка', ['Взрывчатые вещества']],
 	['armor', 'Light', 'Лёгкая броня', ['Лёгкие доспехи']],
 	['armor', 'Medium', 'Средняя броня', ['Средние доспехи']],
 	['armor', 'Heavy', 'Тяжёлая броня', ['Тяжёлые доспехи']],
@@ -147,8 +150,35 @@ function staticPages(): Page[] {
 		{href: '/spells', title: 'Заклинания', alternatives: ['Магия', 'Спеллы'], subtitle: 'Раздел сайта'},
 		{href: '/items', title: 'Предметы', alternatives: ['Снаряжение', 'Магические предметы'], subtitle: 'Раздел сайта'},
 		{href: '/monsters', title: 'Бестиарий', alternatives: ['Чудовища', 'Монстры'], subtitle: 'Раздел сайта'},
-		{href: '/glossary', title: 'Глоссарий', alternatives: ['Правила', 'Термины'], subtitle: 'Раздел сайта'},
-		{href: '/books', title: 'Библиотека', alternatives: ['Книги', 'Книги D&D'], subtitle: 'Раздел сайта'},
+		{
+			href: '/rules',
+			title: 'Правила',
+			alternatives: ['Справочник правил', 'Глоссарий', 'Термины', 'Rules'],
+			subtitle: 'Раздел сайта',
+		},
+		{href: '/maps/adventure', title: 'Карты для приключений', alternatives: ['Готовые карты', 'Карты подземелий', 'Adventure maps'], subtitle: 'Раздел сайта'},
+		{href: '/supernatural-gifts', title: 'Сверхъестественные блага', alternatives: ['Блага', 'Сверхъестественные дары', 'Дары', 'Благословения', 'Чары'], subtitle: 'Раздел сайта'},
+		{href: '/tools/treasure', title: 'Генератор сокровищ', alternatives: ['Сокровища', 'Груда сокровищ', 'Сокровищница'], subtitle: 'Инструмент'},
+		{
+			href: '/tools/dungeon',
+			title: 'Генератор подземелья',
+			alternatives: ['Случайное подземелье', 'Случайные подземелья', 'Генератор подземелий', 'Ловушки и трюки', 'Убранство подземелья', 'Dungeon generator'],
+			subtitle: 'Инструмент',
+		},
+		{
+			href: '/tools/inspiration',
+			title: 'Таблицы для вдохновения',
+			alternatives: ['Вдохновение', 'Случайные таблицы', 'Идеи для приключений', 'Завязка приключения', 'Злодей', 'Черты ПМ', 'Генератор сюжета', 'Random tables'],
+			subtitle: 'Инструмент',
+		},
+		{href: '/facilities', title: 'Оплоты', alternatives: ['Оплот', 'Бастион', 'Бастионы', 'Помещения Оплота', 'Bastion'], subtitle: 'Раздел сайта'},
+		{href: '/books', title: 'Приключения', alternatives: ['Библиотека', 'Книги', 'Книги D&D'], subtitle: 'Раздел сайта'},
+		{
+			href: '/lore',
+			title: 'История мира',
+			alternatives: ['Вики', 'Забытые Королевства', 'Фейрун'],
+			subtitle: 'Раздел сайта',
+		},
 		{
 			href: '/sheets',
 			title: 'Бланки персонажей',

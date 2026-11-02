@@ -6,6 +6,8 @@
 module.exports = {
 	monsters: {
 		'nezznar-the-spider': ['Неззнар Чёрный Паук'],
+		// у соседей «Volothamp «Volo» Geddarm» — угловые кавычки не сводятся с нашим «(Воло)»
+		'volothamp-geddarm': ['Волотамп «Воло» Геддарм'],
 	},
 	items: {},
 	spells: {},

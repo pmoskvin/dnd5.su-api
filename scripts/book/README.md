@@ -42,7 +42,6 @@ node scripts/book/extract.js pabtso          # распаковать IDML, сн
 node scripts/book/images.js pabtso           # картинки в dnd2-images + варианты 200/400/900
 node scripts/book/pdf-pages.js pabtso        # страницы-картинки из PDF (pagePdfs), если они есть
 node scripts/book/image-sides.js pabtso      # с какой стороны текста встают вытянутые картинки
-node scripts/book/styles-report.js pabtso    # какие стили абзацев есть в вёрстке и что с ними делает сборка
 node scripts/book/build-ru.js pabtso         # главы на русском  -> out/pabtso-ru.json
 node scripts/book/monsters.js pabtso         # бестиарий 5e.tools в наш формат -> out/monsters-en.json
 node scripts/book/merge-monsters.js pabtso   # сопоставить с блоками вёрстки -> out/monsters.json + ссылки {@statblock}
@@ -60,7 +59,6 @@ node scripts/book/markup-bold.js --apply         # дометка полужир
 node scripts/book/markup-zones.js PaBTSO --apply # ссылки на номерные зоны («в зоне 14») и главы («главе 9»)
 node scripts/book/export-book.js pabtso          # запись книги (название, обложка, описание) -> out/book.sql
 node scripts/book/chapters-sql.js pabtso         # главы из базы разработки -> out/chapters.sql (после правок на сайте)
-node scripts/book/headings-sql.js pabtso         # только оглавление: UPDATE по главам, когда текст уже на проде
 node scripts/book/migration.js pabtso           # собрать всё в одну миграцию для прода
 ```
 
@@ -76,8 +74,6 @@ node scripts/book/migration.js pabtso           # собрать всё в од�
 параграф, лишь если каждая новая ссылка разворачивается обратно в тот же полужирный кусок, —
 одиночная звёздочка сноски под таблицей иначе съедается разметкой. `markup-zones.js --missed` печатает
 упоминания, для которых зона не нашлась: обычно это ссылки раздела на самого себя.
-
-Главы, которые лежат в базе ещё старым деревом, переводит в формат параграфов `convert-db.js <книга>`.
 
 Без `--apply` скрипты импорта только пишут `out/*.sql`. На прод с дева не ходим: `migration.js`
 склеивает `book.sql`, `monsters.sql`, `items.sql`, `art.sql`, `tokens.sql` и `chapters.sql` в один файл
@@ -108,9 +104,6 @@ Id заголовка — транслит названия (`ruiny-tandertri`),
 У выходных данных оглавления нет: в списке остаётся только сама глава, поэтому в настройках у неё
 стоит `toc: false`, и заголовки не собираются ни по-русски, ни по-английски. Так же помечается любая
 глава, внутри которой разделы не нужны, — например лист сюжетного журнала.
-
-Если текст глав на проде уже лежит и поменялось только оглавление, отдельную миграцию даёт
-`headings-sql.js`: `UPDATE` по каждой главе, без выгрузки текста.
 
 ## Откуда берётся порядок блоков
 
@@ -145,8 +138,6 @@ Id заголовка — транслит названия (`ruiny-tandertri`),
 умеет и выравнивание (`:-:`), и ширины колонок — они берутся из числа дефисов в разделителе, поэтому
 своего представления с `colLabels`/`rows` больше нет: ни разбирать, ни собирать обратно ничего не нужно,
 а редактор правит ровно то, что хранится. Подпись таблицы — обычное название блока (`name`).
-Старые главы переводит `tables-to-markdown.js` (с `--apply` правит и базу разработки).
-
 ## Правка на сайте
 
 Администратор правит книгу прямо на странице главы. У раздела, картинки, таблицы, врезки и блока

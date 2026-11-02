@@ -24,6 +24,9 @@ export enum CommentTargetType {
 	Glossary = 'glossary',
 	Book = 'book',
 	Wiki = 'wiki',
+	Rule = 'rule',
+	Bastion = 'bastion',
+	SupernaturalGift = 'supernatural-gift',
 }
 
 registerEnumType(CommentTargetType, {name: 'CommentTargetType'});

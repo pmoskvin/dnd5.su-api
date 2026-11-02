@@ -48,6 +48,8 @@ function replaceTag(tag, raw) {
 		case 'atkr':
 			return ATTACKS[args[0]] || args[0];
 		case 'area':
+		case 'book':
+		case 'adventure':
 			return args[0];
 		case 'dice':
 		case 'damage':

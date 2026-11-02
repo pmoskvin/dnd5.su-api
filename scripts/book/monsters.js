@@ -260,7 +260,7 @@ function toMonster(source, book) {
 	const subType = typeof source.type === 'string' ? undefined : [...(source.type.tags || []), source.type.note].filter(Boolean);
 
 	return {
-		id: toId(source.name),
+		id: (book.monsterIds && book.monsterIds[source.name]) || toId(source.name),
 		originalTitle: source.name,
 		source: [{book: book.id, page: source.page}],
 		types: [type],
@@ -292,6 +292,8 @@ function toMonster(source, book) {
 		resist: toImmune(source.resist),
 		vulnerable: toImmune(source.vulnerable),
 		features: toFeatures(source),
+		// у записей-копий — id базового чудовища, чьи русские фичи можно унаследовать
+		copiedFrom: source._copiedFrom ? toId(source._copiedFrom.name) : undefined,
 	};
 }
 

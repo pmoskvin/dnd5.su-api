@@ -9,6 +9,12 @@ import {Feat} from './entity/feat/Feat';
 import {Feature} from './entity/feature/Feature';
 import {GlossaryItem} from './entity/GlossaryItem';
 import {WikiArticle} from './entity/WikiArticle';
+import {Rule} from './entity/Rule';
+import {Bastion} from './entity/Bastion';
+import {RandomTable} from './entity/RandomTable';
+import {SupernaturalGift} from './entity/SupernaturalGift';
+import {AdventureMap} from './entity/map/AdventureMap';
+import {AdventureMapImage} from './entity/map/AdventureMapImage';
 import {Image} from './entity/image/Image';
 import {SubClassImage} from './entity/class/SubClassImage';
 import {ClassImage} from './entity/class/ClassImage';
@@ -41,7 +47,6 @@ import {Specie} from './entity/specie/Specie';
 import {Spell} from './entity/spell/Spell';
 import {LegacySpell} from './entity/spell/LegacySpell';
 import {SubClass} from './entity/class/SubClass';
-import {GlobalDescription} from './entity/GlobalDescription';
 import {NameSet} from './entity/name/NameSet';
 import {GameMap} from './entity/map/GameMap';
 import {MapLabel} from './entity/map/MapLabel';
@@ -68,6 +73,10 @@ export const AppDataSource = new DataSource({
 		Feature,
 		GlossaryItem,
 		WikiArticle,
+		Rule,
+		Bastion,
+		RandomTable,
+		SupernaturalGift,
 		Image,
 		SubClassImage,
 		ClassImage,
@@ -100,10 +109,11 @@ export const AppDataSource = new DataSource({
 		Spell,
 		LegacySpell,
 		SubClass,
-		GlobalDescription,
 		GameMap,
 		MapLabel,
 		MapPath,
+		AdventureMap,
+		AdventureMapImage,
 	],
 	charset: 'utf8mb4_general_ci',
 	subscribers: [],

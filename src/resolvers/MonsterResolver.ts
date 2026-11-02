@@ -18,8 +18,14 @@ import {LegacyMonsterDescription} from '../entity/monster/LegacyMonsterDescripti
 import {MonsterBase} from '../entity/monster/MonsterBase';
 import {MonsterTraitBase} from '../entity/monster/MonsterTraitBase';
 import {TraitType} from '../enums';
+import {WikiArticle} from '../entity/WikiArticle';
 import {AppDataSource} from '../data-source';
-import {GlobalDescription} from '../entity/GlobalDescription';
+import {findRuleExcerpts} from '../lib/rule-excerpts';
+import {Image} from '../entity/image/Image';
+import {In} from 'typeorm';
+
+const IMAGE_TAG = /\[img\s[^\]]*\]/g;
+const attributeOf = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
 
 @Resolver(() => Monster)
 @Service()
@@ -40,7 +46,10 @@ export class MonsterResolver {
 				'monster.subType',
 				'monster.swarmSize',
 				'monster.alignment',
+				'monsterGroup.id',
+				'monsterGroup.environment',
 			])
+			.leftJoinAndMapOne('monster.group', MonsterGroup, 'monsterGroup', 'monsterGroup.id = monster.groupId')
 			.orderBy('monster.title', 'ASC');
 
 		if (filters?.sources?.length) {
@@ -69,26 +78,25 @@ export class MonsterResolver {
 
 	async traitsOf(monster: MonsterBase, type: TraitType, orderByTitle = true): Promise<MonsterTraitBase[]> {
 		if (monster instanceof LegacyMonster)
-			return LegacyMonsterTrait.createQueryBuilder('trait')
-				.where('trait.monsterId = :id', {id: monster.id})
-				.andWhere('trait.type = :type', {type})
-				.orderBy('trait.order')
-				.getMany();
+			return this.withSpellTitles(
+				await LegacyMonsterTrait.createQueryBuilder('trait')
+					.where('trait.monsterId = :id', {id: monster.id})
+					.andWhere('trait.type = :type', {type})
+					.orderBy('trait.order')
+					.getMany(),
+			);
 
 		const query = MonsterTrait.createQueryBuilder('trait')
 			.where('trait.monsterId = :id', {id: monster.id})
 			.andWhere('trait.type = :type', {type});
 		if (orderByTitle) query.orderBy('trait.title');
-		return query.getMany();
+		return this.withSpellTitles(await query.getMany());
 	}
 
-	@FieldResolver((returns) => [MonsterTrait])
-	async actions(@Root() monster: MonsterBase) {
-		const actions = await this.traitsOf(monster, TraitType.Action, false);
-
-		const spellIds = actions
-			.filter((action) => action.availSpells)
-			.map((action) => action.availSpells.map((spellLine) => spellLine.spells.map((spell) => spell.id)))
+	async withSpellTitles<T extends MonsterTraitBase>(traits: T[]): Promise<T[]> {
+		const spellIds = traits
+			.filter((trait) => trait.availSpells)
+			.map((trait) => trait.availSpells.map((spellLine) => spellLine.spells.map((spell) => spell.id)))
 			.flat(5)
 			.filter(Boolean)
 			.filter(onlyUnique);
@@ -99,14 +107,78 @@ export class MonsterResolver {
 				.where('spell.id IN (:...ids)', {ids: spellIds})
 				.getMany();
 
-			actions.forEach((action) => {
-				action.availSpells?.forEach((spellLine) => {
+			traits.forEach((trait) => {
+				trait.availSpells?.forEach((spellLine) => {
 					spellLine.spells.forEach((spell) => {
 						spell.title = spells.find((s) => s.id === spell.id)?.title;
 					});
 				});
 			});
 		}
+		return traits;
+	}
+
+	@FieldResolver(() => WikiArticle, {nullable: true, description: 'Статья «Истории мира» о герое, чей это блок параметров'})
+	async wikiArticle(@Root() monster: MonsterBase) {
+		const id = (monster as Monster).wikiArticleId;
+		if (!id) return null;
+		return WikiArticle.findOne({where: {id}, select: ['id', 'title', 'originalTitle', 'description']});
+	}
+
+	@FieldResolver(() => String, {
+		nullable: true,
+		description: 'У старого блока параметров — чудовище, на чьей странице он открывается вариантом (/monsters/:id/:variantId)',
+	})
+	async baseMonsterId(@Root() monster: MonsterBase): Promise<string | null> {
+		if (!(monster instanceof LegacyMonster)) return null;
+		const [link] = await AppDataSource.query('SELECT monsterId FROM monster_legacy_monster WHERE legacyMonsterId = ? ORDER BY monsterId LIMIT 1', [monster.id]);
+		return link?.monsterId ?? null;
+	}
+
+	@FieldResolver(() => [Image], {
+		nullable: true,
+		description:
+			'Картинки галереи; у героя (wikiArticleId) — картинки его статьи «Истории мира»: карточка и иллюстрации из текста',
+	})
+	async images(@Root() monster: MonsterBase): Promise<Image[] | null> {
+		const id = (monster as Monster).wikiArticleId;
+		if (!id) return (monster as Monster).images ?? null;
+		const article = await WikiArticle.findOne({where: {id}, select: ['id', 'description', 'infobox', 'updatedAt']});
+		if (!article) return [];
+
+		const card = (article.infobox as {image?: {path?: string; width?: number; height?: number; caption?: string; author?: string}} | null)?.image;
+		const found = [
+			...(card?.path ? [{path: card.path, width: card.width, height: card.height, caption: card.caption, author: card.author}] : []),
+			...((article.description || '').match(IMAGE_TAG) || [])
+				.filter((tag) => attributeOf(tag, 'gallery') !== 'false')
+				.map((tag) => ({
+					path: attributeOf(tag, 'src') || '',
+					width: Number(attributeOf(tag, 'width')) || undefined,
+					height: Number(attributeOf(tag, 'height')) || undefined,
+					caption: attributeOf(tag, 'caption'),
+					author: attributeOf(tag, 'author'),
+				})),
+		].filter((image, index, all) => image.path && all.findIndex((other) => other.path === image.path) === index);
+		if (!found.length) return [];
+
+		const stored = await Image.find({where: {path: In(found.map((image) => image.path))}});
+		return found.map((image) => {
+			const row = stored.find((item) => item.path === image.path);
+			return Object.assign(new Image(), {
+				id: row?.id ?? image.path,
+				path: image.path,
+				width: image.width ?? row?.width,
+				height: image.height ?? row?.height,
+				description: image.caption ?? row?.description ?? null,
+				credits: image.author ?? row?.credits ?? null,
+				updatedAt: row?.updatedAt ?? article.updatedAt,
+			});
+		});
+	}
+
+	@FieldResolver((returns) => [MonsterTrait])
+	async actions(@Root() monster: MonsterBase) {
+		const actions = await this.traitsOf(monster, TraitType.Action, false);
 
 		if (monster instanceof LegacyMonster) return actions;
 
@@ -248,12 +320,7 @@ export class MonsterResolver {
 		if (monster.saves) monster.saves = this.objectValueToArray(monster.saves);
 		if (monster.skills) monster.skills = this.objectValueToArray(monster.skills);
 
-		monster.globalDescriptions = await GlobalDescription.createQueryBuilder('globalDescription')
-			.where('globalDescription.type = :type AND globalDescription.id IN (:...types)', {
-				type: 'creatureType',
-				types: monster.types,
-			})
-			.getMany();
+		monster.ruleExcerpts = await findRuleExcerpts((monster.types || []).map((type) => ({ruleId: type})));
 
 		if (monster.languages || monster.understandLanguages) {
 			const languages = await Language.createQueryBuilder('language')

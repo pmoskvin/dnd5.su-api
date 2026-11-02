@@ -402,7 +402,8 @@ function attachCaptions(items) {
 		if (!best || bestDistance > 60) continue;
 		const text = storyText(item);
 		if (!text) continue;
-		best.caption = text;
+		// подписей у картинки бывает несколько: групповой портрет подписан у каждой фигуры
+		best.caption = best.caption ? `${best.caption}, ${text}` : text;
 		used.add(item);
 	}
 
@@ -701,6 +702,8 @@ function assemble(items, chapter) {
 		const tableOnly = tables.length > 0 && !text.trim();
 		if (!tableOnly && (role === 'readaloud' || role === 'insetBody' || role === 'insetHeading' || role === 'insetList' || role === 'noteHeading' || role === 'noteBody')) {
 			const type = role === 'readaloud' ? 'insetReadaloud' : 'inset';
+			// заголовок врезки над текстом для чтения: карты тарокка — один блок с названием
+			if (open && open.type === 'inset' && type === 'insetReadaloud' && open.name && !open.entries.length) open.type = type;
 			if (!open || open.type !== type) {
 				open = {type, entries: [], page: item.page};
 				list = null;
@@ -736,6 +739,16 @@ function assemble(items, chapter) {
 		if (role === 'credit') continue;
 		if (role === 'caption') {
 			if (text.trim()) push({type: 'caption', page: item.page, entry: text});
+			continue;
+		}
+		if (role === 'quote') {
+			push({type: 'quote', page: item.page, entry: text});
+			continue;
+		}
+		if (role === 'quoteAuthor') {
+			const quote = current().entries[current().entries.length - 1];
+			if (quote && quote.type === 'quote') quote.credit = plainText(paragraph.runs);
+			else push({type: 'quote', page: item.page, entry: text});
 			continue;
 		}
 		if (role === 'properties') {
@@ -777,6 +790,18 @@ function assemble(items, chapter) {
 		root.entries.splice(at, 1, ...first.entries);
 	}
 	return root;
+}
+
+/** кусок блока параметров без названия стоит прямо в тексте раздела: заклинания сэра Годфри, лук фантомного воина */
+function statblockPieces(node) {
+	if (Array.isArray(node)) {
+		node.forEach((entry, index) => {
+			if (entry && entry.type === 'statblock' && !entry.name) {
+				const lines = entry.sections.flatMap((section) => section.entries).map((line) => (typeof line === 'string' ? line : `*${line.name}.* ${line.entry}`));
+				node[index] = {type: 'statblockPiece', page: entry.page, entry: lines.join(String.fromCharCode(10))};
+			} else statblockPieces(entry);
+		});
+	} else if (node && typeof node === 'object' && node.entries) statblockPieces(node.entries);
 }
 
 /** у врезки тоже свой адрес: на неё ссылаются из текста */
@@ -837,6 +862,7 @@ function build() {
 	for (const chapter of CHAPTERS) {
 		const items = attachCaptions(collectItems(chapter));
 		const section = mergeDropCaps(assemble(items, chapter), chapter);
+		statblockPieces(section);
 		const original = englishSection(chapter);
 		if (original) placeByEnglish(section, original);
 		const fixed = numberInsets(applyFixes(section));

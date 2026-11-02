@@ -22,6 +22,11 @@ import {LanguageResolver} from './resolvers/LanguageResolver';
 import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
 import {GlossaryResolver} from './resolvers/GlossaryResolver';
 import {WikiResolver} from './resolvers/WikiResolver';
+import {RuleResolver} from './resolvers/RuleResolver';
+import {BastionResolver} from './resolvers/BastionResolver';
+import {RandomTableResolver} from './resolvers/RandomTableResolver';
+import {SupernaturalGiftResolver} from './resolvers/SupernaturalGiftResolver';
+import {AdventureMapResolver} from './resolvers/AdventureMapResolver';
 import {SearchResolver} from './resolvers/SearchResolver';
 import {DayCardResolver} from './resolvers/DayCardResolver';
 import {NameSetResolver} from './resolvers/NameSetResolver';
@@ -52,6 +57,11 @@ export function createSchema(): Promise<GraphQLSchema> {
 			MonsterTraitResolver,
 			GlossaryResolver,
 			WikiResolver,
+			RuleResolver,
+			BastionResolver,
+			RandomTableResolver,
+			SupernaturalGiftResolver,
+			AdventureMapResolver,
 			SearchResolver,
 			DayCardResolver,
 			NameSetResolver,

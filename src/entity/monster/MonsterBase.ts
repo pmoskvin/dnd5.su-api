@@ -5,7 +5,7 @@ import {Any} from '../../Any';
 import {SimpleArrayTransformer} from '../../lib/SimpleArrayTransformer';
 import {TimestampedEntity} from '../TimestampedEntity';
 import {LegacyMonsterDescription} from './LegacyMonsterDescription';
-import {GlobalDescription} from '../GlobalDescription';
+import {RuleExcerpt} from '../RuleExcerpt';
 
 @ObjectType()
 export abstract class MonsterBase extends TimestampedEntity {
@@ -249,6 +249,7 @@ export abstract class MonsterBase extends TimestampedEntity {
 	@Field(() => [LegacyMonsterDescription], {nullable: true})
 	legacyDescriptions?: LegacyMonsterDescription[] | null;
 
-	@Field(() => [GlobalDescription])
-	globalDescriptions: GlobalDescription[];
+	/** пояснения из правил к типам существа */
+	@Field(() => [RuleExcerpt])
+	ruleExcerpts: RuleExcerpt[];
 }

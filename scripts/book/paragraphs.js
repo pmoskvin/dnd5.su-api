@@ -162,6 +162,10 @@ function blockLines(node, nested) {
 			return [`_${node.entry}_`];
 		case 'caption':
 			return [String(node.entry || '')];
+		case 'quote':
+			return [`${tag('quote', {source: node.credit})}${node.entry}[/quote]`];
+		case 'statblockPiece':
+			return ['[statblock-piece]', node.entry, '[/statblock-piece]'];
 		case 'statblock':
 			return node.name ? [`_Блок параметров: ${node.name}_`] : [];
 		default:
@@ -313,7 +317,8 @@ function paragraphText(result) {
 			const footer = attrs.match(/footer="([^"]*)"/);
 			return ` ${caption ? caption[1] : ''} ${body} ${footer ? footer[1] : ''} `;
 		});
-		parts.push(tables);
+		// подпись цитаты стоит в атрибуте, а в дереве идёт за текстом
+		parts.push(tables.replace(/\[quote source="([^"]*)"\]([\s\S]*?)\[\/quote\]/g, ' $2 $1 '));
 	}
 	return normalizeText(parts.join(' '));
 }

@@ -14,6 +14,9 @@ export enum SearchSection {
 	books = 'books',
 	names = 'names',
 	wiki = 'wiki',
+	rules = 'rules',
+	bastions = 'bastions',
+	supernaturalGifts = 'supernaturalGifts',
 	pages = 'pages',
 }
 
@@ -35,6 +38,9 @@ export enum SearchEntity {
 	BookSection = 'BookSection',
 	NameSet = 'NameSet',
 	WikiArticle = 'WikiArticle',
+	Rule = 'Rule',
+	Bastion = 'Bastion',
+	SupernaturalGift = 'SupernaturalGift',
 	Page = 'Page',
 }
 
