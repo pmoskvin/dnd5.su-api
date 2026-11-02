@@ -49,6 +49,7 @@ export enum SourceBook {
 	DDBD = 'DDBD',
 	WDH = 'WDH',
 	BGDIA = 'BGDIA',
+	CoS = 'CoS',
 	TCE = 'TCE',
 	VGM = 'VGM',
 }
