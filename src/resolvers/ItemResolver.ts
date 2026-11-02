@@ -38,6 +38,7 @@ export class ItemResolver {
 				'item.alternativeTitles',
 				'item.legacyItemId',
 				'item.parentId',
+				'item.baseItemId',
 				'item.choose',
 			])
 			.orderBy('item.title', 'ASC');
