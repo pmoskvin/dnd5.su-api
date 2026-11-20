@@ -50,10 +50,14 @@ const CREATURE_TYPES = {
 	Великан: 'giant',
 };
 
-const GLOSSARY_KINDS = {
-	Condition: 'condition',
-	Action: 'action',
-};
+const EXTRA_CONDITIONS = new Set(['bloodied', 'surprise', 'stable']);
+const EXTRA_ACTIONS = new Set(['bonus-action', 'reaction', 'opportunity-attacks']);
+
+function ruleKind(id, parentId) {
+	if (parentId === 'condition' || EXTRA_CONDITIONS.has(id)) return 'condition';
+	if (parentId === 'action' || EXTRA_ACTIONS.has(id)) return 'action';
+	return 'rule';
+}
 
 /** обычное снаряжение, у которого бывают бонусы: «+1 длинный меч» — это «Оружие +1» из базы */
 function gearOf(row) {
@@ -99,8 +103,16 @@ async function loadDictionary() {
 	const [feats] = await connection.query('SELECT id, title, originalTitle, alternativeTitles FROM feat');
 	for (const row of feats) add('feat', row.id, titles(row), row.originalTitle);
 
-	const [glossary] = await connection.query('SELECT id, title, originalTitle, alternativeTitles, type FROM glossary_item');
-	for (const row of glossary) add(GLOSSARY_KINDS[row.type] || 'term', row.id, titles(row), row.originalTitle);
+	const [rules] = await connection.query('SELECT id, parentId FROM rule');
+	const parents = new Map(rules.map((row) => [row.id, row.parentId]));
+	const [glossary] = await connection.query('SELECT id, title, originalTitle, alternativeTitles FROM glossary_item');
+	for (const row of glossary) {
+		if (!parents.has(row.id)) continue;
+		const loose = EXTRA_ACTIONS.has(row.id);
+		for (const title of titles(row)) {
+			entries.push({kind: ruleKind(row.id, parents.get(row.id)), id: row.id, title, originalTitle: row.originalTitle, loose});
+		}
+	}
 
 	await connection.end();
 
@@ -111,4 +123,4 @@ async function loadDictionary() {
 	return entries;
 }
 
-module.exports = {loadDictionary, SKILLS, SIZES, CREATURE_TYPES};
+module.exports = {loadDictionary, ruleKind, SKILLS, SIZES, CREATURE_TYPES};

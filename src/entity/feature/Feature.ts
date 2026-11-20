@@ -71,6 +71,7 @@ export class Feature extends TimestampedEntity {
 	 *  extraAttack: number;   critRange: number;   unarmedDamageDie: '{dice:..}'|'{table:..}';
 	 *  carryingSizeBonus: number; // считаться на N размеров больше для грузоподъёмности
 	 *  damageBonus: number|'{formula}';
+	 *  twoHandedDamageDieMin: number; // кости урона рукопашного оружия в двух руках не ниже N: Бой большим оружием
 	 *  armorProficiencies / weaponProficiencies / toolsProficiencies /
 	 *    musicalInstrumentProficiencies / gamingSetProficiencies: string[];
 	 *  skillProficiencies: SkillType[];   languages: string[];

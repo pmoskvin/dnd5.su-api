@@ -18,6 +18,7 @@ import {OAuthResolver} from './resolvers/OAuthResolver';
 import {PasskeyResolver} from './resolvers/PasskeyResolver';
 import {ItemResolver} from './resolvers/ItemResolver';
 import {CharacterSheetResolver} from './resolvers/CharacterSheetResolver';
+import {CampaignResolver} from './resolvers/CampaignResolver';
 import {LanguageResolver} from './resolvers/LanguageResolver';
 import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
 import {GlossaryResolver} from './resolvers/GlossaryResolver';
@@ -53,6 +54,7 @@ export function createSchema(): Promise<GraphQLSchema> {
 			PasskeyResolver,
 			ItemResolver,
 			CharacterSheetResolver,
+			CampaignResolver,
 			LanguageResolver,
 			MonsterTraitResolver,
 			GlossaryResolver,

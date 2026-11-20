@@ -45,9 +45,10 @@ export class Item extends ItemBase {
 	 * speed/flySpeed/..., savingThrowAdvantage и т.д.), плюс ключи, нужные только предметам:
 	 *  savingThrowBonus / abilityCheckBonus / spellAttackBonus / spellSaveDcBonus / proficiencyBonus: number;
 	 *  abilityMinimum: {<Ability>: N}; // характеристика не ниже N: Рукавицы мощи огра
-	 *  weapon: {attackBonus?: number, damageBonus?: number}; // к атакам самим этим предметом
+	 *  weapon: {attackBonus?: number, damageBonus?: number, extraDamage?: [{dice: '1d6', type: DamageType}]};
+	 *          // к атакам самим этим предметом; части equipped и attuned складываются
 	 *  unarmedStrike: {attackBonus?: number, damageBonus?: number}; // Обмотки безоружной мощи
-	 *  resources: [{id: 'charges', max, recharge: 'dawn'|'longRest'|..., regain?: '1d6+1'}] — заряды;
+	 *  resources: [{id: 'charges', max, recharge: 'dawn'|'dusk'|'longRest'|..., regain?: '1d6+1'}] — заряды;
 	 *  spells: [{spell, resource?: 'charges', cost?: number, saveDc?: number, attackBonus?: number}].
 	 *
 	 * props = {

@@ -1,6 +1,8 @@
 import 'reflect-metadata';
 import {DataSource} from 'typeorm';
 
+import {Campaign} from './entity/campaign/Campaign';
+import {CampaignTransfer} from './entity/campaign/CampaignTransfer';
 import {CharacterSheet} from './entity/character/CharacterSheet';
 import {Comment} from './entity/Comment';
 import {PasswordReset} from './entity/PasswordReset';
@@ -8,7 +10,16 @@ import {User} from './entity/User';
 import {UserIdentity} from './entity/UserIdentity';
 import {UserPasskey} from './entity/UserPasskey';
 
-const USERS_ENTITIES = [User, CharacterSheet, PasswordReset, UserIdentity, UserPasskey, Comment];
+const USERS_ENTITIES = [
+	User,
+	CharacterSheet,
+	Campaign,
+	CampaignTransfer,
+	PasswordReset,
+	UserIdentity,
+	UserPasskey,
+	Comment,
+];
 
 export const UsersDataSource = new DataSource({
 	type: 'mysql',

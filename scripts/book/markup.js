@@ -106,7 +106,7 @@ function meaningful(key) {
 	return key.filter((word) => !FILLERS.has(word));
 }
 
-const PRIORITY = ['spell', 'magic-item', 'monster', 'feat', 'item', 'condition', 'action', 'skill', 'size', 'creatureType', 'term'];
+const PRIORITY = ['spell', 'magic-item', 'monster', 'feat', 'item', 'condition', 'action', 'skill', 'size', 'creatureType', 'rule'];
 
 /** виды, которые безопасно размечать по одному слову: это всегда игровые термины */
 const SAFE_SINGLE = new Set(['condition', 'action', 'skill', 'size', 'creatureType', 'monster', 'spell', 'magic-item']);
@@ -155,9 +155,9 @@ function accepts(entry, text, start, end) {
 		case 'skill':
 			return (before.endsWith('(') && after.startsWith(')')) || capital || near(before, 'skill');
 		case 'action':
-			return capital || near(before, 'action');
+			return entry.loose ? !quoted : capital || near(before, 'action');
 		case 'condition':
-		case 'term':
+		case 'rule':
 			return !quoted;
 		// размер и тип существа узнают друг друга: «Огромный дракон», «существо Крошечного размера»
 		case 'size':
@@ -566,7 +566,7 @@ async function main() {
 	const monsters = buildIndex(entries.filter((entry) => entry.kind === 'monster'));
 	const magic = buildIndex(entries.filter((entry) => entry.kind === 'spell' || entry.kind === 'magic-item'));
 	const gear = gearIndex(entries);
-	const plainKinds = new Set(['term', 'condition', 'action', 'skill', 'size', 'creatureType']);
+	const plainKinds = new Set(['rule', 'condition', 'action', 'skill', 'size', 'creatureType']);
 
 	const textArg = args.find((arg) => arg.startsWith('--text='));
 	const fileArg = args.find((arg) => arg.startsWith('--file='));

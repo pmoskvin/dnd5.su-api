@@ -13,6 +13,7 @@ import {ApolloServer} from '@apollo/server';
 import {expressMiddleware} from '@as-integrations/express5';
 
 import createResolverContext from './lib/createResolverContext';
+import {sheetEventsHandler} from './lib/sheet-events';
 import {Ctx} from './lib/ResolverContext';
 import {AppDataSource} from './data-source';
 import {UsersDataSource} from './users-data-source';
@@ -61,6 +62,8 @@ Promise.all([AppDataSource.initialize(), UsersDataSource.initialize()])
 				store: new FileStore({path: SESSIONS_PATH}),
 			}),
 		);
+
+		app.get('/graphql/events', sheetEventsHandler);
 
 		// Apollo Server 5 не разбирает тело запроса сам — это делает приложение
 		app.use(

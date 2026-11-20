@@ -1,5 +1,5 @@
 import {Column, CreateDateColumn, Entity, Generated, Index, PrimaryColumn} from 'typeorm';
-import {Field, ObjectType} from 'type-graphql';
+import {Field, Int, ObjectType} from 'type-graphql';
 import {Any} from '../../Any';
 import {TimestampedEntity} from '../TimestampedEntity';
 
@@ -25,6 +25,17 @@ export class CharacterSheet extends TimestampedEntity {
 	@Column({type: 'json'})
 	@Field(() => Any)
 	data: any;
+
+	/** компания, к которой подключён бланк; бланк бывает только в одной */
+	@Index()
+	@Column({nullable: true})
+	@Field({nullable: true})
+	campaignId?: string;
+
+	/** растёт на 1 при каждом сохранении: по ней находятся одновременные правки с разных устройств */
+	@Column({default: 1})
+	@Field(() => Int)
+	version: number;
 
 	@CreateDateColumn({precision: 6})
 	@Field(() => Date)

@@ -46,6 +46,7 @@ export class MonsterResolver {
 				'monster.subType',
 				'monster.swarmSize',
 				'monster.alignment',
+				'monster.speed',
 				'monsterGroup.id',
 				'monsterGroup.environment',
 			])
