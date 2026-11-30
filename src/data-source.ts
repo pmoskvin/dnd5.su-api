@@ -51,6 +51,7 @@ import {NameSet} from './entity/name/NameSet';
 import {GameMap} from './entity/map/GameMap';
 import {MapLabel} from './entity/map/MapLabel';
 import {MapPath} from './entity/map/MapPath';
+import {MaterialComponent} from './entity/spell/MaterialComponent';
 
 export const AppDataSource = new DataSource({
 	type: 'mysql',
@@ -108,6 +109,7 @@ export const AppDataSource = new DataSource({
 		Specie,
 		Spell,
 		LegacySpell,
+		MaterialComponent,
 		SubClass,
 		GameMap,
 		MapLabel,

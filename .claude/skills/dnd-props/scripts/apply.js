@@ -9,7 +9,7 @@ const TYPES = 'D:/IdeaProjects/dnd2/pages/sheets/character/model/types.ts';
 const OUT_DIR = 'D:/OneDrive/Рабочий стол/claude';
 const TABLES = ['feature', 'item', 'spell', 'feat', 'specie', 'origin', 'supernatural_gift'];
 const ITEM_PARTS = ['equipped', 'attuned', 'used', 'use', 'fixedDamage', 'spellScroll'];
-const SPELL_ONLY = ['dice', 'targets', 'onHit', 'onCaster'];
+const SPELL_ONLY = ['dice', 'targets', 'onHit', 'onCaster', 'weaponAttack'];
 
 const args = process.argv.slice(2);
 const file = args.find((arg) => !arg.startsWith('--'));

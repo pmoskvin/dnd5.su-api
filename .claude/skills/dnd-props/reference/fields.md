@@ -70,6 +70,10 @@
 - `extraAttack` — сколько дополнительных атак; `unarmedDexterity`.
 - `martialArts: true` — Боевые искусства монаха: монашеское оружие (простое рукопашное и воинское рукопашное Лёгкое) бьёт Ловкостью и костью Безоружного удара, если она больше; СЛ Захвата и Толчка от Ловкости. Только у `monk-martial-arts`.
 - `twoHandedDamageDieMin` — Бой большим оружием.
+- `weaponAbility: {ability, proficientOnly?, weapons?, meleeOnly?, damageDie?, damageTypes?}` — характеристика для атаки и урона оружием вместо Силы/Ловкости, если выше. `ability: 'spellcasting'` — лучшая заклинательная. `weapons` — id базового оружия или ссылка на выбор (`{pact-weapon}`), `damageDie` заменяет кость, `damageTypes` — вид урона на выбор. Песнь клинка — Интеллект, `proficientOnly`; Шиллейла (props заклинания с `onCaster`, кость через `levels`) — `weapons: [club, quarterstaff]`; Договор клинка — выбор `pact-weapon` типа weapon с `change: 'effect'`.
+- `weaponEffect: {attackBonus?, damageBonus?, extraDamage?, damageTypes?, nonmagical?, melee?, bySlot?}` — эффект на одно выбранное оружие в руках (выбор в окне применения или в «Эффектах», одно подходящее берётся само). Священное оружие — в `free.props` с `duration`; Волшебное и Стихийное оружие — props заклинания с `onCaster: true`, рост по ячейке — `bySlot` (накопительно), тип доп. урона — ссылка на выбор заклинания (`{damage-type}`).
+- `weaponAttack` (только у заклинаний, рядом с `dice`/`onCaster`): сотворение — атака выбранным оружием: `{ability: 'spellcasting', damageTypes, extraDamage: {уровень: кости}, extraDamageType}` — Верный удар.
+- `oneHandedAttacks: true` — пока действует, оружием двумя руками не атакуют: Двуручное оружие на карточках заблокировано, Полуторное только одной рукой (Песнь клинка).
 - `weapon: {attackBonus?, damageBonus?, extraDamage?: [{dice, type?, condition?}]}` — атаки самим предметом.
 - `unarmedStrike` — то же для Безоружного удара.
 - **`extraDice`:** кости, которые игрок добавляет перед броском урона или лечения.
@@ -109,7 +113,8 @@
     - `rollsResourceDie?` — применение бросает кость ресурса.
   - **прочее:**
     - `grantDie?: {kind, title, die: 'resource' | формула, rolls?}` — кость другому персонажу;
-    - `procedure?` — окно по кнопке «Применить» (`model/procedures.ts`).
+    - `procedure?` — окно по кнопке «Применить» (`model/procedures.ts`);
+    - `coating?: {item?, damageTypes?, effect?, halfOnSave?, self?}` (`self` — только своё оружие: Ядовитый кинжал) — нанесение яда на оружие: в окне выбирается оружие, `damage`/`damageType`/`save` действия добавляются к следующему попаданию им и предлагаются в окне урона (как кары). `item` — доза, которую тратит действие особенности (черта Отравитель → `poisoners-poison`); `damageTypes` — с каким уроном оружия действует (Обычный яд: piercing, slashing); `effect` — что ещё при провале; `halfOnSave` — половина при успехе.
 - `whileActive: '<id особенности>'` — props действуют, только пока включён эффект этой особенности.
   - вариант выбора, который «выбирается каждый раз при включении» (Ярость дикой природы, Небесное откровение), — `whileActive` в props варианта и `change: 'effect'` у группы: выбор меняется прямо в эффекте на бланке.
 - `noSpellcasting` и `allowsSpellcasting` — запрет сотворения (Дикий облик) и отмена запрета (Заклинания зверя).
@@ -149,6 +154,8 @@
 {"equipped": {...}, "attuned": {...}, "used": {...}, "use": {"kind": "action", "damage": "{dice:2d6}", "keepsItem": false}, "fixedDamage": false}
 ```
 
+- **`used` работает только вместе с `use`:** применение (`use`) тратит предмет и включает `used` эффектом в «Эффектах» (снимается вручную или Долгим отдыхом); `used.spells` становятся действующими заклинаниями, их props попадают в лист. Без `use` предмета нет в «Действиях». `use.upgrade: {weapon, ammunition, ammunitionCount, damageTypes, meleeOnly}` — применение превращает немагическое оружие/боеприпасы в магические с основой (Масло остроты → weapon-3, 20 шт. ammunition-3). Зелья — `use: {kind: 'bonusAction'}`, масла на 1–10 минут — `kind: 'free'`. `used.weapon` не работает: бонус не привязывается к оружию — используйте `use.upgrade` или `coating`.
+- **Яды** (`type = 'PO'`): `poisonType = 'Injury'` и Обычный яд — `use.coating` с Бонусным действием и `damageTypes: ["piercing", "slashing"]` (оружейный яд действует только с колющим или режущим уроном); Contact/Ingested/Inhaled — `use: {kind: 'action', save, damage?}`.
 - Предмет с настройкой — `attuned`, даже если в тексте написано «пока вы носите».
 - **Родитель с вариантами** (Броня устойчивости, Кольцо устойчивости, Зелье устойчивости, Камень Иун) props не получает: их получают дочерние предметы (`parentId`).
 - Именной предмет (Хью, Светоносец, Драконий зуб) получает `baseItemId`, а общий `choose` с baseItem у него убирается.

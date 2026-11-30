@@ -472,6 +472,32 @@ export class RulePropertiesInput {
 	hazardKind?: HazardKind;
 }
 
+/** Компонент с ценой или расходом: вид из таблицы material_component */
+@ObjectType()
+export class SpellMaterialItem {
+	@Field()
+	id: string;
+
+	/** Цена одного компонента в медных монетах */
+	@Field(() => Int, {nullable: true})
+	cost: number;
+
+	@Field({nullable: true})
+	consume: boolean;
+
+	/** Сколько нужно: пара платиновых колец, четыре палочки из слоновой кости */
+	@Field(() => Int, {nullable: true})
+	count: number;
+
+	/** Нужен на каждую цель или каждый труп */
+	@Field({nullable: true})
+	perTarget: boolean;
+
+	/** Другие виды, любой из которых подойдёт вместо этого: слуховой рожок или стеклянный глаз */
+	@Field(() => [String], {nullable: true})
+	alternatives: string[];
+}
+
 @ObjectType()
 export class SpellMaterialComponent {
 	@Field({nullable: true})
@@ -480,8 +506,15 @@ export class SpellMaterialComponent {
 	@Field(() => Any, {nullable: true})
 	consume: boolean | string;
 
-	@Field(() => Int, {nullable: true})
+	@Field(() => Int, {nullable: true, deprecationReason: 'в данных поле называется cost'})
 	coast: number;
+
+	// цена в медных монетах
+	@Field(() => Int, {nullable: true})
+	cost: number;
+
+	@Field(() => [SpellMaterialItem], {nullable: true})
+	items: SpellMaterialItem[];
 }
 
 @ObjectType()

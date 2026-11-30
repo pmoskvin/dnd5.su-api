@@ -34,6 +34,7 @@ import {NameSetResolver} from './resolvers/NameSetResolver';
 import {CommentResolver} from './resolvers/CommentResolver';
 import {ImageResolver} from './resolvers/ImageResolver';
 import {MapResolver} from './resolvers/MapResolver';
+import {MaterialComponentResolver} from './resolvers/MaterialComponentResolver';
 
 /** Схема собирается отдельно от сервера — так её можно построить без подключения к базе */
 export function createSchema(): Promise<GraphQLSchema> {
@@ -45,6 +46,7 @@ export function createSchema(): Promise<GraphQLSchema> {
 			SubClassResolver,
 			FeaturesResolver,
 			SpellResolver,
+			MaterialComponentResolver,
 			SpecieResolver,
 			OriginResolver,
 			FeatResolver,
