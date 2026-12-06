@@ -3,6 +3,10 @@ import {DataSource} from 'typeorm';
 
 import {Campaign} from './entity/campaign/Campaign';
 import {CampaignTransfer} from './entity/campaign/CampaignTransfer';
+import {CombatLog} from './entity/campaign/CombatLog';
+import {CombatRequest} from './entity/campaign/CombatRequest';
+import {CampaignCompanion} from './entity/campaign/CampaignCompanion';
+import {Encounter} from './entity/campaign/Encounter';
 import {CharacterSheet} from './entity/character/CharacterSheet';
 import {Comment} from './entity/Comment';
 import {PasswordReset} from './entity/PasswordReset';
@@ -15,6 +19,10 @@ const USERS_ENTITIES = [
 	CharacterSheet,
 	Campaign,
 	CampaignTransfer,
+	Encounter,
+	CombatLog,
+	CombatRequest,
+	CampaignCompanion,
 	PasswordReset,
 	UserIdentity,
 	UserPasskey,

@@ -4,9 +4,19 @@ import {Any} from '../../Any';
 
 /**
  * item, coins — предмет или монеты; spell — заклинание на получателя; endSpell — конец Концентрации заклинателя;
- * die — кость вроде Бардовского вдохновения
+ * die — кость вроде Бардовского вдохновения; damage, healing — урон и исцеление в бою, бланк применяет их сам
  */
-export const TRANSFER_KINDS = ['item', 'coins', 'spell', 'endSpell', 'die'] as const;
+export const TRANSFER_KINDS = [
+	'item',
+	'coins',
+	'spell',
+	'endSpell',
+	'die',
+	'damage',
+	'healing',
+	'condition',
+	'effectEnd',
+] as const;
 export type TransferKind = (typeof TRANSFER_KINDS)[number];
 
 /**

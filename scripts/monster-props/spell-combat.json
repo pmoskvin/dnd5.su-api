@@ -1,0 +1,7925 @@
+{
+  "acid-splash": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 5
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      }
+    }
+  },
+  "aid": null,
+  "alarm": null,
+  "alter-self": null,
+  "alustriels-mooncloak": {
+    "direct": {
+      "to": "area",
+      "area": {
+        "shape": "emanation",
+        "size": 20
+      },
+      "exclude": {
+        "self": true
+      },
+      "effects": [
+        {
+          "kind": "resistance",
+          "damageTypes": ["radiant", "lightning", "cold"],
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "ac",
+          "add": 2,
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    },
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 20
+      },
+      "attachedTo": "caster",
+      "ends": {
+        "spell": true
+      }
+    },
+    "options": [
+      {
+        "key": "liberation",
+        "title": "Освобождение",
+        "props": {
+          "reaction": {
+            "on": "saveFailed",
+            "timing": "afterRoll",
+            "target": "self",
+            "text": "При провале испытания против Захвата, Испуга или Обездвиженности пройти его успешно; заклинание прекращается"
+          }
+        }
+      },
+      {
+        "key": "rest",
+        "title": "Отдых",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "spellHealing": true
+          }
+        }
+      }
+    ],
+    "ends": {
+      "spell": true
+    }
+  },
+  "animal-friendship": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "range": 30,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["Beast"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "animal-messenger": null,
+  "animal-shapes": null,
+  "animate-dead": {
+    "summon": {
+      "initiative": "ownerTurn",
+      "count": "1+2*{upcast}"
+    }
+  },
+  "animate-objects": {
+    "summon": {
+      "initiative": "afterOwner",
+      "count": "{spellMod}"
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "antilife-shell": {
+    "manual": "Эманация 10 фт: существа, кроме Конструкций и Нежити, не проходят через неё и не дотягиваются сквозь неё",
+    "ends": {
+      "spell": true
+    }
+  },
+  "antimagic-field": {
+    "manual": "Эманация 10 фт: заклинания и магические эффекты внутри подавлены, нельзя нацеливаться и телепортироваться",
+    "ends": {
+      "spell": true
+    }
+  },
+  "antipathy-sympathy": null,
+  "arcane-eye": null,
+  "arcane-gate": null,
+  "arcane-lock": null,
+  "arcane-vigor": {
+    "manual": "Тратит 1–2 непотраченные Кости здоровья: ПЗ = сумма + мод; кость на круг выше"
+  },
+  "armor-of-agathys": {
+    "reaction": {
+      "on": "hit",
+      "timing": "afterDamage",
+      "attackKind": "melee",
+      "target": "trigger"
+    },
+    "direct": {
+      "to": "trigger",
+      "if": {
+        "text": "У вас остались Временные ПЗ от заклинания"
+      },
+      "damage": [
+        {
+          "type": "cold",
+          "formula": "5+{perSlot:5}"
+        }
+      ]
+    }
+  },
+  "arms-of-hadar": {
+    "save": {
+      "ability": "Strength",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "noReactions",
+            "ends": {
+              "at": "targetTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "astral-flood": {
+    "options": [
+      {
+        "key": "radiant",
+        "title": "Лучистый урон",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 30
+            },
+            "targets": "each",
+            "fail": {
+              "spellDamage": true,
+              "conditions": [
+                {
+                  "condition": "Blinded",
+                  "ends": {
+                    "at": "sourceTurnEnd",
+                    "turns": 1
+                  }
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "cold",
+        "title": "Урон Холодом",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 30
+            },
+            "targets": "each",
+            "fail": {
+              "spellDamage": true,
+              "effects": [
+                {
+                  "kind": "rollMode",
+                  "mode": "disadvantage",
+                  "rolls": ["attack", "save", "check"],
+                  "once": true,
+                  "ends": {
+                    "at": "sourceTurnEnd",
+                    "turns": 1
+                  }
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      }
+    ]
+  },
+  "astral-projection": null,
+  "augury": null,
+  "aura-of-evasion": {
+    "direct": {
+      "to": "area",
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "effects": [
+        {
+          "kind": "rollMode",
+          "rolls": ["save"],
+          "mode": "advantage",
+          "ability": "Dexterity",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "evasion",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "aura-of-life": {
+    "direct": {
+      "to": "area",
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "exclude": {
+        "self": true
+      },
+      "effects": [
+        {
+          "kind": "resistance",
+          "damageTypes": ["necrotic"],
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    },
+    "turn": [
+      {
+        "at": "turnStart",
+        "whose": "otherInArea",
+        "area": {
+          "shape": "emanation",
+          "size": 30
+        },
+        "heal": 1,
+        "manual": "Только союзник с 0 ПЗ; максимум ПЗ союзников в ауре не уменьшается"
+      }
+    ],
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "attachedTo": "caster",
+      "ends": {
+        "spell": true
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "aura-of-purity": null,
+  "aura-of-vitality": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "spellHealing": true
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "awaken": null,
+  "backlash": {
+    "reaction": {
+      "on": "damaged",
+      "timing": "beforeDamage",
+      "reduceDamage": "4d6+{spellMod}+{perSlot:1d6}",
+      "target": "self"
+    },
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "ifText": "Существо, нанёсшее урон, в пределах 60 фт",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "bane": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "targets": 3,
+      "targetsPerSlot": 1,
+      "range": 30,
+      "sight": true,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollPenalty",
+            "die": "1d4",
+            "rolls": ["attack", "save"],
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "banishing-smite": {
+    "direct": {
+      "to": "trigger",
+      "spellDamage": true
+    },
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "ifText": "Если атака снизила ПЗ цели до 50 и меньше",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "banishment": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "range": 30,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "manual": "Аберрация, Бестия, Небожитель, Фея, Элементаль при заклинании в 1 минуту не возвращаются"
+      }
+    }
+  },
+  "barkskin": null,
+  "battle-familiar": {
+    "summon": {
+      "initiative": "own",
+      "count": 1
+    }
+  },
+  "beacon-of-hope": null,
+  "beast-sense": null,
+  "befuddlement": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 150,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "noSpellcasting",
+            "ends": {
+              "duration": {
+                "amount": 30,
+                "unit": "day"
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "bestow-curse": {
+    "options": [
+      {
+        "key": "ability",
+        "title": "Помеха к проверкам и испытаниям характеристики",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Cursed",
+                  "title": "Проклятие",
+                  "ends": {
+                    "spell": true
+                  },
+                  "effects": [
+                    {
+                      "kind": "rollMode",
+                      "mode": "disadvantage",
+                      "rolls": ["check", "save"],
+                      "ends": {
+                        "spell": true
+                      }
+                    }
+                  ],
+                  "description": "Помеха к проверкам и испытаниям выбранной при сотворении характеристики."
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "attacks",
+        "title": "Помеха к атакам по вам",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Cursed",
+                  "title": "Проклятие",
+                  "ends": {
+                    "spell": true
+                  },
+                  "effects": [
+                    {
+                      "kind": "rollMode",
+                      "mode": "disadvantage",
+                      "rolls": ["attack"],
+                      "ends": {
+                        "spell": true
+                      }
+                    }
+                  ],
+                  "description": "Помеха к броскам атаки по заклинателю."
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "dodge",
+        "title": "Уклонение в бою",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Cursed",
+                  "title": "Проклятие",
+                  "ends": {
+                    "spell": true
+                  },
+                  "description": "В бою в начале каждого своего хода цель проходит испытание Мудрости, при провале выполняет Уклонение."
+                }
+              ],
+              "turn": [
+                {
+                  "at": "turnStart",
+                  "whose": "target",
+                  "save": {
+                    "ability": "Wisdom",
+                    "dc": "{spellDc}",
+                    "fail": {
+                      "manual": "Цель вынуждена выполнить действие Уклонение"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "damage",
+        "title": "Дополнительный урон",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Cursed",
+                  "title": "Проклятие",
+                  "ends": {
+                    "spell": true
+                  },
+                  "effects": [
+                    {
+                      "kind": "damageBonus",
+                      "amount": "1d8",
+                      "damageTypes": ["necrotic"],
+                      "ends": {
+                        "spell": true
+                      }
+                    }
+                  ],
+                  "description": "Ваши попадания и заклинания, наносящие цели урон, дополнительно наносят 1d8 Некротического урона."
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "bigby-s-hand": {
+    "options": [
+      {
+        "key": "fist",
+        "title": "Сжатый кулак",
+        "props": {
+          "attack": {
+            "kind": "melee",
+            "reach": 5,
+            "hit": {
+              "spellDamage": true
+            }
+          }
+        }
+      },
+      {
+        "key": "forceful",
+        "title": "Могучая рука",
+        "props": {
+          "save": {
+            "ability": "Strength",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "maxSize": "Huge",
+            "fail": {
+              "push": 5,
+              "manual": "Дальность толчка 5 фт + мод × 5"
+            }
+          }
+        }
+      },
+      {
+        "key": "grasping",
+        "title": "Хваткая рука",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "maxSize": "Huge",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Grappled",
+                  "ends": {
+                    "spell": true,
+                    "escape": {
+                      "dc": "{spellDc}"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "crush",
+        "title": "Сдавливание",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "if": {
+              "text": "Цель Схвачена рукой"
+            },
+            "damage": [
+              {
+                "type": "bludgeoning",
+                "formula": "4d6+{spellMod}+{perSlot:2d6}"
+              }
+            ]
+          }
+        }
+      },
+      {
+        "key": "interposing",
+        "title": "Преграждающая рука",
+        "props": {
+          "manual": "Укрытие наполовину для вас; пространство руки — Пересечённая местность для врагов"
+        }
+      }
+    ],
+    "ends": {
+      "spell": true
+    }
+  },
+  "blade-barrier": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 100,
+        "thickness": 5
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "difficultTerrain": true,
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "blade-of-disaster": {
+    "attack": {
+      "kind": "melee",
+      "reach": 5,
+      "projectiles": {
+        "count": 2
+      },
+      "critRange": 18,
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "blade-ward": null,
+  "bless": null,
+  "blight": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 30,
+      "sight": true,
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      },
+      "autoFailIf": {
+        "creatureTypes": ["plant"]
+      }
+    }
+  },
+  "blinding-smite": {
+    "direct": {
+      "to": "trigger",
+      "spellDamage": true,
+      "conditions": [
+        {
+          "condition": "Blinded",
+          "ends": {
+            "spell": true,
+            "repeatSave": {
+              "at": "targetTurnEnd",
+              "ability": "Constitution"
+            }
+          }
+        }
+      ]
+    }
+  },
+  "blindness-deafness": {
+    "options": [
+      {
+        "key": "blinded",
+        "title": "Слепота",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 120,
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Blinded",
+                  "ends": {
+                    "spell": true,
+                    "repeatSave": {
+                      "at": "targetTurnEnd"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "deafened",
+        "title": "Глухота",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 120,
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Deafened",
+                  "ends": {
+                    "spell": true,
+                    "repeatSave": {
+                      "at": "targetTurnEnd"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "blink": {
+    "turn": [
+      {
+        "at": "turnEnd",
+        "whose": "self",
+        "manual": "Бросьте 1d6: при 4–6 вы уходите на Эфирный план до начала следующего хода"
+      }
+    ]
+  },
+  "blur": null,
+  "burning-hands": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 15
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "buzzing-bee": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "effects": [
+        {
+          "kind": "rollMode",
+          "mode": "disadvantage",
+          "rolls": ["concentration"],
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "rollMode",
+          "mode": "disadvantage",
+          "rolls": ["check"],
+          "ability": "Wisdom",
+          "skill": "perception",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "rollMode",
+          "mode": "disadvantage",
+          "rolls": ["check"],
+          "ability": "Dexterity",
+          "skill": "stealth",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "noInvisibility",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "cacophonic-shield": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "attachedTo": "caster",
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "exclude": {
+          "self": true
+        },
+        "fail": {
+          "spellDamage": true,
+          "conditions": [
+            {
+              "condition": "Stunned",
+              "ends": {
+                "at": "sourceTurnStart",
+                "turns": 1
+              }
+            }
+          ]
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "call-lightning": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 5
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "damage": [
+          {
+            "type": "lightning",
+            "formula": "1d10",
+            "if": {
+              "text": "Сотворено под открытым небом в бурю"
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "calm-emotions": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "requires": {
+        "creatureTypes": ["Humanoid"]
+      },
+      "fail": {
+        "manual": "Либо (на выбор для каждого) вместо этого Безразличие к врагам; кончается, если цель или её союзники получают урон",
+        "effects": [
+          {
+            "kind": "immuneConditions",
+            "conditions": ["Frightened", "Charmed"],
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "catnap": {
+    "direct": {
+      "to": "target",
+      "targets": 3,
+      "targetsPerSlot": 1,
+      "conditions": [
+        {
+          "condition": "Unconscious",
+          "ends": {
+            "spell": true,
+            "onDamage": true
+          }
+        }
+      ]
+    }
+  },
+  "chain-lightning": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 150,
+      "sight": true,
+      "targets": 4,
+      "targetsPerSlot": 1,
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "charm-monster": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "range": 30,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ]
+      },
+      "advantageIf": "inCombatWithSource"
+    }
+  },
+  "charm-person": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "range": 30,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["Humanoid"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ]
+      },
+      "advantageIf": "inCombatWithSource"
+    }
+  },
+  "chill-touch": {
+    "attack": {
+      "kind": "melee",
+      "hit": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "noHealing",
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "chromatic-orb": {
+    "attack": {
+      "kind": "ranged",
+      "range": {
+        "normal": 90
+      },
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "manual": "Если на двух и более d8 выпало одно число, шар отскакивает на цель в 30 фт (новый бросок атаки и урона; прыжков не больше круга ячейки)"
+  },
+  "circle-of-death": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 60
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "circle-of-power": {
+    "direct": {
+      "to": "area",
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "effects": [
+        {
+          "kind": "rollMode",
+          "rolls": ["save"],
+          "mode": "advantage",
+          "against": "magic",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "noDamageOnSuccess",
+          "against": "magic",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "clairvoyance": null,
+  "clone": null,
+  "cloud-of-daggers": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 5
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "direct": {
+        "spellDamage": true
+      },
+      "movable": {
+        "action": "magic",
+        "distance": 30
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "cloudkill": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "obscured": "heavy",
+      "triggers": ["created", "enter", "turnEnd"],
+      "drift": {
+        "distance": 10,
+        "at": "turnStart"
+      },
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "color-spray": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 15
+      },
+      "targets": "each",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Blinded",
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "command": {
+    "options": [
+      {
+        "key": "approach",
+        "title": "Подойди",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 60,
+            "sight": true,
+            "fail": {
+              "manual": "В свой ход цель идёт к вам и заканчивает ход в пределах 5 фт"
+            }
+          }
+        }
+      },
+      {
+        "key": "drop",
+        "title": "Брось",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 60,
+            "sight": true,
+            "fail": {
+              "manual": "В свой ход цель бросает то, что держит, и заканчивает ход"
+            }
+          }
+        }
+      },
+      {
+        "key": "flee",
+        "title": "Беги",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 60,
+            "sight": true,
+            "fail": {
+              "manual": "В свой ход цель тратит перемещение, чтобы уйти от вас"
+            }
+          }
+        }
+      },
+      {
+        "key": "fall",
+        "title": "Пади",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 60,
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Prone"
+                }
+              ],
+              "manual": "В свой ход цель Распластывается и заканчивает ход"
+            }
+          }
+        }
+      },
+      {
+        "key": "halt",
+        "title": "Стой",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "targetsPerSlot": 1,
+            "range": 60,
+            "sight": true,
+            "fail": {
+              "manual": "В свой ход цель не перемещается и не выполняет действий и Бонусных действий"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "commune": null,
+  "commune-with-nature": null,
+  "compelled-duel": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 30,
+      "sight": true,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack"],
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    },
+    "ends": {
+      "spell": true
+    },
+    "manual": "Помеха только к атакам по другим существам; цель не уходит дальше 30 фт от вас; прекращается, если вы атакуете другого, творите заклинание на другого врага или союзник ранит цель"
+  },
+  "comprehend-languages": null,
+  "compulsion": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": "each",
+      "range": 30,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ],
+        "manual": "Бонусным действием вы задаёте направление, цель обязана двигаться туда в свой ход"
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "cone-of-cold": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 60
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "confusion": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 10
+      },
+      "targets": "each",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Confused",
+            "title": "Замешательство",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            },
+            "effects": [
+              {
+                "kind": "noReactions",
+                "ends": {
+                  "spell": true
+                }
+              }
+            ],
+            "description": "Нельзя выполнять Бонусные и Ответные действия. В начале хода бросьте 1d10: 1 — тратит всю Скорость на перемещение в случайном направлении; 2–6 — не перемещается и не действует; 7–8 — не перемещается, атакует в ближнем бою случайное существо в досягаемости; 9–10 — действует по своему выбору."
+          }
+        ]
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "conjure-animals": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "triggers": ["enter", "turnEnd"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "fail": {
+          "spellDamage": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "conjure-barrage": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 60
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "conjure-celestial": {
+    "options": [
+      {
+        "key": "searing",
+        "title": "Испепеляющий свет",
+        "props": {
+          "zone": {
+            "area": {
+              "shape": "cylinder",
+              "size": 10
+            },
+            "triggers": ["created", "enter", "turnEnd"],
+            "save": {
+              "ability": "Dexterity",
+              "dc": "{spellDc}",
+              "fail": {
+                "spellDamage": true
+              },
+              "success": {
+                "half": true
+              }
+            },
+            "ends": {
+              "spell": true
+            }
+          }
+        }
+      },
+      {
+        "key": "healing",
+        "title": "Исцеляющий свет",
+        "props": {
+          "zone": {
+            "area": {
+              "shape": "cylinder",
+              "size": 10
+            },
+            "triggers": ["created", "enter", "turnEnd"],
+            "direct": {
+              "heal": "4d12+{spellMod}+{perSlot:1d12}"
+            },
+            "ends": {
+              "spell": true
+            }
+          }
+        }
+      }
+    ],
+    "ends": {
+      "spell": true
+    }
+  },
+  "conjure-constructs": {
+    "options": [
+      {
+        "key": "clockwork",
+        "title": "Заводная сила",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "targets": 1,
+            "range": 5,
+            "fail": {
+              "spellDamage": true
+            },
+            "success": {
+              "half": true
+            },
+            "ifText": "Цель в пределах 5 фт от духов"
+          }
+        }
+      },
+      {
+        "key": "ward",
+        "title": "Оберег порядка",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "tempHp": "1d6+{spellMod}+{perSlot:1d6}"
+          }
+        }
+      }
+    ],
+    "ends": {
+      "spell": true
+    }
+  },
+  "conjure-elemental": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 5
+      },
+      "triggers": ["enter", "turnStart"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "requires": {
+          "text": "Существо ещё не Обездвижено духом"
+        },
+        "fail": {
+          "spellDamage": true,
+          "conditions": [
+            {
+              "condition": "Restrained",
+              "ends": {
+                "spell": true
+              }
+            }
+          ],
+          "turn": [
+            {
+              "at": "turnStart",
+              "whose": "target",
+              "save": {
+                "ability": "Dexterity",
+                "dc": "{spellDc}",
+                "fail": {
+                  "damage": [
+                    {
+                      "type": ["lightning", "thunder", "fire", "cold"],
+                      "formula": "4d8+{perSlot:1d8}"
+                    }
+                  ]
+                },
+                "success": {
+                  "removeConditions": ["Restrained"]
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "conjure-fey": {
+    "attack": {
+      "kind": "melee",
+      "reach": 5,
+      "hit": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Frightened",
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "conjure-minor-elementals": {
+    "direct": {
+      "to": "self",
+      "effects": [
+        {
+          "kind": "damageBonus",
+          "amount": "2d8+{perSlot:1d8}",
+          "damageTypes": ["acid", "cold", "fire", "lightning"],
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    },
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 15
+      },
+      "attachedTo": "caster",
+      "difficultTerrain": true,
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "conjure-tools": null,
+  "conjure-volley": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 150,
+      "area": {
+        "shape": "cylinder",
+        "size": 40
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "conjure-woodland-beings": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "attachedTo": "caster",
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Wisdom",
+        "dc": "{spellDc}",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    },
+    "manual": "Бонусным действием можно выполнить Отступление"
+  },
+  "contact-other-plane": null,
+  "contagion": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 5,
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Poisoned",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              },
+              "saveCounter": {
+                "successes": 3,
+                "failures": 3,
+                "onFail": {
+                  "conditions": [
+                    {
+                      "condition": "Poisoned",
+                      "ends": {
+                        "duration": {
+                          "amount": 7,
+                          "unit": "day"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            "effects": [
+              {
+                "kind": "rollMode",
+                "mode": "disadvantage",
+                "rolls": ["save"],
+                "ends": {
+                  "spell": true
+                }
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "contingency": null,
+  "continual-flame": null,
+  "control-water": {
+    "options": [
+      {
+        "key": "whirlpool",
+        "title": "Водоворот",
+        "props": {
+          "zone": {
+            "area": {
+              "shape": "cylinder",
+              "size": 25
+            },
+            "triggers": ["enter", "turnEnd"],
+            "save": {
+              "ability": "Strength",
+              "dc": "{spellDc}",
+              "fail": {
+                "spellDamage": true
+              },
+              "success": {
+                "half": true
+              }
+            },
+            "ends": {
+              "spell": true
+            }
+          }
+        }
+      },
+      {
+        "key": "other",
+        "title": "Потоп, Разделение вод, Перенаправление потока",
+        "props": {
+          "manual": "Изменяет воду в Кубе до 100 фт; вне боя"
+        }
+      }
+    ]
+  },
+  "control-weather": null,
+  "cordon-of-arrows": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "triggers": ["enter"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "exclude": {
+          "self": true
+        },
+        "fail": {
+          "spellDamage": true
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "Четыре боеприпаса (+2 за круг выше 2-го), каждое срабатывание тратит один"
+    }
+  },
+  "counterspell": {
+    "reaction": {
+      "on": "spellCast",
+      "timing": "beforeRoll",
+      "range": 60,
+      "sight": true,
+      "target": "trigger",
+      "counterspell": {}
+    },
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 60,
+      "sight": true,
+      "fail": {}
+    }
+  },
+  "create-food-and-water": null,
+  "create-or-destroy-water": null,
+  "create-undead": {
+    "summon": {
+      "initiative": "ownerTurn",
+      "count": 3
+    }
+  },
+  "creation": null,
+  "crown-of-madness": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 120,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["Humanoid"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ],
+        "manual": "В свой ход перед перемещением цель обязана атаковать в ближнем бою существо, выбранное вами; вы тратите действие Магия каждый ход, иначе заклинание прекращается"
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "crusader-s-mantle": null,
+  "cure-wounds": {
+    "direct": {
+      "to": "ally",
+      "spellHealing": true
+    }
+  },
+  "dancing-lights": null,
+  "darkness": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 15
+      },
+      "obscured": "heavy",
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "darkvision": null,
+  "daylight": null,
+  "death-armor": {
+    "reaction": {
+      "on": "hit",
+      "timing": "afterDamage",
+      "attackKind": "melee",
+      "range": 5,
+      "ally": true,
+      "target": "trigger"
+    },
+    "direct": {
+      "to": "trigger",
+      "damage": [
+        {
+          "type": "necrotic",
+          "formula": "2d4"
+        }
+      ]
+    }
+  },
+  "death-ward": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "effects": [
+        {
+          "kind": "deathWard",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "delayed-blast-fireball": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 150,
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "ends": {
+      "spell": true
+    },
+    "manual": "Взрыв при прекращении заклинания; урон растёт на 1d6 в конце каждого вашего хода; шарик можно метнуть на 40 фт"
+  },
+  "demiplane": null,
+  "deryans-helpful-homunculi": null,
+  "destructive-wave": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "spellDamage": true,
+        "damage": [
+          {
+            "type": ["necrotic", "radiant"],
+            "formula": "5d6"
+          }
+        ],
+        "conditions": [
+          {
+            "condition": "Prone"
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "detect-evil-and-good": null,
+  "detect-magic": null,
+  "detect-poison-and-disease": null,
+  "detect-thoughts": null,
+  "detonate": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "range": 500,
+      "sight": true,
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      },
+      "always": {
+        "save": {
+          "ability": "Dexterity",
+          "dc": "{spellDc}",
+          "area": {
+            "shape": "emanation",
+            "size": 60
+          },
+          "targets": "each",
+          "exclude": {
+            "self": true
+          },
+          "fail": {
+            "spellDamage": true
+          },
+          "success": {
+            "half": true
+          },
+          "ifText": "Эманация от цели; Помеха к испытанию, если заклинание опустило ПЗ цели до 0"
+        }
+      }
+    }
+  },
+  "dimension-door": {
+    "options": [
+      {
+        "key": "teleport",
+        "title": "Телепортация",
+        "props": {
+          "move": {
+            "distance": 500,
+            "teleport": true
+          }
+        }
+      },
+      {
+        "key": "blocked",
+        "title": "Пространство занято: вы и спутник получаете урон",
+        "props": {
+          "direct": {
+            "to": "self",
+            "damage": [
+              {
+                "type": "force",
+                "formula": "4d6"
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "dirge": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 60
+      },
+      "attachedTo": "caster",
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true,
+          "conditions": [
+            {
+              "condition": "Prone"
+            },
+            {
+              "condition": "Exhaustion",
+              "levels": 1,
+              "description": "Пока есть степени Утомления, Долгий отдых не восстанавливает ПЗ"
+            }
+          ]
+        },
+        "success": {
+          "half": true,
+          "effects": [
+            {
+              "kind": "speed",
+              "multiply": 0.5,
+              "ends": {
+                "spell": true
+              }
+            }
+          ]
+        },
+        "always": {
+          "effects": [
+            {
+              "kind": "noHealing",
+              "ends": {
+                "spell": true
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "disguise-self": null,
+  "disintegrate": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "then": [
+          {
+            "if": "targetDropsTo0",
+            "manual": "Цель и всё немагическое при ней — серая пыль (оживить только Истинным воскрешением или Желанием)"
+          }
+        ]
+      }
+    }
+  },
+  "dispel-evil-and-good": {
+    "options": [
+      {
+        "key": "breakEnchantment",
+        "title": "Разрушение чар",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "removeConditions": ["Frightened", "Charmed"],
+            "manual": "Только то, что вызвано Бестиями, Небожителями, Нежитью, Феями или Элементалями; прекращает вселение"
+          }
+        }
+      },
+      {
+        "key": "dismissal",
+        "title": "Возвращение",
+        "props": {
+          "save": {
+            "ability": "Charisma",
+            "dc": "{spellDc}",
+            "range": 5,
+            "targets": 1,
+            "sight": true,
+            "fail": {
+              "manual": "Существо отправляется на родной план (Нежить — в Царство Теней, Феи — в Страну Фей)"
+            }
+          }
+        }
+      }
+    ]
+  },
+  "dispel-magic": {
+    "manual": "Цель теряет заклинания 3-го круга и ниже; для 4+ — проверка заклинательной характеристики СЛ 10 + круг; ячейка выше рассеивает автоматически круги не выше неё"
+  },
+  "disruptive-tune": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 120,
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "manual": "Цель теряет Концентрацию",
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["concentration"],
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "dissonant-whispers": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "manual": "Цель немедленно тратит Ответное действие, чтобы убежать от заклинателя"
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "distorted-distance": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 60
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Intelligence",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "sight": true,
+        "fail": {
+          "spellDamage": true,
+          "conditions": [
+            {
+              "condition": "difficultTerrain",
+              "title": "Пересечённая местность",
+              "description": "Сфера до конца хода цели — Пересечённая местность",
+              "ends": {
+                "at": "targetTurnEnd",
+                "turns": 1
+              }
+            }
+          ]
+        }
+      },
+      "manual": "Вместо урона заклинатель может выбрать Сжатое пространство: Скорость существа +20 футов до конца его следующего хода"
+    }
+  },
+  "divination": null,
+  "divine-favor": null,
+  "divine-smite": null,
+  "divine-word": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "range": 30,
+      "targets": "each",
+      "fail": {
+        "then": [
+          {
+            "if": {
+              "text": "ПЗ цели 0–20"
+            },
+            "instantDeath": {
+              "maxHp": 20
+            }
+          },
+          {
+            "if": {
+              "text": "ПЗ цели 21–30"
+            },
+            "conditions": [
+              {
+                "condition": "Stunned",
+                "ends": {
+                  "duration": {
+                    "amount": 1,
+                    "unit": "hour"
+                  }
+                }
+              },
+              {
+                "condition": "Blinded",
+                "ends": {
+                  "duration": {
+                    "amount": 1,
+                    "unit": "hour"
+                  }
+                }
+              },
+              {
+                "condition": "shocked",
+                "title": "Шок",
+                "ends": {
+                  "duration": {
+                    "amount": 1,
+                    "unit": "hour"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "if": {
+              "text": "ПЗ цели 31–40"
+            },
+            "conditions": [
+              {
+                "condition": "Stunned",
+                "ends": {
+                  "duration": {
+                    "amount": 10,
+                    "unit": "minute"
+                  }
+                }
+              },
+              {
+                "condition": "Blinded",
+                "ends": {
+                  "duration": {
+                    "amount": 10,
+                    "unit": "minute"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "if": {
+              "text": "ПЗ цели 41–50"
+            },
+            "conditions": [
+              {
+                "condition": "Stunned",
+                "ends": {
+                  "duration": {
+                    "amount": 1,
+                    "unit": "minute"
+                  }
+                }
+              }
+            ]
+          },
+          {
+            "if": {
+              "creatureTypes": ["fiend", "celestial", "fey", "elemental"]
+            },
+            "manual": "Отправляется на родной план (вернуться за 24 часа можно только Желанием)"
+          }
+        ]
+      }
+    }
+  },
+  "dominate-beast": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["beast"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "onDamage"
+              }
+            }
+          }
+        ],
+        "manual": "Приказы по телепатической связи без действия; Ответное действие по приказу тратит и Ответное действие заклинателя"
+      }
+    }
+  },
+  "dominate-monster": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "onDamage"
+              }
+            }
+          }
+        ],
+        "manual": "Приказы по телепатической связи без действия; Ответное действие по приказу тратит и Ответное действие заклинателя"
+      }
+    }
+  },
+  "dominate-person": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["humanoid"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "onDamage"
+              }
+            }
+          }
+        ],
+        "manual": "Приказы по телепатической связи без действия; Ответное действие по приказу тратит и Ответное действие заклинателя"
+      }
+    }
+  },
+  "doomtide": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "obscured": "heavy",
+      "drift": {
+        "distance": 10,
+        "at": "turnStart"
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Wisdom",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true,
+          "effects": [
+            {
+              "kind": "rollPenalty",
+              "die": "1d6",
+              "rolls": ["save"],
+              "ends": {
+                "at": "targetTurnEnd",
+                "turns": 1
+              }
+            }
+          ]
+        },
+        "success": {
+          "half": true
+        }
+      }
+    }
+  },
+  "dragon-s-breath": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 15
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "drawmij-s-instant-summons": null,
+  "dream": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "noRest",
+            "title": "Без пользы от отдыха",
+            "ends": {
+              "rest": "long"
+            }
+          }
+        ]
+      }
+    },
+    "direct": {
+      "to": "self",
+      "conditions": [
+        {
+          "condition": "Incapacitated",
+          "ends": {
+            "spell": true
+          }
+        }
+      ],
+      "effects": [
+        {
+          "kind": "speed",
+          "set": 0,
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "druidcraft": null,
+  "dueling-ground": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 15
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "Две согласные цели; при 0 ПЗ или мгновенной смерти цель Стабилизируется и телепортируется за круг; прекращается, если входит другое существо"
+    }
+  },
+  "earthquake": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 100
+      },
+      "difficultTerrain": true,
+      "triggers": ["created"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "conditions": [
+            {
+              "condition": "Prone"
+            }
+          ],
+          "manual": "Концентрация цели нарушена"
+        }
+      }
+    },
+    "turn": [
+      {
+        "at": "turnEnd",
+        "whose": "self",
+        "area": {
+          "shape": "cylinder",
+          "size": 100
+        },
+        "save": {
+          "ability": "Dexterity",
+          "dc": "{spellDc}",
+          "targets": "each",
+          "fail": {
+            "conditions": [
+              {
+                "condition": "Prone"
+              }
+            ],
+            "manual": "Концентрация цели нарушена"
+          }
+        }
+      }
+    ],
+    "options": [
+      {
+        "key": "collapse",
+        "title": "Обрушение строения",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "targets": "each",
+            "fail": {
+              "spellDamage": true,
+              "conditions": [
+                {
+                  "condition": "Prone"
+                },
+                {
+                  "condition": "buried",
+                  "title": "Погребена под обломками",
+                  "ends": {
+                    "escape": {
+                      "ability": "Strength",
+                      "skill": "athletics",
+                      "dc": 20
+                    }
+                  }
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      }
+    ],
+    "manual": "Расселины (1d6, глубина 1d10×10 футов) и урон 50 строениям — по решению мастера"
+  },
+  "eldritch-blast": {
+    "attack": {
+      "kind": "ranged",
+      "projectiles": {
+        "count": 1,
+        "byCharacterLevel": {
+          "5": 2,
+          "11": 3,
+          "17": 4
+        }
+      },
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "elemental-weapon": null,
+  "elementalism": null,
+  "elminsters-effulgent-spheres": {
+    "options": [
+      {
+        "key": "discharge",
+        "title": "Выброс энергии",
+        "props": {
+          "attack": {
+            "kind": "ranged",
+            "range": {
+              "normal": 120
+            },
+            "hit": {
+              "spellDamage": true
+            }
+          }
+        }
+      },
+      {
+        "key": "absorb",
+        "title": "Поглощение энергии",
+        "props": {
+          "reaction": {
+            "on": "damaged",
+            "timing": "afterDamage",
+            "damageTypes": ["thunder", "acid", "lightning", "fire", "cold"],
+            "target": "self"
+          },
+          "direct": {
+            "to": "self",
+            "effects": [
+              {
+                "kind": "resistance",
+                "ends": {
+                  "at": "sourceTurnStart",
+                  "turns": 1
+                }
+              }
+            ],
+            "manual": "Устойчивость только к полученному виду урона"
+          }
+        }
+      }
+    ],
+    "manual": "Шесть сфер (+1 за круг выше 6-го), каждое применение тратит сферу; без сфер заклинание прекращается"
+  },
+  "elminsters-elusion": {
+    "direct": {
+      "to": "self",
+      "effects": [
+        {
+          "kind": "rollMode",
+          "rolls": ["save"],
+          "mode": "advantage",
+          "against": "magic",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "noDamageOnSuccess",
+          "against": "magic",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "enervation": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "drain": {
+          "heal": 0.5
+        }
+      },
+      "success": {
+        "half": true,
+        "drain": {
+          "heal": 0.5
+        }
+      }
+    },
+    "options": [
+      {
+        "key": "drain",
+        "title": "Высасывание (Бонусное действие)",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "damage": [
+              {
+                "type": "necrotic",
+                "formula": "2d8"
+              }
+            ],
+            "drain": {
+              "heal": 0.5
+            }
+          }
+        }
+      }
+    ]
+  },
+  "enhance-ability": null,
+  "enlarge-reduce": {
+    "options": [
+      {
+        "key": "enlarge",
+        "title": "Увеличение",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "fail": {
+              "effects": [
+                {
+                  "kind": "rollMode",
+                  "mode": "advantage",
+                  "rolls": ["check", "save"],
+                  "ability": "Strength",
+                  "ends": {
+                    "spell": true
+                  }
+                },
+                {
+                  "kind": "damageBonus",
+                  "amount": "1d4",
+                  "ends": {
+                    "spell": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "reduce",
+        "title": "Уменьшение",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "fail": {
+              "effects": [
+                {
+                  "kind": "rollMode",
+                  "mode": "disadvantage",
+                  "rolls": ["check", "save"],
+                  "ability": "Strength",
+                  "ends": {
+                    "spell": true
+                  }
+                },
+                {
+                  "kind": "damagePenalty",
+                  "amount": "1d4",
+                  "ends": {
+                    "spell": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "ensnaring-strike": {
+    "save": {
+      "ability": "Strength",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "ifText": "У существа Крупного размера и больше Преимущество к испытанию",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Restrained",
+            "ends": {
+              "spell": true,
+              "escape": {
+                "ability": "Strength",
+                "skill": "athletics",
+                "dc": "{spellDc}",
+                "others": 5
+              }
+            }
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnStart",
+            "whose": "target",
+            "damage": [
+              {
+                "type": "piercing",
+                "formula": "1d6+{perSlot:1d6}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "entangle": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 20
+      },
+      "difficultTerrain": true,
+      "triggers": ["created"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Strength",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "exclude": {
+          "self": true
+        },
+        "fail": {
+          "conditions": [
+            {
+              "condition": "Restrained",
+              "ends": {
+                "spell": true,
+                "escape": {
+                  "ability": "Strength",
+                  "skill": "athletics",
+                  "dc": "{spellDc}"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "enthrall": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": "each",
+      "sight": true,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollPenalty",
+            "add": -10,
+            "rolls": ["check"],
+            "ability": "Wisdom",
+            "skill": "perception",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "manual": "Штраф −10 также к пассивному Вниманию"
+      }
+    }
+  },
+  "entrancing-mirrors": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 90,
+      "targets": 3,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "shocked",
+            "title": "Шок",
+            "description": "Скорость уменьшается вдвое",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            },
+            "effects": [
+              {
+                "kind": "speed",
+                "multiply": 0.5
+              }
+            ]
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "etherealness": null,
+  "evard-s-black-tentacles": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 20
+      },
+      "difficultTerrain": true,
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Strength",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true,
+          "conditions": [
+            {
+              "condition": "Restrained",
+              "ends": {
+                "spell": true,
+                "escape": {
+                  "ability": "Strength",
+                  "skill": "athletics",
+                  "dc": "{spellDc}"
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "expeditious-retreat": {
+    "standardAction": "dash",
+    "manual": "Пока длится заклинание, Рывок можно выполнять Бонусным действием"
+  },
+  "eyebite": {
+    "options": [
+      {
+        "key": "sleep",
+        "title": "Усыпление",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 60,
+            "targets": 1,
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Unconscious",
+                  "ends": {
+                    "spell": true,
+                    "onDamage": true
+                  }
+                }
+              ],
+              "manual": "Просыпается, если другое существо разбудит его действием"
+            }
+          }
+        }
+      },
+      {
+        "key": "panic",
+        "title": "Паника",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 60,
+            "targets": 1,
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Frightened",
+                  "ends": {
+                    "spell": true
+                  }
+                }
+              ],
+              "manual": "Каждый ход обязана выполнять Рывок и убегать; эффект прекращается, если цель в 60+ футах и не видит заклинателя"
+            }
+          }
+        }
+      },
+      {
+        "key": "sickened",
+        "title": "Недуг",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 60,
+            "targets": 1,
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Poisoned",
+                  "ends": {
+                    "spell": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "manual": "Каждый ход заклинатель может действием Магия выбрать другую цель, кроме прошедшей испытание"
+  },
+  "fabricate": null,
+  "faerie-fire": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 60,
+      "area": {
+        "shape": "cube",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "effects": [
+          {
+            "kind": "attackedWithAdvantage",
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "noInvisibility",
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "false-life": null,
+  "fear": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 30
+      },
+      "targets": "each",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Frightened",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "manual": "Роняет предметы; каждый ход обязана выполнять Рывок и убегать; в конце хода вне линии видимости заклинателя повторяет испытание"
+      }
+    }
+  },
+  "feather-fall": {
+    "reaction": {
+      "on": "other",
+      "timing": "beforeDamage",
+      "range": 60,
+      "text": "Вы или существо в пределах 60 футов падаете"
+    },
+    "direct": {
+      "to": "target",
+      "targets": 5,
+      "manual": "Скорость падения 60 футов за раунд; при приземлении урона от падения нет"
+    }
+  },
+  "feign-death": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "conditions": [
+        {
+          "condition": "Blinded",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "condition": "Incapacitated",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "feign-interest": null,
+  "festering-blast": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "line",
+        "size": 60,
+        "width": 10
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Poisoned",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnStart",
+            "whose": "target",
+            "damage": [
+              {
+                "type": "poison",
+                "formula": "2d10"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "find-familiar": {
+    "summon": {
+      "initiative": "own",
+      "count": 1
+    }
+  },
+  "find-steed": {
+    "summon": {
+      "initiative": "ownerTurn",
+      "count": 1
+    }
+  },
+  "find-the-path": null,
+  "find-traps": null,
+  "finger-of-death": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "then": [
+          {
+            "if": "targetDropsTo0",
+            "manual": "Убитый Гуманоид восстаёт Зомби в начале следующего хода заклинателя"
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "fire-bolt": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "fire-shield": {
+    "reaction": {
+      "on": "hit",
+      "timing": "afterRoll",
+      "attackKind": "melee",
+      "range": 5,
+      "target": "trigger"
+    },
+    "direct": {
+      "to": "trigger",
+      "spellDamage": true
+    },
+    "manual": "Тёплый щит — Устойчивость к Холоду и урон Огнём; морозный — Устойчивость к Огню и урон Холодом"
+  },
+  "fire-storm": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cube",
+        "size": 10
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "fireball": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "flame-blade": {
+    "attack": {
+      "kind": "melee",
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "flame-strike": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cylinder",
+        "size": 10
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "flaming-sphere": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 5
+      },
+      "triggers": ["turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "movable": {
+        "action": "bonusAction",
+        "distance": 30
+      },
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      }
+    }
+  },
+  "flesh-to-stone": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "exclude": {
+        "creatureTypes": ["construct"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Restrained",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              },
+              "saveCounter": {
+                "successes": 3,
+                "failures": 3,
+                "onFail": {
+                  "conditions": [
+                    {
+                      "condition": "Petrified",
+                      "ends": {
+                        "spell": true
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "effects": [
+          {
+            "kind": "speed",
+            "set": 0,
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "fly": null,
+  "fog-cloud": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "obscured": "heavy",
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "forbiddance": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 200
+      },
+      "triggers": ["enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "direct": {
+        "if": {
+          "creatureTypes": [
+            "aberration",
+            "fiend",
+            "celestial",
+            "undead",
+            "fey",
+            "elemental"
+          ]
+        },
+        "spellDamage": true,
+        "manual": "Только выбранные при сотворении типы; пароль отменяет урон"
+      }
+    }
+  },
+  "forcecage": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 20
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "Клетка 20 футов или сплошная коробка 10 футов; существа внутри заперты, телепортация/планарный побег — испытание Харизмы; Рассеивание магии не действует"
+    }
+  },
+  "foresight": null,
+  "fount-of-moonlight": {
+    "reaction": {
+      "on": "damaged",
+      "timing": "afterDamage",
+      "sight": true,
+      "range": 60,
+      "target": "trigger"
+    },
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Blinded",
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "fractured-awareness": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 120,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack", "save", "check"],
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "freedom-of-movement": null,
+  "friends": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 10,
+      "targets": 1,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["humanoid"]
+      },
+      "ifText": "Автоуспех, если цель сражается с заклинателем или была под этим заклинанием за 24 часа",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ]
+      }
+    },
+    "manual": "Прекращается, если заклинатель или его союзники атакуют цель, наносят ей урон или заставляют её пройти испытание"
+  },
+  "gaseous-form": null,
+  "gate": null,
+  "geas": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "manual": "Приказ по смыслу; самоубийственный приказ прекращает заклинание"
+      }
+    },
+    "options": [
+      {
+        "key": "punish",
+        "title": "Нарушение приказа (раз в день)",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "spellDamage": true
+          }
+        }
+      }
+    ]
+  },
+  "gentle-repose": null,
+  "giant-insect": {
+    "summon": {
+      "initiative": "afterOwner",
+      "count": 1
+    }
+  },
+  "glibness": null,
+  "globe-of-invulnerability": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "attachedTo": "caster",
+      "ends": {
+        "spell": true
+      },
+      "manual": "Заклинания 5-го круга и ниже (+1 круг за круг ячейки выше 6-го), сотворённые снаружи, не влияют на содержимое барьера"
+    }
+  },
+  "glyph-of-warding": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "goodberry": null,
+  "grasping-vine": {
+    "attack": {
+      "kind": "melee",
+      "reach": 30,
+      "hit": {
+        "spellDamage": true,
+        "pull": 30,
+        "conditions": [
+          {
+            "condition": "Grappled",
+            "maxSize": "Huge",
+            "ends": {
+              "escape": {
+                "dc": "{spellDc}"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "grave-ground": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 10
+      },
+      "difficultTerrain": true,
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Strength",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "exclude": {
+          "allies": true,
+          "self": true
+        },
+        "fail": {
+          "spellDamage": true,
+          "effects": [
+            {
+              "kind": "damagePenalty",
+              "amount": "1d6",
+              "ends": {
+                "at": "targetTurnEnd",
+                "turns": 1
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "grease": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 10
+      },
+      "difficultTerrain": true,
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "conditions": [
+            {
+              "condition": "Prone"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "greater-invisibility": {
+    "direct": {
+      "to": "ally",
+      "conditions": [
+        {
+          "condition": "Invisible",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "greater-restoration": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "removeConditions": ["Charmed", "Petrified"],
+      "manual": "Либо одна степень Утомления, проклятие, снижение характеристики или максимума ПЗ"
+    }
+  },
+  "guardian-of-faith": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "triggers": ["enter", "turnStart"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "exclude": {
+          "allies": true,
+          "self": true
+        },
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "manual": "Страж исчезает, нанеся суммарно 60 урона"
+    }
+  },
+  "guards-and-wards": null,
+  "guidance": null,
+  "guiding-bolt": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "attackedWithAdvantage",
+            "once": true,
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "gust-of-wind": {
+    "zone": {
+      "area": {
+        "shape": "line",
+        "size": 60,
+        "width": 10
+      },
+      "triggers": ["created", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Strength",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "exclude": {
+          "self": true
+        },
+        "fail": {
+          "push": 15
+        }
+      }
+    }
+  },
+  "hail-of-thorns": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 5
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "hallow": null,
+  "hallucinatory-terrain": null,
+  "harm": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true,
+        "drain": {
+          "maxHpReduce": true
+        }
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "haste": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "effects": [
+        {
+          "kind": "ac",
+          "add": 2,
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "speed",
+          "multiply": 2,
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "rollMode",
+          "mode": "advantage",
+          "rolls": ["save"],
+          "ability": "Dexterity",
+          "ends": {
+            "spell": true
+          }
+        }
+      ],
+      "manual": "Дополнительное действие каждый ход (Атака — одна атака, Засада, Использование, Отступление, Рывок); по окончании цель Выведена из строя, Скорость 0 до конца её следующего хода"
+    }
+  },
+  "heal": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "spellHealing": true,
+      "removeConditions": ["Deafened", "Poisoned", "Blinded"]
+    }
+  },
+  "healing-word": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "spellHealing": true
+    }
+  },
+  "heat-metal": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack", "check"],
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ],
+        "manual": "Если цель может уронить предмет — роняет его; иначе Помеха"
+      },
+      "always": {
+        "spellDamage": true
+      }
+    }
+  },
+  "hellish-rebuke": {
+    "reaction": {
+      "on": "damaged",
+      "timing": "afterDamage",
+      "target": "trigger",
+      "range": 60,
+      "sight": true
+    },
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "sight": true,
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "heroes-feast": null,
+  "heroism": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "effects": [
+        {
+          "kind": "tempHpEachTurn",
+          "amount": "{spellMod}",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "hex": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "effects": [
+        {
+          "kind": "rollMode",
+          "mode": "disadvantage",
+          "rolls": ["check"],
+          "ends": {
+            "spell": true
+          }
+        }
+      ],
+      "manual": "Помеха проверкам выбранной при сотворении характеристики"
+    }
+  },
+  "hindsight": null,
+  "hold-monster": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 90,
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Paralyzed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "hold-person": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "sight": true,
+      "requires": {
+        "creatureTypes": ["humanoid"]
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Paralyzed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "holy-aura": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 30
+      },
+      "attachedTo": "caster",
+      "triggers": ["created", "enter"],
+      "ends": {
+        "spell": true
+      },
+      "direct": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "advantage",
+            "rolls": ["save"],
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "attackedWithDisadvantage",
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      },
+      "manual": "Бестия или Нежить, попав в ближнем бою, проходит испытание Выносливости; при провале Ослеплена до конца своего следующего хода"
+    }
+  },
+  "holy-star-of-mystra": {
+    "attack": {
+      "kind": "ranged",
+      "range": {
+        "normal": 120
+      },
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "manual": "Укрытие на три четверти; Ответное действие: отразить заклинание 7-го круга или ниже, направленное только на заклинателя"
+  },
+  "hunger-of-hadar": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "difficultTerrain": true,
+      "obscured": "heavy",
+      "triggers": ["turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        }
+      }
+    },
+    "turn": [
+      {
+        "at": "turnStart",
+        "whose": "otherInArea",
+        "area": {
+          "shape": "sphere",
+          "size": 20
+        },
+        "damage": [
+          {
+            "type": "cold",
+            "formula": "2d6+{perSlot:1d6}"
+          }
+        ]
+      }
+    ]
+  },
+  "hunter-s-mark": null,
+  "hypnotic-pattern": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 120,
+      "area": {
+        "shape": "cube",
+        "size": 30
+      },
+      "targets": "each",
+      "sight": true,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          },
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "speed",
+            "set": 0,
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ],
+        "manual": "Другое существо может встряхнуть цель действием, прекратив заклинание"
+      }
+    }
+  },
+  "ice-knife": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "save": {
+          "ability": "Dexterity",
+          "dc": "{spellDc}",
+          "area": {
+            "shape": "sphere",
+            "size": 5
+          },
+          "targets": "each",
+          "fail": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "2d6+{perSlot:1d6}"
+              }
+            ]
+          }
+        }
+      },
+      "miss": {
+        "save": {
+          "ability": "Dexterity",
+          "dc": "{spellDc}",
+          "area": {
+            "shape": "sphere",
+            "size": 5
+          },
+          "targets": "each",
+          "fail": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "2d6+{perSlot:1d6}"
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "ice-storm": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cylinder",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 20
+      },
+      "difficultTerrain": true,
+      "ends": {
+        "at": "sourceTurnEnd",
+        "turns": 1
+      }
+    }
+  },
+  "identify": null,
+  "illusory-dragon": {
+    "options": [
+      {
+        "key": "fright",
+        "title": "Испуг при появлении",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 120,
+            "targets": "each",
+            "exclude": {
+              "allies": true,
+              "self": true
+            },
+            "sight": true,
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Frightened",
+                  "ends": {
+                    "spell": true,
+                    "repeatSave": {
+                      "at": "targetTurnEnd"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "breath",
+        "title": "Дыхание (Бонусное действие)",
+        "props": {
+          "save": {
+            "ability": "Intelligence",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "spellDamage": true
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      }
+    ]
+  },
+  "illusory-script": null,
+  "imprisonment": {
+    "options": [
+      {
+        "key": "burial",
+        "title": "Погребение",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "immuneOnSuccess": {
+              "amount": 24,
+              "unit": "hour"
+            },
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "imprisoned",
+                  "title": "Погребена в шаре",
+                  "description": "Глубоко под землёй в силовом шаре; ничто не проходит сквозь него"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "chains",
+        "title": "Оковы",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "immuneOnSuccess": {
+              "amount": 24,
+              "unit": "hour"
+            },
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Restrained",
+                  "title": "Оковы",
+                  "description": "Цепи в земле; цель невозможно переместить"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "prison",
+        "title": "Острог",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "immuneOnSuccess": {
+              "amount": 24,
+              "unit": "hour"
+            },
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "imprisoned",
+                  "title": "Заключена в демиплане",
+                  "description": "Демиплан защищён от телепортации и планарного путешествия"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "miniature",
+        "title": "Микрозаключение",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "immuneOnSuccess": {
+              "amount": 24,
+              "unit": "hour"
+            },
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "imprisoned",
+                  "title": "Заключена в самоцвете",
+                  "description": "Рост цели 1 дюйм, она заперта в самоцвете"
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "slumber",
+        "title": "Спячка",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "range": 30,
+            "targets": 1,
+            "sight": true,
+            "immuneOnSuccess": {
+              "amount": 24,
+              "unit": "hour"
+            },
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Unconscious",
+                  "title": "Спячка",
+                  "description": "Невозможно разбудить"
+                }
+              ]
+            }
+          }
+        }
+      }
+    ],
+    "manual": "Условие прекращения заклинания задаётся при сотворении; рассеивается только Рассеиванием магии 9-го круга"
+  },
+  "incendiary-cloud": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "obscured": "heavy",
+      "drift": {
+        "distance": 10,
+        "at": "turnStart"
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "ends": {
+        "spell": true
+      },
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      }
+    }
+  },
+  "inflict-doubt": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 120,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack", "save", "check"],
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "inflict-wounds": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 5,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "insect-plague": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "obscured": "light",
+      "difficultTerrain": true,
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "insidious-rhythm": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 120,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["check"],
+            "ability": "Intelligence",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["concentration"],
+            "ability": "Constitution",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      },
+      "targetsPerSlot": 1
+    }
+  },
+  "invisibility": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "conditions": [
+        {
+          "condition": "Invisible",
+          "ends": {
+            "spell": true,
+            "onAction": ["attack", "castSpell", "dealDamage"]
+          }
+        }
+      ]
+    }
+  },
+  "invulnerability": null,
+  "iron-body": null,
+  "jallarzi-s-storm-of-radiance": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 10
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "damage": [
+            {
+              "type": "radiant",
+              "formula": "2d10+{perSlot:1d10}"
+            },
+            {
+              "type": "thunder",
+              "formula": "2d10+{perSlot:1d10}"
+            }
+          ]
+        },
+        "success": {
+          "half": true
+        },
+        "always": {
+          "conditions": [
+            {
+              "condition": "Deafened"
+            },
+            {
+              "condition": "Blinded"
+            }
+          ],
+          "effects": [
+            {
+              "kind": "noVerbalSpells"
+            }
+          ]
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "Оглушение, Ослепление и запрет Словесных заклинаний снимать, когда существо покидает область"
+    }
+  },
+  "jump": null,
+  "knock": null,
+  "laerals-silver-lance": {
+    "save": {
+      "ability": "Strength",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "line",
+        "size": 120,
+        "width": 5
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Prone"
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "legend-lore": null,
+  "leomund-s-lamentable-belaborment": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 30,
+      "area": {
+        "shape": "sphere",
+        "size": 10
+      },
+      "targets": "each",
+      "ifText": "Существо без общего с заклинателем языка или с Интеллектом ниже 3 проходит испытание автоматически",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd",
+                "ability": "Intelligence"
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "speed",
+            "set": 0,
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd",
+                "ability": "Intelligence"
+              }
+            }
+          }
+        ],
+        "manual": "Слепа и Глуха ко всем, кроме заклинателя и других целей заклинания"
+      }
+    }
+  },
+  "leomund-s-secret-chest": null,
+  "leomund-s-tiny-hut": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "неподвижная Эманация: посторонние существа и объекты не могут в неё проникнуть, заклинания 3-го круга и ниже не проходят сквозь неё; прекращается, если заклинатель покинет Эманацию"
+    }
+  },
+  "lesser-restoration": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "removeConditions": ["Deafened", "Poisoned", "Paralyzed", "Blinded"]
+    }
+  },
+  "levitate": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "ifText": "Несогласное существо; согласное существо и объекты проходят без испытания",
+      "fail": {
+        "manual": "цель поднимается на 20 фт и висит, пока длится заклинание (вес до 500 фунтов); заклинатель двигает цель действием Магия"
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "light": null,
+  "lightning-arrow": {
+    "attack": {
+      "kind": "meleeOrRanged",
+      "hit": {
+        "spellDamage": true,
+        "manual": "заменяет урон и эффекты атаки оружием или боеприпасом"
+      },
+      "miss": {
+        "half": true
+      }
+    },
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 10
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "damage": [
+          {
+            "type": "lightning",
+            "formula": "2d8+{perSlot:1d8}"
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "lightning-bolt": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "line",
+        "size": 100,
+        "width": 5
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "lightning-ring": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "attachedTo": "caster",
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "damage": [
+            {
+              "type": "lightning",
+              "formula": "3d6"
+            },
+            {
+              "type": "thunder",
+              "formula": "3d6"
+            }
+          ],
+          "conditions": [
+            {
+              "condition": "Deafened",
+              "ends": {
+                "duration": {
+                  "amount": 1,
+                  "unit": "minute"
+                }
+              }
+            }
+          ]
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "действием Магия — 60-фт Линия шириной 5 фт: Ловкость, 6d6 урона Молнией, при успехе половина"
+    }
+  },
+  "locate-animals-or-plants": null,
+  "locate-creature": null,
+  "locate-object": null,
+  "longstrider": null,
+  "mage-armor": null,
+  "mage-hand": null,
+  "magic-circle": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 10
+      },
+      "ends": {
+        "duration": {
+          "amount": 1,
+          "unit": "hour"
+        }
+      },
+      "manual": "выбранные типы существ (Бестии, Небожители, Нежить, Феи, Элементали) не входят в цилиндр немагически, телепортация или планарный переход — испытание Харизмы; Помеха их броскам атаки по целям внутри; цели не могут быть Испуганы и Обворожены ими"
+    }
+  },
+  "magic-jar": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "range": 100,
+      "targets": 1,
+      "fail": {
+        "manual": "душа заклинателя занимает тело Гуманоида, душа цели заперта в сосуде"
+      },
+      "success": {
+        "manual": "заклинатель не может вселиться в цель 24 часа"
+      }
+    }
+  },
+  "magic-missile": {
+    "direct": {
+      "to": "target",
+      "spellDamage": true
+    }
+  },
+  "magic-mouth": null,
+  "magic-weapon": null,
+  "major-image": null,
+  "mass-cure-wounds": {
+    "direct": {
+      "to": "target",
+      "targets": 6,
+      "spellHealing": true
+    }
+  },
+  "mass-heal": {
+    "direct": {
+      "to": "target",
+      "spellHealing": true,
+      "removeConditions": ["Deafened", "Poisoned", "Blinded"],
+      "manual": "700 ПЗ — общий запас, делится между существами по выбору заклинателя"
+    }
+  },
+  "mass-healing-word": {
+    "direct": {
+      "to": "target",
+      "targets": 6,
+      "spellHealing": true
+    }
+  },
+  "mass-suggestion": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 12,
+      "ifText": "Цель должна слышать и понимать заклинателя",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "duration": {
+                "amount": 24,
+                "unit": "hour"
+              },
+              "onDamage": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "maze": {
+    "manual": "цель изгнана в лабиринт без испытания; действием Изучение может сбежать проверкой Интеллекта (Расследование) СЛ 20; при выходе возвращается",
+    "ends": {
+      "spell": true
+    }
+  },
+  "meld-into-stone": null,
+  "melf-s-acid-arrow": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "once": true,
+            "damage": [
+              {
+                "type": "acid",
+                "formula": "2d4+{perSlot:1d4}"
+              }
+            ]
+          }
+        ]
+      },
+      "miss": {
+        "half": true
+      }
+    }
+  },
+  "mending": null,
+  "message": null,
+  "meteor-swarm": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 40
+      },
+      "targets": "each",
+      "fail": {
+        "damage": [
+          {
+            "type": "fire",
+            "formula": "20d6"
+          },
+          {
+            "type": "bludgeoning",
+            "formula": "20d6"
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "mind-blank": null,
+  "mind-sliver": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "rollPenalty",
+            "die": "1d4",
+            "rolls": ["save"],
+            "once": true,
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "mind-spike": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 120,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "revealed",
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "noInvisibility",
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "minor-illusion": null,
+  "mirage-arcane": null,
+  "mirror-image": {
+    "reaction": {
+      "on": "hit",
+      "timing": "afterRoll",
+      "target": "self",
+      "text": "бросьте d6 за каждого оставшегося двойника; при результате 3+ атака попадает по двойнику, и тот уничтожается"
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "mislead": {
+    "direct": {
+      "to": "self",
+      "conditions": [
+        {
+          "condition": "Invisible",
+          "ends": {
+            "spell": true,
+            "onAction": ["attack", "castSpell", "dealDamage"]
+          }
+        }
+      ],
+      "manual": "иллюзорный двойник перемещается действием Магия на двойную Скорость"
+    }
+  },
+  "misty-step": {
+    "move": {
+      "distance": 30,
+      "teleport": true
+    }
+  },
+  "modify-memory": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 30,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          },
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ],
+        "manual": "урон или другое заклинание на цели прекращает заклинание; Преимущество на испытание, если заклинатель сражается с целью"
+      }
+    }
+  },
+  "moment-of-prescience": null,
+  "moonbeam": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 5
+      },
+      "movable": {
+        "action": "magic",
+        "distance": 60
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true,
+          "manual": "перевоплощённое существо возвращается в истинную форму"
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "mordenkainen-s-faithful-hound": {
+    "turn": [
+      {
+        "at": "turnStart",
+        "whose": "self",
+        "save": {
+          "ability": "Dexterity",
+          "dc": "{spellDc}",
+          "range": 5,
+          "targets": 1,
+          "fail": {
+            "spellDamage": true
+          }
+        }
+      }
+    ],
+    "ends": {
+      "spell": true
+    }
+  },
+  "mordenkainen-s-lucubration": null,
+  "mordenkainen-s-magnificent-mansion": null,
+  "mordenkainen-s-private-sanctum": null,
+  "mordenkainen-s-sword": {
+    "attack": {
+      "kind": "melee",
+      "reach": 5,
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "ends": {
+      "spell": true
+    },
+    "manual": "Бонусным действием в последующие ходы меч перемещается на 30 фт и атакует снова"
+  },
+  "move-earth": null,
+  "negative-energy-flood": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "ifText": "Цель не Нежить",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "manual": "Нежить вместо урона получает 3d10 Временных ПЗ; убитый Гуманоид восстаёт Зомби в начале следующего хода заклинателя"
+  },
+  "nondetection": null,
+  "nystul-s-magic-aura": null,
+  "otiluke-s-freezing-sphere": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 300,
+      "area": {
+        "shape": "sphere",
+        "size": 60
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "manual": "шарик-бомба: можно не бросать шар, метнуть его на 40 фт или взорвать через 1 минуту; замораживает воду"
+  },
+  "otiluke-s-resilient-sphere": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 30,
+      "targets": 1,
+      "maxSize": "Large",
+      "ifText": "Несогласное существо; согласное существо и объекты помещаются без испытания",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "resilient-sphere",
+            "title": "В силовой сфере",
+            "ends": {
+              "spell": true
+            },
+            "description": "Ничто не проходит сквозь сферу: ни физические объекты, ни энергия, ни эффекты; сфера невосприимчива к урону. Существо внутри может действием катить сферу на половину своей Скорости."
+          }
+        ]
+      }
+    }
+  },
+  "otto-s-irresistible-dance": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 30,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "action"
+              }
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "speed",
+            "set": 0,
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["save"],
+            "ability": "Dexterity",
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack"],
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "attackedWithAdvantage",
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      },
+      "success": {
+        "effects": [
+          {
+            "kind": "speed",
+            "set": 0,
+            "ends": {
+              "at": "targetTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "pass-without-trace": null,
+  "passwall": null,
+  "phantasmal-force": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "phantasm",
+            "title": "Фантазм",
+            "ends": {
+              "spell": true
+            },
+            "description": "Цель воспринимает иллюзию как реальность; может действием Изучение проверить Интеллект (Расследование) и распознать её"
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnStart",
+            "whose": "caster",
+            "damage": [
+              {
+                "type": "psychic",
+                "formula": "2d8"
+              }
+            ],
+            "manual": "только если цель в области фантазма или в 5 фт от него"
+          }
+        ]
+      }
+    }
+  },
+  "phantasmal-killer": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 120,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["check", "attack"],
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd",
+                "ability": "Wisdom"
+              }
+            }
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "save": {
+              "ability": "Wisdom",
+              "dc": "{spellDc}",
+              "fail": {
+                "spellDamage": true
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "phantom-steed": {
+    "summon": {
+      "initiative": "ownerTurn"
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "pinky-swear": null,
+  "planar-ally": {
+    "summon": {
+      "initiative": "own"
+    }
+  },
+  "planar-binding": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "fail": {
+        "manual": "существо обязано служить заклинателю, пока длится заклинание"
+      }
+    }
+  },
+  "plane-shift": null,
+  "plant-growth": null,
+  "poison-spray": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "polymorph": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "manual": "цель превращается в Животное (форма в бланке), получает Временные ПЗ формы; заклинание кончается, когда они закончатся"
+      }
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "power-word-fortify": {
+    "direct": {
+      "to": "target",
+      "targets": 6,
+      "tempHp": 120,
+      "manual": "120 Временных ПЗ делятся между целями по выбору заклинателя"
+    }
+  },
+  "power-word-heal": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "heal": "{maxHp}",
+      "removeConditions": [
+        "Stunned",
+        "Frightened",
+        "Charmed",
+        "Poisoned",
+        "Paralyzed"
+      ],
+      "manual": "Распластанная цель может Ответным действием встать"
+    }
+  },
+  "power-word-kill": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "instantDeath": {
+        "maxHp": 100
+      },
+      "then": [
+        {
+          "if": {
+            "text": "у цели более 100 ПЗ"
+          },
+          "spellDamage": true
+        }
+      ]
+    }
+  },
+  "power-word-pain": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "spellDamage": true,
+      "then": [
+        {
+          "if": {
+            "text": "у цели 100 ПЗ или менее"
+          },
+          "conditions": [
+            {
+              "condition": "Charmed",
+              "ends": {
+                "spell": true,
+                "repeatSave": {
+                  "at": "targetTurnEnd",
+                  "ability": "Constitution",
+                  "dc": "{spellDc}"
+                }
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "speed",
+              "set": 10,
+              "ends": {
+                "spell": true
+              }
+            },
+            {
+              "kind": "rollMode",
+              "mode": "disadvantage",
+              "rolls": ["attack", "check"],
+              "ends": {
+                "spell": true
+              }
+            }
+          ],
+          "manual": "Помеха всем Тестам D20, кроме испытаний Выносливости; при попытке сотворить заклинание — испытание Выносливости, при провале заклинание рассеивается; Скорость не больше 10 фт (если меньше — не менять)"
+        }
+      ]
+    }
+  },
+  "power-word-stun": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "then": [
+        {
+          "if": {
+            "text": "у цели 150 ПЗ или менее"
+          },
+          "conditions": [
+            {
+              "condition": "Stunned",
+              "ends": {
+                "repeatSave": {
+                  "at": "targetTurnEnd",
+                  "ability": "Constitution",
+                  "dc": "{spellDc}"
+                }
+              }
+            }
+          ]
+        },
+        {
+          "if": {
+            "text": "у цели более 150 ПЗ"
+          },
+          "effects": [
+            {
+              "kind": "speed",
+              "set": 0,
+              "ends": {
+                "at": "sourceTurnStart",
+                "turns": 1
+              }
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "prayer-of-healing": {
+    "direct": {
+      "to": "target",
+      "targets": 5,
+      "spellHealing": true
+    }
+  },
+  "prestidigitation": null,
+  "prismatic-spray": {
+    "options": [
+      {
+        "key": "red",
+        "title": "1: Красный",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "fire",
+                  "formula": "12d6"
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "orange",
+        "title": "2: Оранжевый",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "acid",
+                  "formula": "12d6"
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "yellow",
+        "title": "3: Жёлтый",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "lightning",
+                  "formula": "12d6"
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "green",
+        "title": "4: Зелёный",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "poison",
+                  "formula": "12d6"
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "lightblue",
+        "title": "5: Голубой",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "cold",
+                  "formula": "12d6"
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "blue",
+        "title": "6: Синий",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Restrained",
+                  "ends": {
+                    "repeatSave": {
+                      "at": "targetTurnEnd",
+                      "ability": "Constitution",
+                      "dc": "{spellDc}"
+                    },
+                    "saveCounter": {
+                      "successes": 3,
+                      "failures": 3,
+                      "onFail": {
+                        "conditions": [
+                          {
+                            "condition": "Petrified"
+                          }
+                        ]
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "violet",
+        "title": "7: Фиолетовый",
+        "props": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "cone",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Blinded",
+                  "ends": {
+                    "at": "sourceTurnStart",
+                    "turns": 1
+                  }
+                }
+              ],
+              "manual": "в начале следующего хода заклинателя испытание Мудрости: при провале существо переносится на другой план"
+            }
+          }
+        }
+      },
+      {
+        "key": "special",
+        "title": "8: Особый",
+        "props": {
+          "manual": "цель поражают два луча: бросьте 1d8 ещё дважды, 8 перебрасывайте"
+        }
+      }
+    ],
+    "manual": "по каждой цели бросьте 1d8, чтобы определить цвет луча"
+  },
+  "prismatic-wall": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 90,
+        "thickness": 1
+      },
+      "ends": {
+        "duration": {
+          "amount": 10,
+          "unit": "minute"
+        }
+      },
+      "manual": "семь слоёв (КБ 10, уничтожаются по слою от красного до фиолетового); при проходе — по слою Ловкость: красный Огонь, оранжевый Кислота, жёлтый Молния, зелёный Яд, голубой Холод (12d6, при успехе половина), синий — Обездвиженность и три испытания Выносливости до Окаменения, фиолетовый — Слепота и перенос на другой план; видящее стену существо в 20 фт: Выносливость, при провале Слепота на 1 минуту; Яркий свет 100 фт"
+    }
+  },
+  "produce-flame": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "programmed-illusion": null,
+  "project-image": null,
+  "protection-from-energy": null,
+  "protection-from-evil-and-good": null,
+  "protection-from-poison": null,
+  "purify-food-and-drink": null,
+  "quick-clothier": null,
+  "raise-dead": null,
+  "rary-s-telepathic-bond": null,
+  "ray-of-enfeeblement": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack", "save", "check"],
+            "ability": "Strength",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "damagePenalty",
+            "amount": "1d8",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack"],
+            "once": true,
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ray-of-frost": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "speed",
+            "add": -10,
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "ray-of-sickness": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Poisoned",
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "regenerate": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "spellHealing": true,
+      "turn": [
+        {
+          "at": "turnStart",
+          "whose": "target",
+          "heal": 1
+        }
+      ]
+    },
+    "ends": {
+      "spell": true
+    }
+  },
+  "reincarnate": null,
+  "remove-curse": null,
+  "resistance": null,
+  "resurrection": null,
+  "reverse-gravity": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 50
+      },
+      "triggers": ["created"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "manual": "существо или объект падает вверх до вершины Цилиндра (высота 100 фт) и парит там"
+        },
+        "success": {
+          "manual": "ухватилось за закреплённый объект в пределах досягаемости и не падает"
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "падение вверх до вершины Цилиндра, на потолке удар как при падении; по окончании заклинания существа падают вниз"
+    }
+  },
+  "revivify": {
+    "direct": {
+      "to": "target",
+      "targets": 1,
+      "heal": 1
+    }
+  },
+  "reweave-fate": {
+    "reaction": {
+      "on": "d20Test",
+      "timing": "afterRoll",
+      "ally": true,
+      "target": "ally",
+      "text": "Тест D20 провален: можно перебросить с Преимуществом и обязательно использовать новый результат"
+    },
+    "manual": "при успехе Теста D20 существо получает 6d10 Временных ПЗ"
+  },
+  "rope-trick": null,
+  "sacred-flame": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true
+      },
+      "ifText": "Цель не получает пользы от Укрытия наполовину и на три четверти"
+    }
+  },
+  "sanctuary": {
+    "reaction": {
+      "on": ["attacked", "spellTargeted"],
+      "timing": "beforeRoll",
+      "ally": true,
+      "target": "trigger",
+      "range": 30,
+      "text": "прежде чем выбрать защищённое существо целью атаки или урона заклинанием, нападающий проходит испытание Мудрости (СЛ заклинателя); при провале выбирает другую цель или теряет атаку или заклинание"
+    },
+    "manual": "не защищает от эффектов с областью",
+    "ends": {
+      "spell": true,
+      "onAction": ["attack", "castSpell", "dealDamage"]
+    }
+  },
+  "scorching-ray": {
+    "attack": {
+      "kind": "ranged",
+      "projectiles": {
+        "count": 3,
+        "perSlot": 1
+      },
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "scrying": null,
+  "searing-orb": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 10
+      },
+      "targets": "each",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Blinded",
+            "ends": {
+              "at": "targetTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "searing-smite": {
+    "direct": {
+      "to": "trigger",
+      "spellDamage": true,
+      "conditions": [
+        {
+          "condition": "searing-smite",
+          "title": "Жгучая кара",
+          "description": "В начале каждого своего хода цель получает урон Огнём и проходит испытание Выносливости; при успехе заклинание прекращает действовать.",
+          "ends": {
+            "spell": true,
+            "repeatSave": {
+              "at": "targetTurnStart",
+              "ability": "Constitution"
+            }
+          }
+        }
+      ],
+      "turn": [
+        {
+          "at": "turnStart",
+          "whose": "target",
+          "damage": [
+            {
+              "type": "fire",
+              "formula": "1d6+{perSlot:1d6}"
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "see-invisibility": null,
+  "seeming": null,
+  "sending": null,
+  "sequester": null,
+  "shapechange": null,
+  "shatter": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 10
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "manual": "У Конструкций Помеха к испытанию"
+  },
+  "shield": {
+    "reaction": {
+      "on": ["hit", "spellTargeted"],
+      "timing": "afterRoll",
+      "target": "self",
+      "acBonus": 5
+    },
+    "ends": {
+      "at": "sourceTurnStart",
+      "turns": 1
+    },
+    "manual": "Волшебная стрела не наносит вам урона"
+  },
+  "shield-of-faith": null,
+  "shillelagh": null,
+  "shining-smite": {
+    "direct": {
+      "to": "trigger",
+      "spellDamage": true,
+      "effects": [
+        {
+          "kind": "noInvisibility",
+          "ends": {
+            "spell": true
+          }
+        },
+        {
+          "kind": "attackedWithAdvantage",
+          "ends": {
+            "spell": true
+          }
+        }
+      ]
+    }
+  },
+  "shocking-grasp": {
+    "attack": {
+      "kind": "melee",
+      "hit": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "noOpportunityAttacks",
+            "ends": {
+              "at": "targetTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "silence": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "triggers": ["created", "enter"],
+      "direct": {
+        "conditions": [
+          {
+            "condition": "Deafened",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "effects": [
+          {
+            "kind": "resistance",
+            "damageTypes": ["thunder"],
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "kind": "noVerbalSpells",
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "silent-image": null,
+  "simbuls-synostodweomer": null,
+  "simulacrum": null,
+  "sleep": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 5
+      },
+      "targets": "each",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "at": "targetTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      },
+      "secondFail": {
+        "conditions": [
+          {
+            "condition": "Unconscious",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "sleet-storm": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 40
+      },
+      "obscured": "heavy",
+      "difficultTerrain": true,
+      "triggers": ["enter", "turnStart"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "conditions": [
+            {
+              "condition": "Prone"
+            }
+          ],
+          "manual": "Цель теряет Концентрацию"
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "slow": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cube",
+        "size": 40
+      },
+      "targets": 6,
+      "fail": {
+        "effects": [
+          {
+            "kind": "speed",
+            "multiply": 0.5,
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "ac",
+            "add": -2,
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "rollPenalty",
+            "rolls": ["save"],
+            "ability": "Dexterity",
+            "die": "2",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "noReactions",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "actionLimit",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "manual": "25% провала заклинания с Жестовым компонентом"
+  },
+  "songals-elemental-suffusion": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "emanation",
+        "size": 15
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Prone"
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "turn": [
+      {
+        "at": "turnStart",
+        "whose": "self",
+        "area": {
+          "shape": "emanation",
+          "size": 15
+        },
+        "save": {
+          "ability": "Dexterity",
+          "dc": "{spellDc}",
+          "targets": "each",
+          "exclude": {
+            "self": true
+          },
+          "fail": {
+            "spellDamage": true,
+            "conditions": [
+              {
+                "condition": "Prone"
+              }
+            ]
+          },
+          "success": {
+            "half": true
+          }
+        }
+      }
+    ]
+  },
+  "sorcerous-burst": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "manual": "Каждая 8 на d8 добавляет ещё d8 (не больше модификатора заклинательной характеристики)"
+      }
+    }
+  },
+  "spare-the-dying": null,
+  "speak-with-animals": null,
+  "speak-with-dead": null,
+  "speak-with-plants": null,
+  "spellfire-flare": {
+    "attack": {
+      "kind": "ranged",
+      "projectiles": {
+        "count": 1,
+        "perSlot": 1
+      },
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "manual": "Цель не получает пользы от Укрытия наполовину и на три четверти"
+  },
+  "spellfire-storm": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 20
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "Сотворение заклинания внутри требует испытания Выносливости; при провале заклинание рассеивается"
+    }
+  },
+  "spider-climb": null,
+  "spike-growth": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "difficultTerrain": true,
+      "triggers": ["enter"],
+      "direct": {
+        "spellDamage": true
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "spirit-guardians": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 15
+      },
+      "attachedTo": "caster",
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Wisdom",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "exclude": {
+          "self": true
+        },
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "direct": {
+        "effects": [
+          {
+            "kind": "speed",
+            "multiply": 0.5
+          }
+        ]
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "spirit-lantern": {
+    "options": [
+      {
+        "key": "life-drain",
+        "title": "Похищение жизни",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "range": 60,
+            "sight": true,
+            "targets": 1,
+            "fail": {
+              "spellDamage": true
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "undead-restore",
+        "title": "Восстановление нежити",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "spellHealing": true
+          }
+        }
+      },
+      {
+        "key": "ally-ward",
+        "title": "Защита союзника",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "effects": [
+              {
+                "kind": "attackedWithDisadvantage",
+                "ends": {
+                  "at": "sourceTurnStart",
+                  "turns": 1
+                }
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "spiritual-weapon": {
+    "attack": {
+      "kind": "melee",
+      "hit": {
+        "spellDamage": true
+      }
+    }
+  },
+  "staggering-smite": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "always": {
+        "spellDamage": true
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Stunned",
+            "ends": {
+              "at": "targetTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "starry-wisp": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "noInvisibility",
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "steel-wind-strike": {
+    "attack": {
+      "kind": "melee",
+      "projectiles": {
+        "count": 5
+      },
+      "hit": {
+        "spellDamage": true
+      }
+    },
+    "move": {
+      "distance": 5,
+      "teleport": true
+    }
+  },
+  "sticks-to-snakes": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "stinking-cloud": {
+    "zone": {
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "obscured": "heavy",
+      "triggers": ["turnStart"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "conditions": [
+            {
+              "condition": "Poisoned",
+              "ends": {
+                "at": "targetTurnEnd",
+                "turns": 1
+              }
+            }
+          ],
+          "effects": [
+            {
+              "kind": "actionLimit",
+              "ends": {
+                "at": "targetTurnEnd",
+                "turns": 1
+              }
+            }
+          ],
+          "manual": "Не может выполнять ни действие, ни Бонусное действие"
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "stone-shape": null,
+  "stoneskin": null,
+  "storm-of-vengeance": {
+    "zone": {
+      "area": {
+        "shape": "cylinder",
+        "size": 300
+      },
+      "triggers": ["created"],
+      "save": {
+        "ability": "Constitution",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true,
+          "conditions": [
+            {
+              "condition": "Deafened",
+              "ends": {
+                "spell": true
+              }
+            }
+          ]
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "rounds": {
+        "2": {
+          "direct": {
+            "damage": [
+              {
+                "type": "acid",
+                "formula": "4d6"
+              }
+            ]
+          }
+        },
+        "3": {
+          "save": {
+            "ability": "Dexterity",
+            "dc": "{spellDc}",
+            "targets": 6,
+            "fail": {
+              "damage": [
+                {
+                  "type": "lightning",
+                  "formula": "10d6"
+                }
+              ]
+            },
+            "success": {
+              "half": true
+            }
+          }
+        },
+        "4": {
+          "direct": {
+            "damage": [
+              {
+                "type": "bludgeoning",
+                "formula": "2d6"
+              }
+            ]
+          }
+        },
+        "5": {
+          "direct": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "1d6"
+              }
+            ]
+          }
+        },
+        "6": {
+          "direct": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "1d6"
+              }
+            ]
+          }
+        },
+        "7": {
+          "direct": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "1d6"
+              }
+            ]
+          }
+        },
+        "8": {
+          "direct": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "1d6"
+              }
+            ]
+          }
+        },
+        "9": {
+          "direct": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "1d6"
+              }
+            ]
+          }
+        },
+        "10": {
+          "direct": {
+            "damage": [
+              {
+                "type": "cold",
+                "formula": "1d6"
+              }
+            ]
+          }
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "difficultTerrain": true,
+      "obscured": "heavy"
+    }
+  },
+  "suggestion": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 30,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true,
+              "onDamage": true
+            }
+          }
+        ]
+      }
+    }
+  },
+  "summon-aberration": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-beast": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-celestial": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-construct": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-dinosaur": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-dragon": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-elemental": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-fey": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-fiend": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-plant": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "summon-undead": {
+    "summon": {
+      "initiative": "afterOwner"
+    }
+  },
+  "sunbeam": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "line",
+        "size": 60,
+        "width": 5
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Blinded",
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "sunburst": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 60
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Blinded",
+            "ends": {
+              "duration": {
+                "amount": 1,
+                "unit": "minute"
+              },
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "swift-quiver": {
+    "attack": {
+      "kind": "ranged",
+      "projectiles": {
+        "count": 2
+      },
+      "hit": {
+        "manual": "Урон боеприпаса как у немагического"
+      }
+    }
+  },
+  "sylune-s-viper": {
+    "attack": {
+      "kind": "ranged",
+      "range": {
+        "normal": 50
+      },
+      "hit": {
+        "damage": [
+          {
+            "type": "force",
+            "formula": "1d6+{perSlot:1d6}"
+          }
+        ],
+        "conditions": [
+          {
+            "condition": "Poisoned",
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          },
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "symbol": {
+    "options": [
+      {
+        "key": "pain",
+        "title": "Боль",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "sphere",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Incapacitated",
+                  "ends": {
+                    "duration": {
+                      "amount": 1,
+                      "unit": "minute"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "discord",
+        "title": "Раздор",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "sphere",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "effects": [
+                {
+                  "kind": "rollMode",
+                  "mode": "disadvantage",
+                  "rolls": ["attack", "check"],
+                  "ends": {
+                    "duration": {
+                      "amount": 1,
+                      "unit": "minute"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "death",
+        "title": "Смерть",
+        "props": {
+          "save": {
+            "ability": "Constitution",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "sphere",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "spellDamage": true
+            },
+            "success": {
+              "half": true
+            }
+          }
+        }
+      },
+      {
+        "key": "sleep",
+        "title": "Сон",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "sphere",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Unconscious",
+                  "ends": {
+                    "duration": {
+                      "amount": 10,
+                      "unit": "minute"
+                    },
+                    "onDamage": true
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "fear",
+        "title": "Страх",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "sphere",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Frightened",
+                  "ends": {
+                    "duration": {
+                      "amount": 1,
+                      "unit": "minute"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "key": "shock",
+        "title": "Шок",
+        "props": {
+          "save": {
+            "ability": "Wisdom",
+            "dc": "{spellDc}",
+            "area": {
+              "shape": "sphere",
+              "size": 60
+            },
+            "targets": "each",
+            "fail": {
+              "conditions": [
+                {
+                  "condition": "Stunned",
+                  "ends": {
+                    "duration": {
+                      "amount": 1,
+                      "unit": "minute"
+                    }
+                  }
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  "synaptic-static": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "rollPenalty",
+            "die": "1d6",
+            "rolls": ["attack", "check", "concentration"],
+            "ends": {
+              "duration": {
+                "amount": 1,
+                "unit": "minute"
+              },
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "tasha-s-bubbling-cauldron": null,
+  "tasha-s-hideous-laughter": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 30,
+      "sight": true,
+      "targets": 1,
+      "targetsPerSlot": 1,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Prone",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "onDamage"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "manual": "Повтор при уроне — с Преимуществом; успех любого повтора прекращает заклинание"
+  },
+  "telekinesis": {
+    "save": {
+      "ability": "Strength",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "maxSize": "Huge",
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Restrained",
+            "ends": {
+              "at": "sourceTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "telepathy": null,
+  "teleport": {
+    "manual": "Результат телепортации (1d100 по таблице осведомлённости) определяет Мастер; при неудаче — 3d10 урона Силой"
+  },
+  "teleportation-circle": null,
+  "tenser-s-floating-disk": null,
+  "thaumaturgy": null,
+  "thorn-whip": {
+    "attack": {
+      "kind": "melee",
+      "reach": 30,
+      "hit": {
+        "spellDamage": true,
+        "pull": 10
+      }
+    },
+    "manual": "Притянуть можно существо размером не больше Крупного"
+  },
+  "thunderclap": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "emanation",
+        "size": 5
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "spellDamage": true
+      }
+    }
+  },
+  "thunderous-smite": {
+    "save": {
+      "ability": "Strength",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "always": {
+        "spellDamage": true
+      },
+      "fail": {
+        "push": 10,
+        "conditions": [
+          {
+            "condition": "Prone"
+          }
+        ]
+      }
+    }
+  },
+  "thunderwave": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cube",
+        "size": 15
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "spellDamage": true,
+        "push": 10
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "time-stop": {
+    "manual": "Заклинатель совершает 1d4+1 ходов подряд; заклинание прекращается, если действие или эффект затрагивают другое существо"
+  },
+  "toll-the-dead": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "then": [
+          {
+            "if": "targetBelowMaxHp",
+            "damage": [
+              {
+                "type": "necrotic",
+                "formula": "1d12",
+                "replaces": true
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "manual": "Число костей d12 растёт вместе с d8 (2d12, 3d12, 4d12 на 5, 11, 17 уровне)"
+  },
+  "tongues": null,
+  "tortoise-shell": null,
+  "transfix": {
+    "save": {
+      "ability": "Charisma",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Charmed",
+            "ends": {
+              "spell": true
+            }
+          },
+          {
+            "condition": "Incapacitated",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "damage": [
+              {
+                "type": "psychic",
+                "formula": "4d8+{perSlot:1d8}"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "transport-via-plants": null,
+  "tree-stride": null,
+  "true-polymorph": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 30,
+      "sight": true,
+      "targets": 1,
+      "fail": {}
+    }
+  },
+  "true-resurrection": null,
+  "true-seeing": null,
+  "true-strike": null,
+  "tsunami": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 300,
+        "thickness": 50
+      },
+      "triggers": ["created"],
+      "save": {
+        "ability": "Strength",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "drift": {
+        "distance": 50,
+        "at": "turnStart"
+      },
+      "rounds": {
+        "2": {
+          "save": {
+            "ability": "Strength",
+            "dc": "{spellDc}",
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "bludgeoning",
+                  "formula": "5d10"
+                }
+              ]
+            }
+          }
+        },
+        "3": {
+          "save": {
+            "ability": "Strength",
+            "dc": "{spellDc}",
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "bludgeoning",
+                  "formula": "4d10"
+                }
+              ]
+            }
+          }
+        },
+        "4": {
+          "save": {
+            "ability": "Strength",
+            "dc": "{spellDc}",
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "bludgeoning",
+                  "formula": "3d10"
+                }
+              ]
+            }
+          }
+        },
+        "5": {
+          "save": {
+            "ability": "Strength",
+            "dc": "{spellDc}",
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "bludgeoning",
+                  "formula": "2d10"
+                }
+              ]
+            }
+          }
+        },
+        "6": {
+          "save": {
+            "ability": "Strength",
+            "dc": "{spellDc}",
+            "targets": "each",
+            "fail": {
+              "damage": [
+                {
+                  "type": "bludgeoning",
+                  "formula": "1d10"
+                }
+              ]
+            }
+          }
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "uncertain-footing": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 120,
+      "sight": true,
+      "targets": 3,
+      "fail": {
+        "effects": [
+          {
+            "kind": "speed",
+            "multiply": 0.5,
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          },
+          {
+            "kind": "actionLimit",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ],
+        "manual": "Не может выполнять действие Рывок"
+      }
+    }
+  },
+  "unseen-servant": null,
+  "vampiric-touch": {
+    "attack": {
+      "kind": "melee",
+      "hit": {
+        "spellDamage": true,
+        "drain": {
+          "heal": 0.5
+        }
+      }
+    }
+  },
+  "vicious-mockery": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "rollMode",
+            "mode": "disadvantage",
+            "rolls": ["attack"],
+            "once": true,
+            "ends": {
+              "at": "targetTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      }
+    }
+  },
+  "vision-of-elapsing-eons": {
+    "save": {
+      "ability": "Intelligence",
+      "dc": "{spellDc}",
+      "range": 120,
+      "sight": true,
+      "targets": 1,
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Paralyzed",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "save": {
+              "ability": "Intelligence",
+              "dc": "{spellDc}",
+              "fail": {
+                "conditions": [
+                  {
+                    "condition": "Exhaustion",
+                    "levels": 1
+                  }
+                ]
+              },
+              "success": {
+                "removeConditions": ["Paralyzed"]
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "vitriolic-sphere": {
+    "save": {
+      "ability": "Dexterity",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 20
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true,
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "once": true,
+            "damage": [
+              {
+                "type": "acid",
+                "formula": "5d4"
+              }
+            ]
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "void-star": {
+    "attack": {
+      "kind": "ranged",
+      "hit": {
+        "spellDamage": true,
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "once": true,
+            "damage": [
+              {
+                "type": "necrotic",
+                "formula": "3d12+{perSlot:1d12}"
+              }
+            ],
+            "drainHeal": true
+          }
+        ]
+      },
+      "miss": {
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "once": true,
+            "damage": [
+              {
+                "type": "necrotic",
+                "formula": "3d12+{perSlot:1d12}"
+              }
+            ],
+            "drainHeal": true
+          }
+        ]
+      }
+    }
+  },
+  "wail-of-the-banshee": {
+    "direct": {
+      "to": "target",
+      "targets": 10,
+      "instantDeath": {
+        "maxHp": 50
+      }
+    },
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "targets": 10,
+      "ifText": "У цели больше 50 ПЗ",
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Deafened",
+            "ends": {
+              "duration": {
+                "amount": 1,
+                "unit": "hour"
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "wall-of-fire": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 60,
+        "thickness": 1
+      },
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "wall-of-force": null,
+  "wall-of-ice": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 100,
+        "thickness": 1
+      },
+      "triggers": ["created"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    },
+    "manual": "При разрушении участка стены — ледяной воздух: Выносливость, 5d6+2d6 за круг Холодом при провале"
+  },
+  "wall-of-stone": null,
+  "wall-of-thorns": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 60,
+        "thickness": 5
+      },
+      "obscured": "heavy",
+      "difficultTerrain": true,
+      "triggers": ["created", "enter", "turnEnd"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "wardaway": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "range": 60,
+      "sight": true,
+      "targets": 1,
+      "exclude": {
+        "creatureTypes": ["construct", "undead"]
+      },
+      "fail": {
+        "spellDamage": true,
+        "effects": [
+          {
+            "kind": "speed",
+            "multiply": 0.5,
+            "ends": {
+              "at": "sourceTurnStart",
+              "turns": 1
+            }
+          },
+          {
+            "kind": "actionLimit",
+            "ends": {
+              "at": "targetTurnEnd",
+              "turns": 1
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "warding-bond": null,
+  "water-breathing": null,
+  "water-walk": null,
+  "waves-of-exhaustion": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "cone",
+        "size": 60
+      },
+      "targets": "each",
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Exhaustion",
+            "levels": 1,
+            "ends": {
+              "spell": true
+            }
+          }
+        ]
+      }
+    },
+    "manual": "Утомление от заклинания не выше 4-й степени"
+  },
+  "web": {
+    "zone": {
+      "area": {
+        "shape": "cube",
+        "size": 20
+      },
+      "difficultTerrain": true,
+      "obscured": "light",
+      "triggers": ["enter", "turnStart"],
+      "save": {
+        "ability": "Dexterity",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "conditions": [
+            {
+              "condition": "Restrained",
+              "ends": {
+                "spell": true,
+                "escape": {
+                  "ability": "Strength",
+                  "skill": "Athletics",
+                  "dc": "{spellDc}"
+                }
+              }
+            }
+          ]
+        }
+      },
+      "ends": {
+        "spell": true
+      },
+      "manual": "Паутина горюча: 5-футовый Куб в огне сгорает за 1 раунд, нанося 2d4 Огнём существам, начинающим ход в огне"
+    }
+  },
+  "weird": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 30
+      },
+      "targets": "each",
+      "exclude": {
+        "allies": true
+      },
+      "fail": {
+        "spellDamage": true,
+        "conditions": [
+          {
+            "condition": "Frightened",
+            "ends": {
+              "spell": true
+            }
+          }
+        ],
+        "turn": [
+          {
+            "at": "turnEnd",
+            "whose": "target",
+            "save": {
+              "ability": "Wisdom",
+              "dc": "{spellDc}",
+              "fail": {
+                "damage": [
+                  {
+                    "type": "psychic",
+                    "formula": "5d10"
+                  }
+                ]
+              },
+              "success": {
+                "removeConditions": ["Frightened"]
+              }
+            }
+          }
+        ]
+      },
+      "success": {
+        "half": true
+      }
+    }
+  },
+  "wind-walk": null,
+  "wind-wall": {
+    "zone": {
+      "area": {
+        "shape": "wall",
+        "size": 50,
+        "thickness": 1
+      },
+      "triggers": ["created"],
+      "save": {
+        "ability": "Strength",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "fail": {
+          "spellDamage": true
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "wish": null,
+  "witch-bolt": {
+    "options": [
+      {
+        "key": "attack",
+        "title": "Атака заклинанием",
+        "props": {
+          "attack": {
+            "kind": "ranged",
+            "hit": {
+              "spellDamage": true
+            }
+          }
+        }
+      },
+      {
+        "key": "bolt",
+        "title": "Разряд Бонусным действием",
+        "props": {
+          "direct": {
+            "to": "target",
+            "targets": 1,
+            "damage": [
+              {
+                "type": "lightning",
+                "formula": "1d12"
+              }
+            ],
+            "manual": "Бонусное действие, в последующие ходы; без броска атаки"
+          }
+        }
+      }
+    ]
+  },
+  "wither-and-bloom": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "sphere",
+        "size": 10
+      },
+      "targets": "each",
+      "fail": {
+        "spellDamage": true
+      },
+      "success": {
+        "half": true
+      }
+    },
+    "manual": "Одно существо в области может потратить Кость здоровья и восстановить ПЗ"
+  },
+  "word-of-radiance": {
+    "save": {
+      "ability": "Constitution",
+      "dc": "{spellDc}",
+      "area": {
+        "shape": "emanation",
+        "size": 5
+      },
+      "targets": "each",
+      "sight": true,
+      "exclude": {
+        "self": true
+      },
+      "fail": {
+        "spellDamage": true
+      }
+    }
+  },
+  "word-of-recall": null,
+  "wrathful-smite": {
+    "save": {
+      "ability": "Wisdom",
+      "dc": "{spellDc}",
+      "targets": 1,
+      "always": {
+        "spellDamage": true
+      },
+      "fail": {
+        "conditions": [
+          {
+            "condition": "Frightened",
+            "ends": {
+              "spell": true,
+              "repeatSave": {
+                "at": "targetTurnEnd"
+              }
+            }
+          }
+        ]
+      }
+    }
+  },
+  "yolande-s-regal-presence": {
+    "zone": {
+      "area": {
+        "shape": "emanation",
+        "size": 10
+      },
+      "attachedTo": "caster",
+      "triggers": ["enter", "turnEnd"],
+      "save": {
+        "ability": "Wisdom",
+        "dc": "{spellDc}",
+        "targets": "each",
+        "sight": true,
+        "exclude": {
+          "self": true
+        },
+        "fail": {
+          "spellDamage": true,
+          "push": 10,
+          "conditions": [
+            {
+              "condition": "Prone"
+            }
+          ]
+        },
+        "success": {
+          "half": true
+        }
+      },
+      "ends": {
+        "spell": true
+      }
+    }
+  },
+  "zone-of-amicability": null,
+  "zone-of-truth": null
+}

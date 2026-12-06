@@ -28,6 +28,21 @@ export class Campaign extends TimestampedEntity {
 	@Field()
 	critRule: string;
 
+	/** застигнутые врасплох: disadvantage — помеха к Инициативе (2024), skipTurn — пропуск первого хода (2014) */
+	@Column({length: 16, default: 'disadvantage'})
+	@Field()
+	surpriseRule: string;
+
+	/** ПЗ существ в сцене: бросаются по формуле блока параметров у каждого, а не среднее */
+	@Column({default: false})
+	@Field()
+	rollMonsterHp: boolean;
+
+	/** пачка одинаковых существ ходит с одной Инициативой; иначе у каждого своя */
+	@Column({default: true})
+	@Field()
+	groupInitiative: boolean;
+
 	/** код подключения: игрок вводит его в своём бланке */
 	@Index({unique: true})
 	@Column({length: 8})

@@ -50,7 +50,7 @@ const CASTING_TIMES: Record<string, string> = {
 	'24h': '24 часа',
 };
 
-const DAMAGE_TYPES: Record<string, string> = {
+export const DAMAGE_TYPES: Record<string, string> = {
 	acid: 'Кислота',
 	bludgeoning: 'Дробящий',
 	cold: 'Холод',

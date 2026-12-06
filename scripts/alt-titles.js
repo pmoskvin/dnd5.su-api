@@ -31,6 +31,7 @@ const ENTITIES = {
 			'next.dnd.su': 'bestiary',
 			'5e14.dnd.su': 'bestiary',
 			'ruleholder.com': 'monsters',
+			'dndvault.ru': 'monsters',
 		},
 	},
 	items: {
@@ -72,6 +73,7 @@ const ENTITIES = {
 		table: 'origin',
 		json: false,
 		sources: {
+			'dndvault.ru': 'backgrounds',
 			'ruleholder.com': 'backgrounds',
 		},
 	},
@@ -145,10 +147,42 @@ async function readPiece(origin, section) {
 
 const SLUG_WORDS = /[^a-z0-9]+/g;
 
+/**
+ * У чудовищ dndvault нет страницы списка (/monsters — 404), но /monsters/<N> переадресует на запись:
+ * перебираем номера подряд, пока не встретится 5 пропусков; названия — из <title>«Русское (English) | DnD Vault».
+ */
+async function readVaultById(origin, section) {
+	const out = [];
+	for (let id = 1, misses = 0; misses < 5 && id < 5000; id += 1) {
+		let html;
+		try {
+			html = await get(`${origin}/${section}/${id}`);
+		} catch {
+			misses += 1;
+			continue;
+		}
+		misses = 0;
+		const title = (html.match(/<title>([^<]*)<\/title>/) || [])[1] || '';
+		const match = title.replace(/\s*\|\s*DnD Vault\s*$/, '').match(/^(.+?)\s*\(([^()]+)\)\s*$/);
+		if (match) out.push({ru: match[1].trim(), en: match[2].trim()});
+	}
+	return out;
+}
+
 async function readVault(origin, section) {
+	if (section === 'monsters') return readVaultById(origin, section);
 	const html = await get(`${origin}/${section}`);
-	const pattern = new RegExp(`href="/${section}/[0-9]+-([a-z0-9-]+)"[^>]*>([^<]{2,80})`, 'g');
-	return [...html.matchAll(pattern)].map((match) => ({ru: match[2].trim(), en: match[1].replace(/-/g, ' ')}));
+	const pattern = new RegExp(`href="/${section}/[0-9]+-([a-z0-9-]+)"[^>]*>([\\s\\S]*?)</a>`, 'g');
+	return [...html.matchAll(pattern)]
+		.map((match) => ({
+			ru: match[2]
+				.replace(/<[^>]+>/g, ' ')
+				.replace(/\s*\([A-Za-z0-9]{2,8}\)\s*$/, '')
+				.replace(/\s+/g, ' ')
+				.trim(),
+			en: match[1].replace(/-/g, ' '),
+		}))
+		.filter((item) => item.ru.length >= 2 && item.ru.length <= 80);
 }
 
 /**
@@ -186,14 +220,20 @@ async function readRuleholder(origin, section) {
 			const p = inner.match(/<p[^>]*>([^<]+)</);
 			let ru = h3 && h3[1].trim();
 			if (!ru) {
-				const spans = [...inner.matchAll(/<span([^>]*)>([^<]+)/g)]
-					.filter((span) => !/sr-only/.test(span[1]) && /[а-яё]/i.test(span[2]));
+				const spans = [...inner.matchAll(/<span([^>]*)>([^<]+)/g)].filter(
+					(span) => !/sr-only/.test(span[1]) && /[а-яё]/i.test(span[2]),
+				);
 				ru = spans.length ? spans[spans.length - 1][2].trim() : null;
 			}
 			const json = embedded.get(match[1]);
 			if (!ru) ru = json?.name;
 			if (!ru) continue;
-			const en = p ? p[1].trim().replace(/&#x27;|&apos;/g, "'").replace(/&amp;/g, '&') : json?.en;
+			const en = p
+				? p[1]
+						.trim()
+						.replace(/&#x27;|&apos;/g, "'")
+						.replace(/&amp;/g, '&')
+				: json?.en;
 			if (en) {
 				out.push({ru, en});
 			} else {
@@ -212,7 +252,9 @@ async function loadSource(name, section, refresh) {
 	if (!refresh && fs.existsSync(file)) return JSON.parse(fs.readFileSync(file, 'utf8'));
 
 	const reader = READERS[name];
-	const read = {ttg: readTtg, next: readNext, piece: readPiece, vault: readVault, ruleholder: readRuleholder}[reader.kind];
+	const read = {ttg: readTtg, next: readNext, piece: readPiece, vault: readVault, ruleholder: readRuleholder}[
+		reader.kind
+	];
 	const list = (await read(reader.origin, section)).filter((item) => item.ru && item.en);
 	fs.writeFileSync(file, JSON.stringify(list, null, '\t'), 'utf8');
 	console.log(`${name}/${section}: ${list.length} записей`);
@@ -353,7 +395,9 @@ async function main() {
 	const out = path.join(target, `Альтернативные названия — ${kind}${book ? ` ${book}` : ''} ${stamp}.sql`);
 	fs.writeFileSync(out, lines.join('\n') + '\n', 'utf8');
 
-	console.log(`записей: ${rows.length}, с новыми названиями: ${updates.length}, без пары в источниках: ${missing.length}`);
+	console.log(
+		`записей: ${rows.length}, с новыми названиями: ${updates.length}, без пары в источниках: ${missing.length}`,
+	);
 	for (const update of updates) console.log(`  ${update.title}: ${update.added.join(', ')}`);
 	if (missing.length) console.log(`не нашлись: ${missing.join('; ')}`);
 	console.log(`SQL: ${out}`);

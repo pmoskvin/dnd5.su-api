@@ -6,9 +6,13 @@ import {Service} from 'typedi';
 import {Any} from '../Any';
 import {Campaign} from '../entity/campaign/Campaign';
 import {CampaignTransfer, TRANSFER_KINDS, TransferKind} from '../entity/campaign/CampaignTransfer';
+import {CombatLog} from '../entity/campaign/CombatLog';
+import {CombatRequest} from '../entity/campaign/CombatRequest';
+import {Encounter} from '../entity/campaign/Encounter';
 import {CharacterSheet} from '../entity/character/CharacterSheet';
 import {User} from '../entity/User';
 import {Context} from '../lib/context.interface';
+import {refreshRunningEncounter} from '../lib/encounter-roster';
 import {publishCampaignChange} from '../lib/sheet-events';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
@@ -50,6 +54,9 @@ class CampaignInfo {
 
 	@Field()
 	critRule: string;
+
+	@Field()
+	surpriseRule: string;
 }
 
 /** компания глазами игрока: участники без подробностей и передачи его бланка */
@@ -163,6 +170,7 @@ export class CampaignResolver {
 				description: campaign.description,
 				masterName: master?.nickname || MASTER_NAME,
 				critRule: campaign.critRule,
+				surpriseRule: campaign.surpriseRule,
 			},
 			members: await this.members(sheets, false),
 			incoming,
@@ -193,12 +201,18 @@ export class CampaignResolver {
 		@Arg('title') title: string,
 		@Arg('description', () => String, {nullable: true}) description: string | null,
 		@Arg('critRule', () => String, {nullable: true}) critRule: string | null,
+		@Arg('surpriseRule', () => String, {nullable: true}) surpriseRule: string | null,
+		@Arg('rollMonsterHp', () => Boolean, {nullable: true}) rollMonsterHp: boolean | null,
+		@Arg('groupInitiative', () => Boolean, {nullable: true}) groupInitiative: boolean | null,
 		@Ctx() {user}: Context,
 	) {
 		const campaign = await this.findMastered(id, user!.id);
 		campaign.title = this.cleanTitle(title);
 		campaign.description = description?.trim() || undefined;
 		if (critRule) campaign.critRule = critRule === 'max' ? 'max' : 'double';
+		if (surpriseRule) campaign.surpriseRule = surpriseRule === 'skipTurn' ? 'skipTurn' : 'disadvantage';
+		if (rollMonsterHp != null) campaign.rollMonsterHp = rollMonsterHp;
+		if (groupInitiative != null) campaign.groupInitiative = groupInitiative;
 		await campaign.save();
 		await this.notify(campaign);
 		return campaign;
@@ -220,6 +234,13 @@ export class CampaignResolver {
 		const userIds = await this.memberUserIds(campaign);
 		await CharacterSheet.update({campaignId: id}, {campaignId: null as any});
 		await CampaignTransfer.delete({campaignId: id});
+		const encounters = await Encounter.find({where: {campaignId: id}, select: {id: true}});
+		const encounterIds = encounters.map((encounter) => encounter.id);
+		if (encounterIds.length) {
+			await CombatLog.delete({encounterId: In(encounterIds)});
+			await CombatRequest.delete({encounterId: In(encounterIds)});
+		}
+		await Encounter.delete({campaignId: id});
 		await campaign.remove();
 		publishCampaignChange(userIds, id);
 		return true;
@@ -234,6 +255,7 @@ export class CampaignResolver {
 		const previous = sheet.campaignId;
 		await CharacterSheet.update({id: sheetId}, {campaignId: campaign.id});
 		if (previous && previous !== campaign.id) await this.leave(sheetId, previous);
+		await refreshRunningEncounter(campaign.id);
 		await this.notify(campaign);
 		const master = await User.findOne({where: {id: campaign.masterId}});
 		return {
@@ -242,6 +264,7 @@ export class CampaignResolver {
 			description: campaign.description,
 			masterName: master?.nickname || MASTER_NAME,
 			critRule: campaign.critRule,
+			surpriseRule: campaign.surpriseRule,
 		};
 	}
 
@@ -362,6 +385,7 @@ export class CampaignResolver {
 	private async leave(sheetId: string, campaignId: string) {
 		await CharacterSheet.update({id: sheetId}, {campaignId: null as any});
 		await CampaignTransfer.update({toSheetId: sheetId, campaignId, status: 'pending'}, {status: 'declined'});
+		await refreshRunningEncounter(campaignId);
 		await this.notifyById(campaignId);
 	}
 

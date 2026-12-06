@@ -20,7 +20,10 @@ function forEachStream(callback: (stream: Response) => void) {
 
 function updateHeartbeat() {
 	if (streams.size && !heartbeat) {
-		heartbeat = setInterval(() => forEachStream((stream) => stream.write('event: ping\ndata: {}\n\n')), HEARTBEAT_INTERVAL);
+		heartbeat = setInterval(
+			() => forEachStream((stream) => stream.write('event: ping\ndata: {}\n\n')),
+			HEARTBEAT_INTERVAL,
+		);
 	} else if (!streams.size && heartbeat) {
 		clearInterval(heartbeat);
 		heartbeat = undefined;
@@ -43,6 +46,12 @@ export function publishSheetChange(userIds: string[], event: SheetEvent) {
 /** в компании что-то изменилось: передача, состав, бланк участника; клиент перечитывает компанию */
 export function publishCampaignChange(userIds: string[], campaignId: string) {
 	const message = `event: campaign\ndata: ${JSON.stringify({campaignId})}\n\n`;
+	new Set(userIds).forEach((userId) => streams.get(userId)?.forEach((stream) => stream.write(message)));
+}
+
+/** бой компании изменился: клиент перечитывает сцену */
+export function publishEncounterChange(userIds: string[], campaignId: string, encounterId: string) {
+	const message = `event: encounter\ndata: ${JSON.stringify({campaignId, encounterId})}\n\n`;
 	new Set(userIds).forEach((userId) => streams.get(userId)?.forEach((stream) => stream.write(message)));
 }
 

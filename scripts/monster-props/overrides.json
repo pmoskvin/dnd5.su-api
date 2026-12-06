@@ -1,0 +1,1220 @@
+{
+	"792c8315-68bf-5297-822f-596f5336e5fb": {
+		"reaction": {
+			"on": "attacked",
+			"timing": "beforeRoll",
+			"range": 60,
+			"target": "trigger",
+			"redirect": "other",
+			"text": "другое существо находится в пределах дистанции этой атаки; новая цель — ближайшее к атакующему существо, кроме амницу и атакующего"
+		},
+		"save": {
+			"ability": "Wisdom",
+			"dc": 19,
+			"targets": 1,
+			"fail": {},
+			"success": {},
+			"immuneOnSuccess": {
+				"amount": 24,
+				"unit": "hour"
+			}
+		}
+	},
+	"6a516797-9ee1-55cb-85eb-2624b909ff17": {
+		"reaction": {
+			"on": "attacked",
+			"timing": "afterRoll",
+			"ally": true,
+			"range": 10,
+			"target": "ally",
+			"acBonus": 4,
+			"text": "цель атаки (ближнего боя или дистанционной) — существо под защитой ангела (Защитные узы)"
+		},
+		"uses": [
+			{
+				"traits": [
+					"2ffc5443-cc1a-5964-8e50-054c5bbbc9ce"
+				],
+				"target": "trigger",
+				"if": {
+					"text": "атакующий в зоне досягаемости ангела"
+				}
+			}
+		]
+	},
+	"03e3a5a3-5412-48bb-a43d-bdc222647fd9": {
+		"cast": [
+			{
+				"spell": "counterspell"
+			}
+		],
+		"castVia": "54b1a82f-4986-427f-b835-6e9bcdcbb9d9",
+		"reaction": {
+			"on": "spellCast",
+			"timing": "beforeRoll",
+			"target": "trigger"
+		},
+		"castRider": {
+			"fail": {
+				"conditions": [
+					{
+						"condition": "ArchHagCurse",
+						"title": "Проклятие скороговорки",
+						"ends": {
+							"at": "targetTurnEnd",
+							"turns": 1
+						},
+						"effects": [
+							{
+								"kind": "noVerbalSpells"
+							}
+						],
+						"description": "Не может творить заклинания со Словесным компонентом и говорит противоположное тому, что хочет сказать."
+					}
+				]
+			}
+		}
+	},
+	"2b408862-d2af-475a-ba6f-8999858b4a7e": {
+		"reaction": {
+			"on": [
+				"bloodied",
+				"damaged"
+			],
+			"timing": "afterDamage",
+			"damageTypes": [
+				"slashing",
+				"lightning"
+			]
+		},
+		"split": {
+			"count": 2,
+			"sizeStep": 1,
+			"hpShare": 0.5,
+			"sizes": [
+				"Medium",
+				"Large"
+			],
+			"minHp": 10
+		}
+	},
+	"aaf6d257-b483-5fed-8cd0-18a3384430fb": {
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"range": 10,
+			"reduceDamage": "1d10+3",
+			"text": "попали по связанному заклинателю в пределах 10 футов от зверя; урон снижается у заклинателя"
+		}
+	},
+	"62718cf3-b4c3-57ac-8609-354aca47cf8f": {
+		"reaction": {
+			"on": "grabbed",
+			"timing": "afterRoll",
+			"text": "метла неподвижна, и существо хватает её"
+		},
+		"contest": {
+			"self": {
+				"ability": "Dexterity"
+			},
+			"target": [
+				{
+					"ability": "Strength"
+				}
+			],
+			"win": {
+				"uses": [
+					{
+						"traits": [
+							"1b8df8fd-0bca-5410-8165-9ccf87bfd0e3"
+						],
+						"count": 1,
+						"target": "trigger",
+						"if": "advantage"
+					}
+				]
+			}
+		}
+	},
+	"bbe89abb-6c68-481c-9c0e-b9e4e4bf8c9e": {
+		"reaction": {
+			"on": "turnStart",
+			"timing": "beforeRoll",
+			"sight": true,
+			"range": 30,
+			"target": "trigger",
+			"text": "существо начинает ход в пределах 30 футов и видит дьявола"
+		},
+		"save": {
+			"ability": "Wisdom",
+			"dc": 15,
+			"targets": 1,
+			"fail": {
+				"conditions": [
+					{
+						"condition": "Frightened",
+						"ends": {
+							"at": "targetTurnEnd",
+							"turns": 1
+						}
+					}
+				]
+			},
+			"success": {},
+			"immuneOnSuccess": {
+				"amount": 24,
+				"unit": "hour"
+			}
+		}
+	},
+	"38795509-24ce-492b-96c9-e6778a6b1459": {
+		"variant": "Глина",
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage",
+			"target": "trigger"
+		},
+		"options": [
+			{
+				"key": "attack",
+				"title": "Атака Крушащим ударом",
+				"props": {
+					"uses": [
+						{
+							"traits": [
+								"a649db58-fafc-45f2-a7f3-23ba3e11b215"
+							],
+							"target": "trigger"
+						}
+					]
+				}
+			},
+			{
+				"key": "move",
+				"title": "Перемещение к существу (если атаковать нельзя)",
+				"props": {
+					"move": {
+						"distance": "halfSpeed",
+						"towardTarget": true,
+						"noOpportunity": true
+					}
+				}
+			}
+		]
+	},
+	"1e0201a8-167c-5cb6-83fc-cc7171474dda": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterDamage",
+			"target": "trigger"
+		},
+		"uses": [
+			{
+				"traits": [
+					"b3aaf4fb-3351-5635-895b-e31acd9669f8",
+					"ad42dc8c-8411-5814-8a93-e4065b69b534"
+				],
+				"count": 1
+			}
+		]
+	},
+	"7323d695-02d4-4e3c-a7e6-e59ba2ad88f0": {
+		"recharge": 4,
+		"reaction": {
+			"on": "d20Test",
+			"timing": "afterRoll",
+			"sight": true,
+			"d20Modify": {
+				"rollAndChoose": true
+			},
+			"text": "Тест D20 проходит циклоп или союзник, которого он видит"
+		}
+	},
+	"5030f050-e218-5fe9-8813-4bcaf95efbce": {
+		"perDay": 3,
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"negateDamage": true
+		}
+	},
+	"a52c2e33-051e-5e8f-870f-65036afb06c1": {
+		"perDay": 2,
+		"reaction": {
+			"on": "other",
+			"timing": "afterDamage",
+			"sight": true,
+			"range": 60,
+			"target": "trigger",
+			"text": "Таламра наносит урон существу в пределах 60 футов, которое видит"
+		},
+		"save": {
+			"ability": "Dexterity",
+			"dc": 14,
+			"targets": 1,
+			"fail": {
+				"damage": [
+					{
+						"type": "fire",
+						"formula": "3d10"
+					}
+				]
+			},
+			"success": {
+				"half": true
+			}
+		}
+	},
+	"6095eb61-5815-4794-a25f-300a296f9312": {
+		"perDay": 1,
+		"reaction": {
+			"on": "damaged",
+			"timing": "beforeDamage",
+			"damageTypes": [
+				"thunder",
+				"acid",
+				"lightning",
+				"fire",
+				"cold"
+			],
+			"halveDamage": true
+		},
+		"tempHp": 10
+	},
+	"d26b75fc-55ae-5c28-8b1a-6053efe5c3fe": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterDamage",
+			"target": "trigger",
+			"text": "по скоплению попала атака"
+		},
+		"move": {
+			"distance": "speed",
+			"towardTarget": true,
+			"noOpportunity": true
+		},
+		"uses": [
+			{
+				"traits": [
+					"b93cbcf4-9d2b-509e-8b5c-195bfd1cdb47"
+				],
+				"count": 1,
+				"target": "trigger",
+				"if": {
+					"text": "перемещение закончилось в пределах 5 футов от атакующего"
+				}
+			}
+		]
+	},
+	"e804ee3f-7201-4368-a6d7-75c2354c3fec": {
+		"perDay": 1,
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage",
+			"text": "существо получает урон под водой"
+		},
+		"move": {
+			"distance": "speed",
+			"mode": "swim"
+		},
+		"zone": {
+			"area": {
+				"shape": "cube",
+				"size": 10
+			},
+			"obscured": "heavy",
+			"ends": {
+				"duration": {
+					"amount": 1,
+					"unit": "minute"
+				}
+			}
+		}
+	},
+	"e6a85ab0-250a-467e-959e-1074c1f0b5ab": {
+		"perDay": 1,
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage",
+			"text": "существо получает урон под водой"
+		},
+		"move": {
+			"distance": "speed",
+			"mode": "swim"
+		},
+		"zone": {
+			"area": {
+				"shape": "cube",
+				"size": 15
+			},
+			"obscured": "heavy",
+			"ends": {
+				"duration": {
+					"amount": 1,
+					"unit": "minute"
+				}
+			}
+		}
+	},
+	"6378f377-6a00-4cb6-92d2-34ac2059d5d2": {
+		"reaction": {
+			"on": "attacked",
+			"timing": "beforeRoll",
+			"sight": true,
+			"target": "self",
+			"redirect": "swapWithAlly",
+			"text": "существо, которое видит гоблин, совершает бросок атаки по нему; союзник Небольшого или Среднего размера в пределах 5 футов"
+		}
+	},
+	"560b16ae-0139-458f-afc5-2b1b0a1c1359": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterRoll",
+			"sight": true,
+			"target": "trigger",
+			"forceMiss": true
+		},
+		"save": {
+			"ability": "Wisdom",
+			"dc": 13,
+			"targets": 1,
+			"fail": {}
+		}
+	},
+	"083f5b8b-892c-5a3f-899f-9736c2dcd5a2": {
+		"reaction": {
+			"on": "allyAttacked",
+			"timing": "afterRoll",
+			"range": 15,
+			"acBonus": 3,
+			"text": "гоблин или его союзник в радиусе 15 футов становится целью атаки"
+		}
+	},
+	"fa7268b0-a68b-5b23-89c4-b8cc2818ea36": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "beforeDamage",
+			"damageTypes": [
+				"bludgeoning"
+			],
+			"reduceDamage": 100,
+			"text": "урон от падения"
+		}
+	},
+	"2eb68452-8dcb-54f9-8d1c-9c1ea9a78bcc": {
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"attackKind": "ranged",
+			"reduceDamage": "1d10+27",
+			"catchAmmo": true
+		}
+	},
+	"7b608438-99a5-534a-89c9-d77ef712417a": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage"
+		},
+		"move": {
+			"distance": "speed",
+			"mode": "fly",
+			"noOpportunity": true
+		}
+	},
+	"986f7435-7694-568b-84e8-6ea7c99c1aca": {
+		"reaction": {
+			"on": "missed",
+			"timing": "afterRoll",
+			"attackKind": "melee",
+			"sight": true,
+			"target": "trigger",
+			"text": "существо, которое Джалестр видит, промахивается по нему атакой ближнего боя"
+		},
+		"uses": [
+			{
+				"traits": [
+					"2524fc76-5753-5ff5-8629-afb224561872",
+					"ecb6aa34-41e9-5989-8e51-09ae418e48d5"
+				],
+				"count": 1,
+				"target": "trigger",
+				"extraDamage": [
+					{
+						"type": [
+							"slashing",
+							"piercing"
+						],
+						"formula": 4
+					}
+				]
+			}
+		]
+	},
+	"27227e48-a5a1-40bd-b703-d2f9aad8890c": {
+		"reaction": {
+			"on": "missed",
+			"timing": "afterRoll",
+			"attackKind": "melee",
+			"target": "trigger",
+			"text": "промах броском атаки оружием в ближнем бою"
+		},
+		"save": {
+			"ability": "Strength",
+			"dc": 11,
+			"targets": 1,
+			"fail": {
+				"effects": [
+					{
+						"kind": "weaponStuck",
+						"ends": {
+							"escape": {
+								"ability": "Strength",
+								"skill": "athletics",
+								"dc": 11
+							}
+						}
+					}
+				],
+				"conditions": [
+					{
+						"condition": "Grappled",
+						"grapple": {
+							"escapeDc": 11
+						},
+						"if": {
+							"text": "цель не хочет или не может отпустить оружие"
+						},
+						"ends": {
+							"escape": {
+								"ability": "Strength",
+								"skill": "athletics",
+								"dc": 11
+							}
+						}
+					}
+				]
+			}
+		}
+	},
+	"2429163a-fdb7-5e3d-8480-7975708a08c1": {
+		"reaction": {
+			"on": "spellTargeted",
+			"timing": "beforeRoll",
+			"ally": true,
+			"range": 10,
+			"target": "ally",
+			"redirect": "self",
+			"text": "целью становится связанный заклинатель в пределах 10 футов от сферы"
+		},
+		"heal": "{triggerSlotLevel}"
+	},
+	"a156ed32-d251-5ef1-8cf1-9a1fa6fbac2b": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "beforeDamage",
+			"transferDamage": "grappled",
+			"text": "урон от заклинания 5-го круга и ниже или магического эффекта, пока магоплазма душит существо"
+		}
+	},
+	"a1f1561a-a9c1-536b-83dc-fb44d6a5a3d9": {
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"attackKind": "ranged",
+			"reduceDamage": "1d10+3",
+			"catchAmmo": true
+		}
+	},
+	"c0c56079-8569-48c0-bea4-272eac913761": {
+		"reaction": {
+			"on": "moved",
+			"timing": "afterRoll",
+			"sight": true,
+			"range": 5,
+			"target": "trigger",
+			"text": "враг, которого мерфолк видит, входит в пространство в пределах 5 футов от мерфолка"
+		},
+		"save": {
+			"ability": "Strength",
+			"dc": 15,
+			"targets": 1,
+			"fail": {
+				"damage": [
+					{
+						"type": "cold",
+						"formula": "4d6"
+					}
+				],
+				"then": [
+					{
+						"if": {
+							"text": "размер цели не больше Крупного"
+						},
+						"push": 30
+					}
+				]
+			}
+		}
+	},
+	"4d9a0518-3ef6-5f35-840e-52ea15b4cd9f": {
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"ally": true,
+			"range": 5,
+			"redirect": "self",
+			"text": "попали по другой бестии в пределах 5 футов от меррегона"
+		}
+	},
+	"438fe839-475f-5f03-8c31-d1d553990961": {
+		"reaction": {
+			"on": "attacked",
+			"timing": "afterRoll",
+			"acBonus": 4,
+			"target": "self",
+			"text": "атака, которая должна попасть по свежевателю"
+		},
+		"move": {
+			"distance": 120,
+			"teleport": true
+		}
+	},
+	"d9d22c97-4ff3-42b1-b485-0093f69947d2": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterRoll",
+			"acBonus": 2,
+			"target": "self"
+		},
+		"move": {
+			"distance": 60,
+			"teleport": true
+		},
+		"direct": {
+			"to": "area",
+			"area": {
+				"shape": "sphere",
+				"size": 5
+			},
+			"if": {
+				"text": "существа по выбору мумии, которые видят её, в пределах 5 футов от целевого пространства"
+			},
+			"conditions": [
+				{
+					"condition": "Blinded",
+					"ends": {
+						"at": "sourceTurnEnd",
+						"turns": 1
+					}
+				}
+			]
+		}
+	},
+	"0981de0d-b599-48bf-b622-862fb5e1c2eb": {
+		"reaction": {
+			"on": "turnEnd",
+			"timing": "afterRoll",
+			"sight": true,
+			"range": 120,
+			"text": "другое существо, которое нальфешни видит, заканчивает ход в пределах 120 футов"
+		},
+		"uses": [
+			{
+				"traits": [
+					"e2a4a0dc-81c3-44d4-b81e-d36bee1c4606"
+				],
+				"if": {
+					"text": "целевое пространство в пределах 10 футов от вызвавшего существа"
+				}
+			}
+		]
+	},
+	"9d02dea2-b992-4c25-9b0a-a73bc3fe983e": {
+		"reaction": {
+			"on": [
+				"bloodied",
+				"damaged"
+			],
+			"timing": "afterDamage",
+			"damageTypes": [
+				"slashing",
+				"lightning"
+			]
+		},
+		"split": {
+			"count": 2,
+			"sizeStep": 1,
+			"hpShare": 0.5,
+			"sizes": [
+				"Medium",
+				"Large"
+			],
+			"minHp": 10
+		}
+	},
+	"962b1b9b-c926-48d3-bd6f-5ad422b60e1e": {
+		"perDay": 1,
+		"reaction": {
+			"on": "turnEnd",
+			"timing": "afterRoll",
+			"range": 5,
+			"text": "существо завершает ход под водой в пределах 5 футов от осьминога"
+		},
+		"move": {
+			"distance": "speed",
+			"mode": "swim"
+		},
+		"zone": {
+			"area": {
+				"shape": "cube",
+				"size": 5
+			},
+			"obscured": "heavy",
+			"ends": {
+				"duration": {
+					"amount": 1,
+					"unit": "minute"
+				}
+			}
+		}
+	},
+	"59285376-6ef7-5ef6-8e0d-69bac2644312": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage",
+			"sight": true,
+			"range": 60,
+			"target": "trigger"
+		},
+		"save": {
+			"ability": "Wisdom",
+			"dc": 16,
+			"targets": 1,
+			"fail": {
+				"damage": [
+					{
+						"type": "psychic",
+						"formula": "3d6"
+					}
+				]
+			},
+			"success": {
+				"half": true
+			}
+		}
+	},
+	"6167cceb-ef6d-56e3-8588-94f3751a5eec": {
+		"perDay": 3,
+		"reaction": {
+			"on": "spellCast",
+			"timing": "beforeRoll",
+			"sight": true,
+			"range": 60,
+			"target": "trigger",
+			"counterspell": {
+				"maxLevel": 3
+			}
+		}
+	},
+	"8ed09d8f-9a80-4bde-a7b1-89b421376026": {
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"halveDamage": true
+		}
+	},
+	"0c230593-71c8-438c-9b62-93990900ddb4": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterRoll",
+			"target": "trigger",
+			"forceMiss": true
+		},
+		"save": {
+			"ability": "Wisdom",
+			"dc": 17,
+			"targets": 1,
+			"fail": {
+				"conditions": [
+					{
+						"condition": "Charmed",
+						"ends": {
+							"at": "sourceTurnEnd",
+							"turns": 1
+						}
+					}
+				]
+			}
+		}
+	},
+	"1375e337-1c74-4e26-80f0-76d6ebe910be": {
+		"reaction": {
+			"on": "saveFailed",
+			"timing": "afterRoll",
+			"target": "trigger",
+			"text": "жижа проваливает испытание против заклинания или магического эффекта, созданного существом"
+		},
+		"direct": {
+			"to": "trigger",
+			"damage": [
+				{
+					"type": "psychic",
+					"formula": "1d6"
+				}
+			]
+		}
+	},
+	"e58eca25-726c-52bb-8b5a-17df1bd87117": {
+		"rechargeRest": "shortOrLongRest",
+		"reaction": {
+			"on": "attacked",
+			"timing": "beforeRoll",
+			"sight": true,
+			"target": "self",
+			"forceMiss": true
+		}
+	},
+	"509d576f-d5dd-4efc-9a91-769ebe6c586f": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterDamage"
+		},
+		"uses": [
+			{
+				"traits": [
+					"2822be6b-c84f-46eb-bce9-b5b515bdfbeb"
+				]
+			}
+		]
+	},
+	"457e1fb3-e095-4043-bbe2-f706c44206eb": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage",
+			"damageTypes": [
+				"piercing",
+				"slashing"
+			]
+		},
+		"save": {
+			"ability": "Constitution",
+			"dc": 14,
+			"area": {
+				"shape": "emanation",
+				"size": 5
+			},
+			"targets": "each",
+			"exclude": {
+				"self": true
+			},
+			"fail": {
+				"damage": [
+					{
+						"type": "acid",
+						"formula": "3d6"
+					}
+				],
+				"conditions": [
+					{
+						"condition": "BeastBloodCurse",
+						"title": "Проклятие крови бестии",
+						"ends": {
+							"rest": "shortOrLong"
+						},
+						"effects": [
+							{
+								"kind": "noInvisibility"
+							},
+							{
+								"kind": "speed",
+								"add": -10
+							},
+							{
+								"kind": "revealed",
+								"range": 120,
+								"creatureTypes": [
+									"beast"
+								]
+							}
+						],
+						"description": "Не получает выгоду от Невидимости, Скорость меньше на 10 футов, все Бестии в пределах 120 футов знают, где цель."
+					}
+				]
+			}
+		}
+	},
+	"e496136b-beea-49b7-abbe-861c67e2fc67": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterRoll",
+			"ally": true,
+			"range": 5,
+			"acBonus": 5,
+			"target": "ally",
+			"text": "попали по носителю амулета стража в пределах 5 футов от стража"
+		},
+		"ends": {
+			"at": "sourceTurnStart",
+			"turns": 1
+		}
+	},
+	"467816ee-9b95-4832-a952-42705a6f8706": {
+		"reaction": {
+			"on": "moved",
+			"timing": "afterRoll",
+			"range": 30,
+			"text": "существо или источник Яркого света перемещается в пределах 30 футов"
+		},
+		"manual": "вопль слышен на 300 футов, длится 1 минуту или пока визгун не умрёт"
+	},
+	"884a5657-af3d-5b1d-88a2-2713652246ab": {
+		"reaction": {
+			"on": "hit",
+			"timing": "afterRoll",
+			"attackKind": "melee",
+			"sight": true,
+			"target": "self",
+			"acBonus": "1d6",
+			"text": "противник попадает атакой ближнего боя; только при оружии ближнего боя у Сильдара"
+		}
+	},
+	"a2a280c8-cfb0-55b2-8fc9-3e2c57bd39c6": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "beforeDamage",
+			"halveDamage": true,
+			"text": "урон от заклинания или магического эффекта"
+		},
+		"direct": {
+			"to": "area",
+			"area": {
+				"shape": "emanation",
+				"size": 5
+			},
+			"damage": [
+				{
+					"type": "force",
+					"formula": "3d6"
+				}
+			]
+		}
+	},
+	"d2ce0c52-60f0-4773-99de-3ee18ff5dfbc": {
+		"perDay": 2,
+		"reaction": {
+			"on": "d20Test",
+			"timing": "afterRoll",
+			"range": 30,
+			"d20Modify": {
+				"add": 2
+			},
+			"text": "сфинкс или другое существо в пределах 30 футов совершает проверку характеристики или проходит испытание"
+		}
+	},
+	"4eb03659-c460-56c0-8d16-4e1f80776650": {
+		"reaction": {
+			"on": "attacked",
+			"timing": "beforeRoll",
+			"ally": true,
+			"range": 5,
+			"target": "trigger",
+			"text": "враг в пределах 5 футов от Ульдера атакует любую цель, кроме него"
+		},
+		"uses": [
+			{
+				"traits": [
+					"79a823c8-9ed8-5915-8087-22fcd268994e"
+				],
+				"target": "trigger"
+			}
+		]
+	},
+	"aa34e0ad-02fe-50d2-821c-fb6407a9c6a7": {
+		"perDay": 3,
+		"reaction": {
+			"on": "moved",
+			"timing": "afterRoll",
+			"sight": true,
+			"range": 5,
+			"target": "trigger",
+			"text": "существо, которое валькирия видит, перемещается в пределы 5 футов от неё"
+		},
+		"uses": [
+			{
+				"traits": [
+					"d1eaf120-71e3-5d41-8230-d5b950769fb4"
+				],
+				"count": 1,
+				"target": "trigger",
+				"extraDamage": [
+					{
+						"type": "radiant",
+						"formula": "4d6"
+					}
+				]
+			}
+		]
+	},
+	"b214a996-3935-5c1d-8d31-ef12c3059509": {
+		"reaction": {
+			"on": "damaged",
+			"timing": "afterDamage"
+		},
+		"options": [
+			{
+				"key": "bite",
+				"title": "Укус по случайному существу в пределах 5 футов",
+				"props": {
+					"uses": [
+						{
+							"traits": [
+								"2a5cdb1a-a0e7-5429-85ca-d2468fac0619"
+							],
+							"count": 1,
+							"target": "random"
+						}
+					]
+				}
+			},
+			{
+				"key": "move",
+				"title": "Перемещение к врагу (если рядом нет существ)",
+				"props": {
+					"move": {
+						"distance": "halfSpeed",
+						"towardTarget": true,
+						"noOpportunity": true
+					}
+				}
+			}
+		]
+	},
+	"63756dd0-076a-417c-816c-622b3c56994a": {
+		"reaction": {
+			"on": "hit",
+			"timing": "beforeDamage",
+			"halveDamage": true,
+			"target": "self"
+		},
+		"move": {
+			"distance": 30,
+			"teleport": true
+		},
+		"save": {
+			"ability": "Constitution",
+			"dc": 15,
+			"targets": "each",
+			"range": 5,
+			"ifText": "каждое существо в пределах 5 футов от целевого пространства телепортации",
+			"fail": {
+				"conditions": [
+					{
+						"condition": "Poisoned",
+						"ends": {
+							"at": "targetTurnEnd",
+							"turns": 1
+						}
+					},
+					{
+						"condition": "Incapacitated",
+						"ends": {
+							"at": "targetTurnEnd",
+							"turns": 1
+						}
+					}
+				]
+			}
+		}
+	},
+	"457baf76-452d-482e-858d-c1065db9799a": {
+		"perDay": 1,
+		"save": {
+			"ability": "Dexterity",
+			"dc": 10,
+			"targets": 1,
+			"range": 15,
+			"sight": true,
+			"maxSize": "Large",
+			"fail": {
+				"conditions": [
+					{
+						"condition": "Restrained",
+						"ends": {
+							"escape": {
+								"ability": "Strength",
+								"skill": "athletics",
+								"dc": 10,
+								"others": 5
+							},
+							"breakable": {
+								"ac": 10,
+								"hp": 5,
+								"immune": [
+									"psychic",
+									"poison"
+								]
+							}
+						}
+					}
+				]
+			}
+		}
+	},
+	"9eaaa697-502f-50a2-8031-71639dfaed0b": {
+		"attack": {
+			"kind": "meleeOrRanged",
+			"bonus": 4,
+			"reach": 5,
+			"range": {
+				"normal": 30,
+				"long": 60
+			},
+			"hit": {
+				"damage": [
+					{
+						"type": "bludgeoning",
+						"formula": "2d6+2"
+					},
+					{
+						"type": "force",
+						"formula": "1d10"
+					}
+				]
+			}
+		},
+		"manual": "После дистанционной атаки инструмент возвращается к магокузнецу"
+	},
+	"27f81b72-54af-532e-8d8d-2b70141ce9be": {
+		"on": [
+			{
+				"event": "dealDamage",
+				"attackKind": "melee",
+				"props": {
+					"direct": {
+						"to": "self",
+						"effects": [
+							{
+								"kind": "rollMode",
+								"mode": "advantage",
+								"rolls": [
+									"attack"
+								],
+								"ends": {
+									"at": "sourceTurnEnd",
+									"turns": 1
+								}
+							}
+						]
+					}
+				}
+			}
+		],
+		"manual": "Преимущество только к атакам по тому существу, которому гримлок нанёс урон"
+	},
+	"d0b55d52-456e-51a2-871c-ea051a1f4c35": {
+		"reaction": {
+			"on": "other",
+			"timing": "afterRoll",
+			"sight": true,
+			"range": 5,
+			"text": "существо, которое магокузнец видит в пределах 5 футов от себя, совершает по нему бросок атаки немагическим оружием."
+		},
+		"options": [
+			{
+				"key": "blunt",
+				"title": "Затупление",
+				"props": {
+					"direct": {
+						"to": "trigger",
+						"effects": [
+							{
+								"kind": "damagePenalty",
+								"amount": "1d4",
+								"ends": {
+									"duration": {
+										"amount": 1,
+										"unit": "minute"
+									}
+								}
+							}
+						]
+					}
+				}
+			},
+			{
+				"key": "sear",
+				"title": "Накал",
+				"props": {
+					"direct": {
+						"to": "trigger",
+						"turn": [
+							{
+								"at": "turnEnd",
+								"whose": "target",
+								"damage": [
+									{
+										"type": "fire",
+										"formula": "1d4"
+									}
+								]
+							}
+						],
+						"ends": {
+							"duration": {
+								"amount": 1,
+								"unit": "minute"
+							}
+						}
+					},
+					"manual": "Урон Огнём в конце хода получает тот, кто держит оружие"
+				}
+			},
+			{
+				"key": "shine",
+				"title": "Блеск",
+				"props": {
+					"direct": {
+						"to": "trigger",
+						"effects": [
+							{
+								"kind": "note",
+								"ends": {
+									"duration": {
+										"amount": 1,
+										"unit": "minute"
+									}
+								}
+							}
+						]
+					},
+					"manual": "Штраф −5 к проверкам Мудрости (Внимание) и к пассивному Вниманию у держащего оружие"
+				}
+			},
+			{
+				"key": "unbalance",
+				"title": "Разбалансировка",
+				"props": {
+					"direct": {
+						"to": "trigger",
+						"effects": [
+							{
+								"kind": "rollMode",
+								"mode": "disadvantage",
+								"rolls": [
+									"attack"
+								],
+								"ends": {
+									"duration": {
+										"amount": 1,
+										"unit": "minute"
+									}
+								}
+							}
+						]
+					}
+				}
+			}
+		],
+		"manual": "Изъян один на оружие; длится 1 минуту или пока держащий не выполнит действие Использование, чтобы его устранить"
+	}
+}

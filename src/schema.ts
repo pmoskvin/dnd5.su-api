@@ -19,6 +19,9 @@ import {PasskeyResolver} from './resolvers/PasskeyResolver';
 import {ItemResolver} from './resolvers/ItemResolver';
 import {CharacterSheetResolver} from './resolvers/CharacterSheetResolver';
 import {CampaignResolver} from './resolvers/CampaignResolver';
+import {EncounterResolver} from './resolvers/EncounterResolver';
+import {CompanionResolver} from './resolvers/CompanionResolver';
+import {CombatResolver} from './resolvers/CombatResolver';
 import {LanguageResolver} from './resolvers/LanguageResolver';
 import {MonsterTraitResolver} from './resolvers/MonsterTraitResolver';
 import {GlossaryResolver} from './resolvers/GlossaryResolver';
@@ -57,6 +60,9 @@ export function createSchema(): Promise<GraphQLSchema> {
 			ItemResolver,
 			CharacterSheetResolver,
 			CampaignResolver,
+			EncounterResolver,
+			CombatResolver,
+			CompanionResolver,
 			LanguageResolver,
 			MonsterTraitResolver,
 			GlossaryResolver,

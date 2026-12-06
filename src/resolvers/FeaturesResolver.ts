@@ -18,10 +18,16 @@ export class FeaturesResolver {
 
 	@Query((returns) => [Feature])
 	async featuresByType(@Arg('type') type: string) {
-		return Feature.createQueryBuilder('feature')
+		const features = await Feature.createQueryBuilder('feature')
 			.addOrderBy('feature.title', 'ASC')
 			.where('feature.type = :type', {type})
 			.getMany();
+		if (!features.length) return features;
+		const parts = await Feature.createQueryBuilder('feature')
+			.where('feature.parentId IN (:...ids)', {ids: features.map(({id}) => id)})
+			.addOrderBy('feature.order', 'ASC')
+			.getMany();
+		return [...features, ...parts];
 	}
 
 	@Query((returns) => [Feature])

@@ -1,0 +1,167 @@
+{
+  "destructive-wave": {
+    "dice": {
+      "kind": "damage",
+      "base": "5d6",
+      "addsModifier": false,
+      "halfOnSuccess": true
+    }
+  },
+  "bestow-curse": {
+    "dice": null
+  },
+  "death-armor": {
+    "dice": null
+  },
+  "conjure-minor-elementals": {
+    "dice": null
+  },
+  "dimension-door": {
+    "dice": null
+  },
+  "ice-knife": {
+    "dice": {
+      "kind": "damage",
+      "base": "1d10",
+      "addsModifier": false
+    }
+  },
+  "guardian-of-faith": {
+    "dice": {
+      "kind": "damage",
+      "base": "20",
+      "addsModifier": false,
+      "halfOnSuccess": true
+    }
+  },
+  "hold-monster": {
+    "dice": null,
+    "targets": {
+      "count": 1,
+      "perSlot": 1
+    }
+  },
+  "hold-person": {
+    "dice": null,
+    "targets": {
+      "count": 1,
+      "perSlot": 1
+    }
+  },
+  "feather-fall": {
+    "dice": null,
+    "targets": {
+      "count": 5
+    }
+  },
+  "mass-cure-wounds": {
+    "dice": {
+      "kind": "healing",
+      "base": "5d8",
+      "perSlot": "1d8",
+      "addsModifier": true
+    },
+    "targets": {
+      "count": 6
+    }
+  },
+  "lightning-ring": {
+    "dice": {
+      "kind": "damage",
+      "base": "3d6",
+      "addsModifier": false,
+      "halfOnSuccess": true
+    }
+  },
+  "jallarzi-s-storm-of-radiance": {
+    "dice": {
+      "kind": "damage",
+      "base": "2d10",
+      "perSlot": "1d10",
+      "addsModifier": false,
+      "halfOnSuccess": true
+    }
+  },
+  "meteor-swarm": {
+    "dice": {
+      "kind": "damage",
+      "base": "20d6",
+      "addsModifier": false,
+      "halfOnSuccess": true
+    }
+  },
+  "insidious-rhythm": {
+    "dice": null,
+    "targets": {
+      "count": 1,
+      "perSlot": 1
+    }
+  },
+  "invisibility": {
+    "dice": null,
+    "targets": {
+      "count": 1,
+      "perSlot": 1
+    }
+  },
+  "meld-into-stone": {
+    "dice": null
+  },
+  "mass-heal": {
+    "dice": {
+      "kind": "healing",
+      "base": "700",
+      "addsModifier": false
+    }
+  },
+  "teleport": {
+    "dice": null
+  },
+  "spellfire-flare": {
+    "dice": {
+      "kind": "damage",
+      "base": "2d10",
+      "addsModifier": false,
+      "projectiles": {
+        "count": 1,
+        "perSlot": 1
+      }
+    },
+    "targets": {
+      "count": 1,
+      "perSlot": 1
+    }
+  },
+  "toll-the-dead": {
+    "dice": {
+      "kind": "damage",
+      "base": "1d8",
+      "addsModifier": false,
+      "byCharacterLevel": {
+        "1": "1d8",
+        "5": "2d8",
+        "11": "3d8",
+        "17": "4d8"
+      },
+      "halfOnSuccess": false
+    }
+  },
+  "tasha-s-hideous-laughter": {
+    "dice": null,
+    "targets": {
+      "count": 1,
+      "perSlot": 1
+    }
+  },
+  "sylune-s-viper": {
+    "dice": {
+      "kind": "temporaryHitPoints",
+      "base": "15",
+      "perSlot": "5",
+      "addsModifier": false
+    }
+  },
+  "web": {
+    "dice": null
+  }
+}
