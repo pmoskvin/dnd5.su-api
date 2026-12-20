@@ -10,6 +10,10 @@ import {ClassBase} from './ClassBase';
 @Entity()
 @ObjectType()
 export class Class extends ClassBase {
+	@Column({type: 'simple-array', nullable: true})
+	@Field(() => [String], {nullable: true})
+	alternativeTitles: string[] | null;
+
 	@OneToMany(() => SubClass, (subClass) => subClass.class, {
 		eager: true,
 		cascade: true,

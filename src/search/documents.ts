@@ -237,12 +237,14 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		gifts,
 		adventureMaps,
 	] = await Promise.all([
-		select('SELECT id, title, originalTitle, description, shortDescription, sections FROM class'),
+		select(
+			'SELECT id, title, originalTitle, alternativeTitles, description, shortDescription, sections FROM class',
+		),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, classId FROM sub_class'),
 		select(
 			'SELECT id, title, originalTitle, alternativeTitles, description, levels, type, prerequisite, classId, subClassId, specieId FROM feature',
 		),
-		select('SELECT id, title, originalTitle, description FROM specie'),
+		select('SELECT id, title, originalTitle, alternativeTitles, description FROM specie'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description FROM origin'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, category, prerequisite FROM feat'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, level FROM spell'),
@@ -259,7 +261,9 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		select('SELECT id, title, originalTitle, alternativeTitles, description, types FROM wiki_article'),
 		select('SELECT id, title, originalTitle, alternativeTitles, summary, description, parentId FROM rule'),
 		select('SELECT id, title, originalTitle, alternativeTitles, description, kind, level FROM bastion'),
-		select('SELECT id, title, originalTitle, alternativeTitles, description, kind, bastionId FROM supernatural_gift'),
+		select(
+			'SELECT id, title, originalTitle, alternativeTitles, description, kind, bastionId FROM supernatural_gift',
+		),
 		select('SELECT id, title, originalTitle, alternativeTitles FROM adventure_map'),
 	]);
 
@@ -422,7 +426,8 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 				// название группы («Гоблиноиды») находит всех её чудовищ; текст группы пока не индексируем
 				extra: groupTitles.get(row.groupId) || '',
 				traits: monsterTraits.join('\n'),
-				subtitle: row.cr != null && row.cr !== '' ? `Чудовище, КО ${CR_FRACTIONS[row.cr] ?? row.cr}` : 'Чудовище',
+				subtitle:
+					row.cr != null && row.cr !== '' ? `Чудовище, КО ${CR_FRACTIONS[row.cr] ?? row.cr}` : 'Чудовище',
 			}),
 		);
 	}
@@ -514,14 +519,19 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 		);
 	}
 
-	const BASTION_KINDS: Record<string, string> = {basic: 'Обычное помещение Оплота', special: 'Особое помещение Оплота'};
+	const BASTION_KINDS: Record<string, string> = {
+		basic: 'Обычное помещение Оплота',
+		special: 'Особое помещение Оплота',
+	};
 	for (const row of bastions) {
 		docs.push(
 			doc({
 				...base(row),
 				section: SearchSection.bastions,
 				entity: SearchEntity.Bastion,
-				subtitle: row.level ? `${BASTION_KINDS[row.kind]}, ${row.level}-й уровень` : BASTION_KINDS[row.kind] || 'Оплот',
+				subtitle: row.level
+					? `${BASTION_KINDS[row.kind]}, ${row.level}-й уровень`
+					: BASTION_KINDS[row.kind] || 'Оплот',
 			}),
 		);
 	}
@@ -546,7 +556,10 @@ export async function loadSearchDocuments(): Promise<SearchDoc[]> {
 			id: href,
 			title: row.title,
 			originalTitle: row.originalTitle || '',
-			alternativeTitles: String(row.alternativeTitles || '').split(',').filter(Boolean).join('\n'),
+			alternativeTitles: String(row.alternativeTitles || '')
+				.split(',')
+				.filter(Boolean)
+				.join('\n'),
 			extra: '',
 			description: '',
 			traits: '',

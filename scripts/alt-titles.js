@@ -82,6 +82,8 @@ const ENTITIES = {
 		json: true,
 		sources: {
 			'ruleholder.com': 'species',
+			'ttg.club': 'races',
+			'5e14.ttg.club': 'races',
 		},
 		alter: 'ALTER TABLE `specie` ADD COLUMN `alternativeTitles` json NULL;',
 	},

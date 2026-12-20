@@ -15,6 +15,9 @@ export class ClassInput {
 	@Field({nullable: true})
 	originalTitle!: string;
 
+	@Field(() => [String], {nullable: true})
+	alternativeTitles?: string[];
+
 	@Field({nullable: true})
 	description!: string;
 
