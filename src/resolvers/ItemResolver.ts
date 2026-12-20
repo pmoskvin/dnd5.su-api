@@ -7,6 +7,7 @@ import {ItemInput} from '../inputs/ItemInput';
 import {Monster} from '../entity/monster/Monster';
 import {ItemType, ItemSubType, WeaponCategory, WeaponProperty, WeaponMastery, PoisonType} from '../enums';
 import {ItemFilterInput} from '../inputs/ItemFilterInput';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 import {LegacyItem} from '../entity/item/LegacyItem';
 import {ItemBase} from '../entity/item/ItemBase';
 import {LegacyMonster} from '../entity/monster/LegacyMonster';
@@ -21,6 +22,7 @@ export class ItemResolver {
 		@Arg('types', () => [ItemType!], {nullable: true}) types?: ItemType[],
 		@Arg('withoutBaseItem', () => Boolean, {nullable: true}) withoutBaseItem?: boolean,
 		@Arg('filters', () => ItemFilterInput, {nullable: true}) filters?: ItemFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
 	) {
 		const query = Item.createQueryBuilder('item')
 			.select([
@@ -94,7 +96,11 @@ export class ItemResolver {
 			);
 		}
 
-		return await query.getMany();
+		if (filters?.parentIds?.length) {
+			query.andWhere('item.parentId IN (:...parentIds)', {parentIds: filters.parentIds});
+		}
+
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query((returns) => [Item])
@@ -205,11 +211,7 @@ export class ItemResolver {
 
 function getItemSubTypes(item: Item): ItemSubType[] {
 	return (
-		item.subType ||
-		item.baseItem?.subType ||
-		item.parentItem?.baseItem?.subType ||
-		item.parentItem?.subType ||
-		[]
+		item.subType || item.baseItem?.subType || item.parentItem?.baseItem?.subType || item.parentItem?.subType || []
 	);
 }
 
@@ -282,7 +284,8 @@ function itemRuleRefs(item: Item): RuleExcerptRef[] {
 	else if (hasOnlySubType(item, ItemSubType.Heavy)) add({ruleId: 'heavy-armor'});
 
 	if (inherited('stealth')) add({ruleId: 'armor', section: 'Скрытность'});
-	if (item.type === ItemType.TackAndHarness && item.id === 'barding') add({ruleId: 'mounts', section: 'Броня для скакунов'});
+	if (item.type === ItemType.TackAndHarness && item.id === 'barding')
+		add({ruleId: 'mounts', section: 'Броня для скакунов'});
 
 	if (item.poisonType) add({ruleId: POISON_RULE[item.poisonType]});
 
@@ -291,7 +294,8 @@ function itemRuleRefs(item: Item): RuleExcerptRef[] {
 		add({ruleId: 'tools', section: 'Инструменты ремесленника'});
 	}
 	if (item.type === ItemType.GamingSet) add({ruleId: 'tools', section: 'Игровой набор'});
-	if (getItemSubTypes(item).includes(ItemSubType.Instrument)) add({ruleId: 'tools', section: 'Музыкальный инструмент'});
+	if (getItemSubTypes(item).includes(ItemSubType.Instrument))
+		add({ruleId: 'tools', section: 'Музыкальный инструмент'});
 
 	if (item.type === ItemType.Ship || item.type === ItemType.Vehicle) {
 		add({ruleId: 'vehicles', section: 'Скорость'});

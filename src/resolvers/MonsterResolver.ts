@@ -23,6 +23,7 @@ import {AppDataSource} from '../data-source';
 import {findRuleExcerpts} from '../lib/rule-excerpts';
 import {Image} from '../entity/image/Image';
 import {In} from 'typeorm';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const IMAGE_TAG = /\[img\s[^\]]*\]/g;
 const attributeOf = (tag: string, name: string) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
@@ -31,7 +32,10 @@ const attributeOf = (tag: string, name: string) => tag.match(new RegExp(`\\s${na
 @Service()
 export class MonsterResolver {
 	@Query((returns) => [Monster])
-	async monsters(@Arg('filters', () => MonsterFilterInput, {nullable: true}) filters?: MonsterFilterInput) {
+	async monsters(
+		@Arg('filters', () => MonsterFilterInput, {nullable: true}) filters?: MonsterFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
 		const query = Monster.createQueryBuilder('monster')
 			.select([
 				'monster.id',
@@ -60,7 +64,35 @@ export class MonsterResolver {
 			);
 		}
 
-		return query.getMany();
+		if (filters?.types?.length) {
+			query.andWhere(
+				`(${filters.types.map((_, index) => `FIND_IN_SET(:type${index}, REPLACE(monster.types, ' ', ''))`).join(' OR ')})`,
+				Object.fromEntries(filters.types.map((type, index) => [`type${index}`, type])),
+			);
+		}
+
+		if (filters?.crs?.length) {
+			query.andWhere('monster.cr IN (:...crs)', {crs: filters.crs});
+		}
+
+		if (filters?.environments?.length) {
+			query.andWhere(
+				`(${filters.environments
+					.map(
+						(_, index) =>
+							`JSON_SEARCH(monsterGroup.environment, 'one', :env${index}) IS NOT NULL OR JSON_SEARCH(monsterGroup.environment, 'one', :envSub${index}) IS NOT NULL`,
+					)
+					.join(' OR ')})`,
+				Object.fromEntries(
+					filters.environments.flatMap((environment, index) => [
+						[`env${index}`, environment],
+						[`envSub${index}`, `${environment}, %`],
+					]),
+				),
+			);
+		}
+
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query((returns) => [Monster])
@@ -74,7 +106,7 @@ export class MonsterResolver {
 	}
 
 	featuresSort(f1: MonsterTraitBase, f2: MonsterTraitBase) {
-		return f1.title < f2.title ? 1 : -1;
+		return f1.title.localeCompare(f2.title, 'ru');
 	}
 
 	async traitsOf(monster: MonsterBase, type: TraitType, orderByTitle = true): Promise<MonsterTraitBase[]> {
@@ -119,7 +151,10 @@ export class MonsterResolver {
 		return traits;
 	}
 
-	@FieldResolver(() => WikiArticle, {nullable: true, description: 'Статья «Истории мира» о герое, чей это блок параметров'})
+	@FieldResolver(() => WikiArticle, {
+		nullable: true,
+		description: 'Статья «Истории мира» о герое, чей это блок параметров',
+	})
 	async wikiArticle(@Root() monster: MonsterBase) {
 		const id = (monster as Monster).wikiArticleId;
 		if (!id) return null;
@@ -128,11 +163,15 @@ export class MonsterResolver {
 
 	@FieldResolver(() => String, {
 		nullable: true,
-		description: 'У старого блока параметров — чудовище, на чьей странице он открывается вариантом (/monsters/:id/:variantId)',
+		description:
+			'У старого блока параметров — чудовище, на чьей странице он открывается вариантом (/monsters/:id/:variantId)',
 	})
 	async baseMonsterId(@Root() monster: MonsterBase): Promise<string | null> {
 		if (!(monster instanceof LegacyMonster)) return null;
-		const [link] = await AppDataSource.query('SELECT monsterId FROM monster_legacy_monster WHERE legacyMonsterId = ? ORDER BY monsterId LIMIT 1', [monster.id]);
+		const [link] = await AppDataSource.query(
+			'SELECT monsterId FROM monster_legacy_monster WHERE legacyMonsterId = ? ORDER BY monsterId LIMIT 1',
+			[monster.id],
+		);
 		return link?.monsterId ?? null;
 	}
 
@@ -147,9 +186,23 @@ export class MonsterResolver {
 		const article = await WikiArticle.findOne({where: {id}, select: ['id', 'description', 'infobox', 'updatedAt']});
 		if (!article) return [];
 
-		const card = (article.infobox as {image?: {path?: string; width?: number; height?: number; caption?: string; author?: string}} | null)?.image;
+		const card = (
+			article.infobox as {
+				image?: {path?: string; width?: number; height?: number; caption?: string; author?: string};
+			} | null
+		)?.image;
 		const found = [
-			...(card?.path ? [{path: card.path, width: card.width, height: card.height, caption: card.caption, author: card.author}] : []),
+			...(card?.path
+				? [
+						{
+							path: card.path,
+							width: card.width,
+							height: card.height,
+							caption: card.caption,
+							author: card.author,
+						},
+					]
+				: []),
 			...((article.description || '').match(IMAGE_TAG) || [])
 				.filter((tag) => attributeOf(tag, 'gallery') !== 'false')
 				.map((tag) => ({
@@ -412,7 +465,8 @@ export class MonsterResolver {
 		const group = await MonsterGroup.createQueryBuilder('group').where('group.id = :id', {id}).getOne();
 		if (!group) return null;
 
-		const {title, originalTitle, about, originalAbout, description, originalDescription, environment, treasure} = groupInput;
+		const {title, originalTitle, about, originalAbout, description, originalDescription, environment, treasure} =
+			groupInput;
 		Object.assign(group, {
 			title: title ?? group.title,
 			originalTitle: originalTitle ?? group.originalTitle,

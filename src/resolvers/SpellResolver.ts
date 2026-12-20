@@ -7,6 +7,7 @@ import {SpellInput} from '../inputs/SpellInput';
 import {Feature} from '../entity/feature/Feature';
 import {DamageType} from '../enums';
 import {SpellFilterInput} from '../inputs/SpellFilterInput';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const castingTimes: Record<string, {value: number; unit: string}> = {
 	action: {value: 1, unit: 'action'},
@@ -24,7 +25,10 @@ const castingTimes: Record<string, {value: number; unit: string}> = {
 @Service()
 export class SpellResolver {
 	@Query((returns) => [Spell])
-	async spells(@Arg('filters', () => SpellFilterInput, {nullable: true}) filters?: SpellFilterInput) {
+	async spells(
+		@Arg('filters', () => SpellFilterInput, {nullable: true}) filters?: SpellFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
 		const query = Spell.createQueryBuilder('spell')
 			.addOrderBy('spell.level', 'ASC')
 			.addOrderBy('spell.title', 'ASC');
@@ -92,7 +96,7 @@ export class SpellResolver {
 			);
 		}
 
-		return query.getMany();
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query((returns) => [Spell])

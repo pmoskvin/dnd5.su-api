@@ -32,4 +32,7 @@ export class ItemFilterInput {
 
 	@Field(() => [SourceBook], {nullable: true})
 	sources?: SourceBook[];
+
+	@Field(() => [String], {nullable: true, description: 'Варианты этих родительских предметов'})
+	parentIds?: string[];
 }
