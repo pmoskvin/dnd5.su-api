@@ -17,14 +17,38 @@ GraphQL API сайта [dnd5.su](https://dnd5.su): Express, Apollo Server, type-
 
 | Сервис | Что это | Где слушает | Каталог |
 |---|---|---|---|
-| `nginx` | TLS, кэш HTML, лимиты для роботов | `:80`, `:443` | `/etc/nginx` |
-| `mysql` | базы `dnd2` и `dnd_users` | `:3306` | |
+| `nginx` | TLS, кэш HTML, лимиты | `:80`, `:443` | `/etc/nginx` |
+| `mysql` | базы `dnd`, `dnd_users` и неиспользуемая `legacy` | `:3306` | |
 | `api` | этот репозиторий | `127.0.0.1:4000` | `/srv/api` |
 | `site` | Next.js из `dnd2` | `127.0.0.1:8080` | `/srv/site` |
-| `legacy-api`, `legacy-site` | старый сайт: legacy.dnd5.su, forgottenrealms.ru | `:4040`, `:8088` | `/srv/legacy` |
 
-Настройки API (пароли базы, ключи) лежат в `/etc/systemd/system/api.service` и каталоге `api.service.d`,
-файла `.env` на сервере нет.
+Старый сайт (legacy.dnd5.su, forgottenrealms.ru) удалён 17.12.2026: сервисов, каталога `/srv/legacy` и
+сертификата больше нет, база `legacy` оставлена. Запросы на чужие домены и по IP закрывает
+`/etc/nginx/sites-available/default-catchall` (ответ 444, без страницы).
+
+### Настройки API
+
+Файла `.env` на сервере нет, переменные задаёт systemd.
+
+| Что | Где | После правки |
+|---|---|---|
+| Секреты: `DB_PASSWORD`, `USERS_DB_PASSWORD`, `RESEND_API_KEY`, `YANDEX_CLIENT_SECRET`, `SESSION_SECRET` | `/etc/dnd5/api.env`, владелец root, права 600 | `sudo systemctl restart api` |
+| Остальное: порты, хосты баз, `SITE_URL`, `MAIL_FROM`… | строки `Environment=` в `/etc/systemd/system/api.service` | `sudo systemctl daemon-reload && sudo systemctl restart api` |
+| `SERVER_HOST=127.0.0.1` | `/etc/systemd/system/api.service.d/localhost.conf` | то же |
+
+Значение из `api.env` побеждает одноимённое `Environment=`. Секреты в юниты не возвращать: юниты читает любой
+пользователь сервера, а `systemctl show -p Environment api` выводит их без sudo. Проверка, что секретов там нет
+(ожидается `0`):
+
+```bash
+systemctl show -p Environment api | grep -cE "PASSWORD|SECRET|API_KEY"
+```
+
+Править секреты:
+
+```bash
+sudo nano /etc/dnd5/api.env
+```
 
 ## Как поднять сайт
 
@@ -36,12 +60,6 @@ sudo systemctl start mysql nginx
 
 ```bash
 sudo systemctl start api && sudo systemctl start site
-```
-
-Старый сайт, если он нужен:
-
-```bash
-sudo systemctl start legacy-api legacy-site
 ```
 
 Проверка: все сервисы `active`, в обеих строках `ss` адрес `127.0.0.1`, код ответа `200`.
@@ -58,8 +76,8 @@ ss -ltn | grep -E ':(8080|4000)\b'
 curl -s -o /dev/null -w "%{http_code} %{time_total}s\n" https://dnd5.su/
 ```
 
-`mysql` и `nginx` стартуют при загрузке сами. На 2026-11-01 `api`, `site` и оба `legacy-*` в автозапуск не
-включены, поэтому после перезагрузки сайт не откроется, пока их не запустить. Включить автозапуск:
+Все четыре сервиса включены в автозапуск (проверено 17.12.2026) и после перезагрузки поднимаются сами.
+Если `systemctl is-enabled api site` покажет `disabled`, включить:
 
 ```bash
 sudo systemctl enable api site
@@ -91,8 +109,8 @@ sudo tail -50 /var/log/nginx/nginx.vhost.error.log
 
 - `502`, в логе nginx `connect() failed (111)`: не запущен `site` или `api`.
 - `worker_connections are not enough`: запросы копятся быстрее, чем SSR их обрабатывает.
-- `429` в логе запросов: сработал лимит для роботов, это штатное поведение.
-- Ошибки на `127.0.0.1:8088` или `:4040`: не запущен старый сайт, на dnd5.su это не влияет.
+- `429` в логе запросов: сработал лимит для роботов или лимит страниц с одного IP, это штатное поведение.
+- Обрыв соединения (444) на чужом домене или по IP: так задумано, см. `default-catchall`.
 
 Какие адреса и страницы дают нагрузку, видно в логе. Там же есть время ответа (`rt=`, `urt=`) и статус кэша:
 
@@ -110,14 +128,39 @@ sar -u
 sar -r
 ```
 
+## Кэш HTML
+
+SSR на одном ядре дорогой, поэтому HTML страниц отдаёт кэш nginx (`proxy_cache dnd5`).
+
+- `/etc/nginx/nginx.conf`: `proxy_cache_path /var/cache/nginx/dnd5 … keys_zone=dnd5:20m max_size=2g inactive=7d`.
+  Страница хранится до 7 дней с последнего обращения, весь кэш не больше 2 ГБ.
+- `/etc/nginx/sites-available/prod`, `location /`: `proxy_cache_valid 200 10m` и `404 10m`. Через 10 минут
+  страница считается устаревшей, но посетитель получает её сразу, а свежая рендерится в фоне
+  (`proxy_cache_use_stale updating`, `proxy_cache_background_update`). После релиза новые страницы
+  появляются в течение 10 минут, по мере заходов.
+- `/etc/nginx/conf.d/session-cache.conf`: вошедшие (кука `connect.sid`) получают справочник из того же кэша.
+  Мимо кэша для них идут только `/sheets`, `/campaigns`, `/account`, `/staff`. В кэшируемый рендер кука не
+  передаётся, поэтому личное в общий кэш попасть не может. Кто вошёл, сайт определяет в браузере.
+- Заголовок ответа `X-Cache`: `HIT`, `MISS`, `STALE`, `UPDATING`, `BYPASS`.
+
+Сбросить кэш целиком, если что-то нужно показать сразу после релиза:
+
+```bash
+sudo find /var/cache/nginx/dnd5 -type f -delete
+```
+
 ## Защита от всплесков запросов
 
-Введена после сбоя 31.10.2026, когда YandexBot перегрузил страницы `/items/*`.
+Введена после сбоя 31.10.2026, когда YandexBot перегрузил страницы `/items/*`, и дополнена 17.12.2026 после
+скрейпера, который представлялся обычным Chrome.
 
 - `/etc/nginx/conf.d/bot-limit.conf`: лимиты и формат лога `timing`.
-  120 запросов в минуту на группу роботов и 30 в минуту на всех роботов вместе для `/items/*`.
-  Лишние запросы получают `429`, обычных посетителей лимиты не касаются.
-- `/etc/nginx/sites-available/prod`: `limit_req` и таймауты в `location /` и `location /graphql`.
+  - Роботы по User-Agent: 120 запросов в минуту на группу и 30 в минуту на всех вместе для `/items/*`.
+  - Все остальные, кроме вошедших: 20 страниц в минуту с одного IP, запас 40 (зона `pages_ip`).
+    Считаются все запросы страниц, в том числе отданные из кэша; GraphQL и статика не считаются.
+  - Лишние запросы получают `429`.
+- `/etc/nginx/sites-available/prod`: `limit_req` и таймауты в `location /` и `location /graphql`,
+  `deny` для отдельных адресов (сейчас `35.209.4.57`).
 - `/etc/systemd/system/site.service.d/localhost.conf` и `api.service.d/localhost.conf`: сервисы слушают
   только `127.0.0.1`, иначе к ним можно обратиться напрямую в обход кэша и лимитов.
 
@@ -136,7 +179,8 @@ seq 1 40 | xargs -P 8 -I{} curl -s -o /dev/null -w "%{http_code}\n" -A "YandexBo
 ## Выкладка
 
 Порядок: SQL → API → сайт. Синхронизация схемы на проде выключена, новые колонки и таблицы создаются
-вручную в начале SQL релиза.
+вручную в начале SQL релиза. Сайт выкладывать только после API: новые запросы сайта (например, `window` у
+списков) старый API отклонит, и страницы упадут.
 
 ```bash
 npm run deploy

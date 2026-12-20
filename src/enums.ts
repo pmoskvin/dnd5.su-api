@@ -52,6 +52,8 @@ export enum SourceBook {
 	CoS = 'CoS',
 	TCE = 'TCE',
 	VGM = 'VGM',
+	EFA = 'EFA',
+	RHW = 'RHW',
 }
 
 export enum TraitType {
@@ -319,20 +321,20 @@ export enum WeaponMastery {
 }
 
 export enum WeaponProperty {
-	'Ammunition' = 'A',
-	'AmmunitionFirearms' = 'AF',
-	'Heavy' = 'H',
-	'TwoHand' = 'TH',
-	'TwoHandUnlessMounted' = 'THUM',
-	'Versatile' = 'V',
-	'Finesse' = 'F',
-	'Light' = 'L',
-	'Thrown' = 'T',
-	'Loading' = 'LD',
-	'Reach' = 'R',
-	'Reload' = 'RLD',
-	'Special' = 'S',
-	'BurstFire' = 'BF',
+	Ammunition = 'A',
+	AmmunitionFirearms = 'AF',
+	Heavy = 'H',
+	TwoHand = 'TH',
+	TwoHandUnlessMounted = 'THUM',
+	Versatile = 'V',
+	Finesse = 'F',
+	Light = 'L',
+	Thrown = 'T',
+	Loading = 'LD',
+	Reach = 'R',
+	Reload = 'RLD',
+	Special = 'S',
+	BurstFire = 'BF',
 }
 
 export enum RechargeTime {
