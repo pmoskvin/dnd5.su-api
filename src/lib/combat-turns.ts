@@ -100,7 +100,7 @@ export async function runTurnRules(
 						.join(', ');
 					const whom =
 						rule.damageTargets === 'grappled'
-							? 'схваченному им'
+							? 'захваченному им'
 							: rule.damageTargets === 'grappler'
 								? 'тому, кто его держит'
 								: 'всем рядом';

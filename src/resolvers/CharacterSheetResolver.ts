@@ -5,7 +5,10 @@ import {Any} from '../Any';
 import {CharacterSheet} from '../entity/character/CharacterSheet';
 import {Context} from '../lib/context.interface';
 import {Campaign} from '../entity/campaign/Campaign';
+import {closeSheetTransfers} from '../lib/campaign-transfers';
+import {refreshRunningEncounter} from '../lib/encounter-roster';
 import {publishCampaignChange, publishSheetChange} from '../lib/sheet-events';
+import {UsersDataSource} from '../users-data-source';
 
 export const SHEET_CONFLICT = 'SHEET_CONFLICT';
 
@@ -67,7 +70,24 @@ export class CharacterSheetResolver {
 	@Mutation(() => Boolean)
 	async deleteCharacterSheet(@Arg('id') id: string, @Ctx() {user}: Context) {
 		const sheet = await this.findOwn(id, user!.id);
-		await sheet.remove();
+		const campaignId = sheet.campaignId;
+		const campaign = campaignId ? await Campaign.findOne({where: {id: campaignId}}) : null;
+		if (campaignId) {
+			await UsersDataSource.transaction(async (manager) => {
+				await closeSheetTransfers(manager, id, campaignId, false);
+				await manager.remove(sheet);
+			});
+		} else {
+			await sheet.remove();
+		}
+		if (campaignId && campaign) {
+			await refreshRunningEncounter(campaignId);
+			const members = await CharacterSheet.find({where: {campaignId}, select: {userId: true}});
+			publishCampaignChange(
+				[campaign.masterId, sheet.userId, ...members.map((member) => member.userId)],
+				campaignId,
+			);
+		}
 		return true;
 	}
 

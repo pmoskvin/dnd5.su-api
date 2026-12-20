@@ -5,7 +5,7 @@ import {Encounter, EncounterCombatant} from '../entity/campaign/Encounter';
 import {Monster} from '../entity/monster/Monster';
 import {monsterSaveBonuses} from './combat-saves';
 import {notifyEncounter, serialized} from './encounter-access';
-import {insertIntoOrder, isBloodied, removeFromOrder} from './encounter-engine';
+import {cleanTeam, insertIntoOrder, isBloodied, removeFromOrder, teamOf} from './encounter-engine';
 
 /** спутник из бланка: дух из заклинания, фамильяр; ПЗ и КБ считает бланк */
 export type SheetCompanionInput = {
@@ -15,6 +15,8 @@ export type SheetCompanionInput = {
 	hp: number;
 	hpMax: number;
 	ac: number;
+	/** своя команда: враждебные ко всем — 3; без неё — команда владельца */
+	team?: number;
 };
 
 const MAX_COMPANIONS = 10;
@@ -31,6 +33,7 @@ export function cleanSheetCompanions(raw: unknown): SheetCompanionInput[] {
 			hp: Math.max(0, number(item.hp)),
 			hpMax: Math.max(1, number(item.hpMax)),
 			ac: number(item.ac),
+			team: cleanTeam(item.team),
 		}));
 }
 
@@ -121,6 +124,7 @@ export async function applySheetCompanions(
 			name: item.name,
 			hidden: false,
 			attitude: 'friendly',
+			team: item.team ?? teamOf(owner),
 			surprised: false,
 			initiative: null,
 			initiativeBonus: owner.initiativeBonus,

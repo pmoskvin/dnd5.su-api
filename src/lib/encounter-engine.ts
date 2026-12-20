@@ -22,7 +22,34 @@ export function rollInitiative(bonus: number, disadvantage: boolean) {
 
 const byKey = (encounter: Encounter) => new Map(encounter.combatants.map((combatant) => [combatant.key, combatant]));
 
-export const isPlayerSide = (combatant: EncounterCombatant) => combatant.kind !== 'monster';
+/** участника ведёт игрок: персонаж и спутник с бланком владельца; существа и спутники без владельца ведёт мастер */
+export const isPlayerSide = (combatant: EncounterCombatant) =>
+	combatant.kind === 'character' || (combatant.kind === 'companion' && !!combatant.ownerSheetId);
+
+export const PLAYERS_TEAM = 1;
+export const ENEMIES_TEAM = 2;
+/** враждебные ко всем: призванное существо, которое не слушается призвавшего */
+export const WILD_TEAM = 3;
+export const MAX_TEAM = 10;
+
+export const cleanTeam = (value: unknown): number | undefined => {
+	const team = Math.round(Number(value));
+	return Number.isFinite(team) && team >= 1 && team <= MAX_TEAM ? team : undefined;
+};
+
+/**
+ * команда участника: на время Подчинения — команда подчинившего (эффект team), иначе своя; у старых сцен без команды —
+ * игроки и их спутники в 1, существа мастера по отношению: дружелюбные в 1, остальные во 2
+ */
+export function teamOf(combatant: EncounterCombatant): number {
+	const switched = [...(combatant.effects || [])].reverse().find((effect) => effect.kind === 'team');
+	const forced = cleanTeam(switched?.set);
+	if (forced) return forced;
+	if (combatant.team) return combatant.team;
+	return isPlayerSide(combatant) || combatant.attitude === 'friendly' ? PLAYERS_TEAM : ENEMIES_TEAM;
+}
+
+export const sameTeam = (first: EncounterCombatant, second: EncounterCombatant) => teamOf(first) === teamOf(second);
 
 /** порядок Инициативы: больше — раньше; при равенстве — больший бонус, потом персонажи, потом порядок добавления */
 export function sortOrder(encounter: Encounter): string[] {

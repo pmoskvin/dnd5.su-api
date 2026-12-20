@@ -5,7 +5,9 @@ import {legendaryResistanceUses, monsterSaveAdvantages, monsterSaveBonuses} from
 
 /** чем участник отличается от остальных той же пачки: Инициатива, ПЗ, номер, видимость */
 export type MonsterCombatantSeat = Pick<EncounterCombatant, 'groupKey' | 'name' | 'attitude' | 'initiativeBonus'> &
-	Partial<Pick<EncounterCombatant, 'number' | 'hidden' | 'outOfCombat' | 'surprised' | 'initiative'>> & {hp: number};
+	Partial<Pick<EncounterCombatant, 'number' | 'hidden' | 'outOfCombat' | 'surprised' | 'initiative' | 'team'>> & {
+		hp: number;
+	};
 
 /** участник сцены из чудовища: КБ, испытания, легендарные действия и сопротивление — из его статблока */
 export function monsterCombatant(monster: Monster, seat: MonsterCombatantSeat): EncounterCombatant {
@@ -22,6 +24,7 @@ export function monsterCombatant(monster: Monster, seat: MonsterCombatantSeat): 
 		hidden: !!seat.hidden,
 		outOfCombat: seat.outOfCombat || undefined,
 		attitude: seat.attitude,
+		team: seat.team,
 		surprised: !!seat.surprised,
 		initiative: seat.initiative ?? null,
 		initiativeBonus: seat.initiativeBonus,

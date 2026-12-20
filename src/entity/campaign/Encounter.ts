@@ -1,7 +1,7 @@
 import {BaseEntity, Column, CreateDateColumn, Entity, Generated, Index, PrimaryColumn, UpdateDateColumn} from 'typeorm';
 import {Field, InputType, Int, ObjectType} from 'type-graphql';
 import {Any} from '../../Any';
-import type {CombatantEffect} from '../../lib/combat-effects';
+import type {CombatantEffect, EffectOnEnd} from '../../lib/combat-effects';
 import type {EncounterZone} from '../../lib/combat-zones';
 
 export type EncounterStatus = 'draft' | 'initiative' | 'active' | 'finished';
@@ -32,6 +32,54 @@ export class CombatEconomy {
 	/** в этот ход уже сотворено заклинание с тратой ячейки */
 	@Field()
 	slotSpellCast: boolean;
+
+	/** в этот ход уже сотворено заклинание 1 круга и выше: Быстрое заклинание после него нельзя */
+	@Field({nullable: true})
+	leveledSpellCast?: boolean;
+
+	/** в этот ход сотворено Быстрое заклинание: заклинания 1 круга и выше после него нельзя */
+	@Field({nullable: true})
+	quickenedCast?: boolean;
+
+	/** сколько действий Магия совершено в этот ход: их нельзя распределить ни на Ускорение, ни на Порыв к действию */
+	@Field(() => Int, {nullable: true})
+	magicActionsUsed?: number;
+
+	/** сколько действий Рывок, Отступление, Засада и Использование совершено: их можно отнести к Ускорению */
+	@Field(() => Int, {nullable: true})
+	quickActionsUsed?: number;
+
+	/** сколько действий Атака начато в этот ход */
+	@Field(() => Int, {nullable: true})
+	attackActionsUsed?: number;
+
+	/** сколько действий Атака с больше чем одной атакой: их нельзя отнести к Ускорению */
+	@Field(() => Int, {nullable: true})
+	heavyAttackActionsUsed?: number;
+
+	/** сколько атак уже совершено в незавершённом действии Атака */
+	@Field(() => Int, {nullable: true})
+	openAttackMade?: number;
+
+	/** в этот ход начато действие Атака без ограничения одной атакой Ускорения */
+	@Field({nullable: true})
+	attackActionUsed?: boolean;
+
+	/** в этот ход уже совершена дополнительная атака мастерства Быстрое */
+	@Field({nullable: true})
+	nickAttackUsed?: boolean;
+
+	/** в этот ход уже применён Порыв к действию или другой эффект, дающий дополнительное действие */
+	@Field({nullable: true})
+	grantedActionUsed?: boolean;
+
+	/** оружие со свойством Лёгкое, которым уже атаковали в действии Атака в этот ход */
+	@Field(() => [String], {nullable: true})
+	lightAttackKeys?: string[];
+
+	/** дополнительная атака свойства Лёгкое в этот ход уже совершена — бонусным действием или мастерством Быстрое */
+	@Field({nullable: true})
+	lightExtraAttackUsed?: boolean;
 }
 
 export const freshEconomy = (): CombatEconomy => ({
@@ -162,6 +210,10 @@ export class EncounterCombatant {
 	@Field(() => String)
 	attitude: Attitude;
 
+	/** команда от 1 до 10: свои — одной команды; игроки и их спутники — 1, враги — 2, враждебные ко всем — 3 */
+	@Field(() => Int, {nullable: true})
+	team?: number;
+
 	@Field()
 	surprised: boolean;
 
@@ -188,6 +240,13 @@ export class EncounterCombatant {
 	/** id состояний: unconscious, prone… */
 	@Field(() => [String])
 	conditions: string[];
+
+	/** ключи участников, которые держат захват; не заданы — источник захвата неизвестен */
+	@Field(() => [String], {nullable: true})
+	grappledBy?: string[];
+
+	/** Захват уже отправлен в бланк персонажа, но снимок с ним ещё не вернулся на сервер */
+	grapplePending?: boolean;
 
 	@Field(() => Int, {nullable: true})
 	legendaryMax?: number;
@@ -242,6 +301,10 @@ export class EncounterCombatant {
 	/** персонаж получил урон при Концентрации и ещё не бросил испытание */
 	@Field(() => ConcentrationCheck, {nullable: true})
 	concentrationCheck?: ConcentrationCheck;
+
+	/** очередь ожидающих испытаний Концентрации: первое дублируется в concentrationCheck для старых бланков */
+	@Field(() => [ConcentrationCheck], {nullable: true})
+	concentrationChecks?: ConcentrationCheck[];
 
 	@Field()
 	turnEnded: boolean;
@@ -356,13 +419,21 @@ export class ConditionTimerInput {
 	@Field({nullable: true})
 	sheetKey?: string;
 
-	/** кончается вместе с захватом цели: Опутанность в щупальцах держится, пока цель Схвачена */
+	/** что цель получает, когда эффект кончается по любой причине: слабость после Ускорения */
+	@Field(() => Any, {nullable: true})
+	onEnd?: EffectOnEnd;
+
+	/** кончается вместе с захватом цели: Опутанность в щупальцах держится, пока цель Захвачена */
 	@Field({nullable: true})
 	whileGrappled?: boolean;
 
 	/** пока длится, цель не восстанавливает ПЗ: «Пока цель Отравлена, она не может восстанавливать ПЗ» */
 	@Field({nullable: true})
 	noHealing?: boolean;
+
+	/** пока длится, цель в команде наложившего: Подчинение личности */
+	@Field({nullable: true})
+	switchTeam?: boolean;
 
 	/** «Второй провал»: проваленное повторное испытание снимает эти состояния и накладывает другие — Окаменение */
 	@Field(() => SecondFailInput, {nullable: true})
@@ -419,9 +490,19 @@ export class EncounterTimer {
 	@Field(() => Int, {nullable: true})
 	saveDc?: number;
 
+	/** повтор испытания с помехой: Непреодолимое заклинание */
+	saveDisadvantage?: boolean;
+
 	/** эффекты участника, которые снимает этот таймер */
 	@Field(() => [String], {nullable: true})
 	effectIds?: string[];
+
+	/** что цель получает, когда эффект кончается по любой причине */
+	@Field(() => Any, {nullable: true})
+	onEnd?: EffectOnEnd;
+
+	/** какое окончание породило этот таймер последствий: повторное окончание того же эффекта их не дублирует */
+	onEndOf?: string;
 
 	/** кончается вместе с захватом цели */
 	@Field({nullable: true})
@@ -555,6 +636,9 @@ export class Encounter extends BaseEntity {
 
 	/** сработавшие при последнем изменении таймеры: в базу не пишутся */
 	fired: FiredTimer[] = [];
+
+	/** последствия окончания, уже применённые в этой обработке: у одного эффекта бывает и таймер бланка, и таймер цели */
+	onEndFired: string[] = [];
 
 	/** зоны заклинаний: кто внутри, когда срабатывают; поля — EncounterZone в lib/combat-zones */
 	@Column({type: 'json', nullable: true})

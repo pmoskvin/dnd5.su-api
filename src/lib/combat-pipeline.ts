@@ -1,6 +1,6 @@
 import {GraphQLError} from 'graphql';
 import {damageReactionsOf, monsterReactionOffers, monsterReactions, ReactionEvent} from './monster-reactions';
-import {applyEffects, EffectInput, removeEffects, saveEffects} from './combat-effects';
+import {applyEffects, cleanOnEnd, EffectInput, removeEffects, saveEffects} from './combat-effects';
 import {groupByController, Responder, respondersFor} from './combat-reactions';
 import {EncounterZone, removeZones, rollZoneDamage} from './combat-zones';
 import {randomUUID} from 'crypto';
@@ -10,6 +10,7 @@ import {CampaignTransfer} from '../entity/campaign/CampaignTransfer';
 import {CombatLog} from '../entity/campaign/CombatLog';
 import {CombatRequest, CombatRequestKind} from '../entity/campaign/CombatRequest';
 import {
+	ConcentrationCheck,
 	ConditionTimerInput,
 	Encounter,
 	EncounterCombatant,
@@ -38,10 +39,10 @@ import {
 	saveBonusOf,
 	saveDamageShare,
 } from './combat-saves';
-import {insertAfter, isBloodied, isPlayerSide, removeFromOrder, takeTimers} from './encounter-engine';
+import {insertAfter, isBloodied, removeFromOrder, sameTeam, takeTimers, teamOf} from './encounter-engine';
 import {monsterCombatant} from './monster-combatant';
 import {publishCampaignChange} from './sheet-events';
-import {monsterPassive, monsterPassives} from './monster-passives';
+import {isIncapacitated, monsterPassive, monsterPassives} from './monster-passives';
 import {monsterHitPoints, rollFormula} from './monster-stats';
 import {hasDeathPreventer, regrowLimbs, runTurnRules, TurnTools} from './combat-turns';
 import {syncAuraEffects, syncPassiveZones} from './combat-passive-zones';
@@ -57,6 +58,26 @@ export const SERVER_MARKS = [DODGING];
 export const combatantTitle = (combatant: EncounterCombatant) =>
 	combatant.number ? `${combatant.name} ${combatant.number}` : combatant.name;
 
+/** ожидающие испытания Концентрации по порядку; у старого снимка очередь собирается из concentrationCheck */
+export function concentrationQueue(target: EncounterCombatant): ConcentrationCheck[] {
+	const queued = target.concentrationChecks || [];
+	const first = target.concentrationCheck;
+	if (!first) return queued;
+	return [first, ...queued.filter((check) => check.id !== first.id)];
+}
+
+/** очередь испытаний и старое поле её первым элементом: старые бланки продолжают видеть проверку */
+export function setConcentrationQueue(target: EncounterCombatant, checks: ConcentrationCheck[]) {
+	const unique = checks.filter((check, index) => checks.findIndex((other) => other.id === check.id) === index);
+	target.concentrationChecks = unique.length ? unique : undefined;
+	target.concentrationCheck = unique[0];
+}
+
+/** ещё одно ожидающее испытание Концентрации: каждый урон бросается отдельно */
+export function addConcentrationCheck(target: EncounterCombatant, spell: string, dc: number) {
+	setConcentrationQueue(target, [...concentrationQueue(target), {id: randomUUID(), spell, dc}]);
+}
+
 /** откуда урон и как его считать */
 export type DamageContext = {
 	title: string;
@@ -66,7 +87,7 @@ export type DamageContext = {
 	/** урон от атаки: на него можно ответить Невероятным уклонением */
 	fromAttack: boolean;
 	ignoreDefenses: boolean;
-	/** состояния цели вместе с уроном: при попадании или при проваленном испытании — Испуган, Схвачен */
+	/** состояния цели вместе с уроном: при попадании или при проваленном испытании — Испуган, Захвачен */
 	conditions?: string[];
 	/** когда кончаются эти состояния: по тексту черты */
 	conditionTimers?: ConditionTimerInput[];
@@ -87,6 +108,8 @@ export type SaveContext = DamageContext & {
 	batchId?: string;
 	/** испытание против заклинания: у Устойчивости к магии преимущество */
 	magic?: boolean;
+	/** помеха к испытанию и его повторам: Непреодолимое заклинание */
+	disadvantage?: boolean;
 };
 
 const SAVE_RESULTS_KEPT = 40;
@@ -504,8 +527,7 @@ async function applyDamageCore(
 	}
 	const snapshot = await snapshotOf(target);
 	if (snapshot?.concentration && applied.total > 0) {
-		const dc = Math.max(concentrationDc(applied.total), target.concentrationCheck?.dc || 0);
-		target.concentrationCheck = {id: randomUUID(), spell: snapshot.concentration, dc};
+		addConcentrationCheck(target, snapshot.concentration, concentrationDc(applied.total));
 	}
 	await sendToSheet(campaign, target, context.sourceName, 'damage', {
 		title: context.title,
@@ -604,6 +626,7 @@ async function applyContextEffects(
 			sourceKey: context.sourceKey,
 			saveAbility: save?.ability,
 			saveDc: save?.dc,
+			saveDisadvantage: save?.disadvantage,
 		},
 	);
 	if (texts.length) await log(encounter, `${combatantTitle(target)}: ${context.title} — ${texts.join(', ')}`);
@@ -620,8 +643,16 @@ async function removeConditions(
 	conditions: string[],
 	title: string,
 ) {
-	const held = conditions.filter((condition) =>
-		target.conditions.some((own) => own.toLowerCase() === condition.toLowerCase()),
+	const timed = new Set(
+		(encounter.timers || [])
+			.filter((timer) => timer.targetKey === target.key)
+			.flatMap((timer) => timer.conditions || [])
+			.map((condition) => condition.toLowerCase()),
+	);
+	const held = conditions.filter(
+		(condition) =>
+			target.conditions.some((own) => own.toLowerCase() === condition.toLowerCase()) ||
+			timed.has(condition.toLowerCase()),
 	);
 	if (!held.length) {
 		await log(encounter, `${combatantTitle(target)}: ${title} — снимать нечего`);
@@ -633,17 +664,24 @@ async function removeConditions(
 	} else {
 		await sendToSheet(campaign, target, MASTER_NAME, 'effectEnd', {title, conditions: held});
 	}
+	if (held.some(isGrappled)) {
+		target.grapplePending = undefined;
+		syncGrappledBy(target);
+	}
+	const ended: EncounterTimer[] = [];
 	encounter.timers = (encounter.timers || [])
-		.map((timer) =>
-			timer.targetKey === target.key && timer.conditions?.length
-				? {
-						...timer,
-						conditions: timer.conditions.filter((condition) => !lower.includes(condition.toLowerCase())),
-					}
-				: timer,
-		)
+		.map((timer) => {
+			if (timer.targetKey !== target.key || !timer.conditions?.length) return timer;
+			const conditions = timer.conditions.filter((condition) => !lower.includes(condition.toLowerCase()));
+			if (conditions.length) return {...timer, conditions};
+			removeEffects(target, timer.effectIds);
+			const next = {...timer, conditions, effectIds: undefined};
+			if (next.onEnd) ended.push(next);
+			return next;
+		})
 		.filter((timer) => timer.conditions?.length !== 0 || timer.effectIds?.length || timer.sheetKey);
 	await log(encounter, `${combatantTitle(target)}: ${title} — снято: ${held.map(conditionTitle).join(', ')}`);
+	for (const timer of ended) await applyTimerOnEnd(encounter, campaign, timer, target);
 }
 
 /** цель умирает, если ПЗ не больше maxHp: Слово силы: смерть; персонажу — урон, больший максимума ПЗ */
@@ -655,7 +693,12 @@ async function instantDeath(
 	context: DamageContext,
 ) {
 	const snapshot = target.kind === 'character' ? await snapshotOf(target) : null;
-	const hp = snapshot ? snapshot.hp + (snapshot.temporaryHp || 0) : target.hp;
+	const hp = snapshot ? snapshot.hp : target.hp;
+	const companion =
+		target.kind === 'companion' && target.companionId
+			? await CampaignCompanion.findOne({where: {id: target.companionId}})
+			: null;
+	const temporaryHp = snapshot ? snapshot.temporaryHp || 0 : companion?.tempHp || 0;
 	if (hp == null || hp > maxHp) {
 		await log(encounter, `${combatantTitle(target)}: ${context.title} — ПЗ больше ${maxHp}, не умирает`);
 		return;
@@ -670,7 +713,7 @@ async function instantDeath(
 		}
 		return;
 	}
-	const lethal = hp + (snapshot?.hpMax ?? target.hpMax ?? 0);
+	const lethal = hp + temporaryHp + (snapshot?.hpMax ?? target.hpMax ?? 0);
 	await applyDamageNow(
 		encounter,
 		campaign,
@@ -793,15 +836,15 @@ export async function resolveSave(
 	const resists =
 		(!!save.magic && advantages.includes('magic')) ||
 		(save.conditions || []).some((condition) => advantages.includes(condition));
-	const rolledSave = rollSave(
-		bonus,
-		hasSaveDisadvantage(save.ability, target.conditions) || effects.disadvantage,
-		effects.advantage || resists,
-	);
+	const hasDisadvantage =
+		hasSaveDisadvantage(save.ability, target.conditions) || effects.disadvantage || !!save.disadvantage;
+	const hasAdvantage = effects.advantage || resists;
+	const rolledSave = rollSave(bonus, hasDisadvantage, hasAdvantage);
 	const roll = {...rolledSave, total: rolledSave.total - effects.penalty + effects.bonus};
+	const rollMode = hasDisadvantage === hasAdvantage ? '' : hasDisadvantage ? ', с помехой' : ', с преимуществом';
 	const rolled = autoFail
 		? 'автоматический провал'
-		: `${roll.total} (на кости ${roll.natural}${effects.penalty ? `, −${effects.penalty} от эффекта` : ''}${
+		: `${roll.total} (на кости ${roll.natural}${rollMode}${effects.penalty ? `, −${effects.penalty} от эффекта` : ''}${
 				effects.bonus ? `, +${effects.bonus} от эффекта` : ''
 			})`;
 	await settleSaveRoll(encounter, campaign, target, save, roll.total, rolled, autoFail);
@@ -1017,6 +1060,7 @@ async function addLimb(encounter: Encounter, campaign: Campaign, owner: Encounte
 		number: already + 1,
 		hidden: owner.hidden,
 		attitude: owner.attitude,
+		team: teamOf(owner),
 		initiative: owner.initiative,
 		initiativeBonus: owner.initiativeBonus,
 		hp: monsterHitPoints(monster.hp, campaign.rollMonsterHp),
@@ -1049,6 +1093,22 @@ const isCustomCondition = (condition: string) => /^[А-ЯЁ][А-ЯЁа-яё ,()-
 
 const conditionTitle = (condition: string) => CONDITION_TITLES[condition] || condition;
 
+const isGrappled = (condition: string) => condition.toLowerCase() === 'grappled';
+
+/** цель захватили с известным источником: запоминаем держащего — атаки по нему захваченный совершает без помехи */
+function holdGrapple(target: EncounterCombatant, sourceKey: string | undefined) {
+	if (!sourceKey || sourceKey === target.key) return;
+	target.grappledBy = [...new Set([...(target.grappledBy || []), sourceKey])];
+}
+
+/** Захвата на цели больше нет: держащие забываются */
+export function syncGrappledBy(combatant: EncounterCombatant) {
+	if (!combatant.grappledBy?.length) return;
+	if (combatant.grapplePending) return;
+	if (combatant.conditions.some(isGrappled)) return;
+	combatant.grappledBy = undefined;
+}
+
 /** состояния на цель: у существа мастера — сразу, персонажу — событием, бланк применяет его сам */
 export async function applyConditions(
 	encounter: Encounter,
@@ -1071,8 +1131,13 @@ export async function applyConditions(
 	if (!conditions.length) return;
 	if (target.kind !== 'character') target.conditions = [...new Set([...target.conditions, ...conditions])];
 	else await sendToSheet(campaign, target, context.sourceName, 'condition', {title: context.title, conditions});
-	addConditionTimers(encounter, target, context, conditions);
+	if (conditions.some(isGrappled)) {
+		if (target.kind === 'character') target.grapplePending = true;
+		holdGrapple(target, context.sourceKey);
+	}
+	const switched = addConditionTimers(encounter, target, context, conditions);
 	await log(encounter, `${combatantTitle(target)}: ${conditions.map(conditionTitle).join(', ')} (${context.title})`);
+	for (const text of switched) await log(encounter, text);
 }
 
 /** таймеры состояний от черты: одинаково кончающиеся состояния — одним таймером, чтобы испытание повторялось один раз */
@@ -1083,8 +1148,10 @@ function addConditionTimers(
 	conditions: string[],
 ) {
 	const save = 'ability' in context ? (context as SaveContext) : undefined;
+	const switched: string[] = [];
 	const groups = new Map<string, ConditionTimerInput[]>();
-	for (const input of context.conditionTimers || []) {
+	const inputs = (context.conditionTimers || []).map((input) => ({...input, onEnd: cleanOnEnd(input.onEnd)}));
+	for (const input of inputs) {
 		if (!conditions.includes(input.condition) || input.turns < 1) continue;
 		const isSourceBound = input.boundary.startsWith('source');
 		if (isSourceBound && !context.sourceKey) continue;
@@ -1097,8 +1164,10 @@ function addConditionTimers(
 			input.sheetKey,
 			!!input.whileGrappled,
 			!!input.noHealing,
+			!!input.switchTeam,
 			input.secondFail ? JSON.stringify(input.secondFail) : '',
 			input.escape ? JSON.stringify(input.escape) : '',
+			input.onEnd ? JSON.stringify(input.onEnd) : '',
 		].join(':');
 		groups.set(key, [...(groups.get(key) || []), input]);
 	}
@@ -1109,6 +1178,17 @@ function addConditionTimers(
 			? {id: randomUUID(), kind: 'noHealing', title: context.title, sourceKey: context.sourceKey}
 			: undefined;
 		if (healingBlock) target.effects = [...(target.effects || []), healingBlock];
+		const source = first.switchTeam
+			? encounter.combatants.find((combatant) => combatant.key === context.sourceKey)
+			: undefined;
+		const teamSwitch = source
+			? {id: randomUUID(), kind: 'team', set: teamOf(source), title: context.title, sourceKey: context.sourceKey}
+			: undefined;
+		if (teamSwitch) {
+			target.effects = [...(target.effects || []), teamSwitch];
+			switched.push(`${combatantTitle(target)} переходит в команду ${teamSwitch.set} (${context.title})`);
+		}
+		const effectIds: string[] = [healingBlock?.id, teamSwitch?.id].flatMap((id) => (id ? [id] : []));
 		return {
 			id: randomUUID(),
 			targetKey: target.key,
@@ -1122,6 +1202,7 @@ function addConditionTimers(
 			endOnAction: actionsOf(first.endOnAction),
 			saveAbility: first.repeatSave ? save?.ability : undefined,
 			saveDc: first.repeatSave ? save?.dc : undefined,
+			saveDisadvantage: (first.repeatSave && save?.disadvantage) || undefined,
 			sheetKey: first.sheetKey?.slice(0, 255) || undefined,
 			whileGrappled: first.whileGrappled || undefined,
 			escape: escapeOf(first.escape, save),
@@ -1131,10 +1212,12 @@ function addConditionTimers(
 						conditionTimers: first.secondFail.conditionTimers?.slice(0, 10),
 					}
 				: undefined,
-			effectIds: healingBlock ? [healingBlock.id] : undefined,
+			effectIds: effectIds.length ? effectIds : undefined,
+			onEnd: first.onEnd ? {...first.onEnd, title: context.title} : undefined,
 		};
 	});
 	if (added.length) encounter.timers = [...(encounter.timers || []), ...added];
+	return switched;
 }
 
 /** освобождение для таймера: СЛ 0 — СЛ испытания, наложившего состояние; без СЛ — освобождения нет */
@@ -1250,13 +1333,19 @@ async function checkMonsterConcentration(
 
 /** чьих испытаний Концентрации ждём: пока они не брошены, ход не передаётся */
 export function assertNoPendingChecks(encounter: Encounter) {
-	const waiting = encounter.combatants.filter((combatant) => combatant.concentrationCheck);
+	const waiting = encounter.combatants.filter((combatant) => concentrationQueue(combatant).length);
 	if (!waiting.length) return;
 	throw new GraphQLError(`Ждём испытания Концентрации: ${waiting.map(combatantTitle).join(', ')}`);
 }
 
 /** эффект кончился: у существа мастера состояния снимаются сразу, бланку уходит событие */
-export async function endTimer(encounter: Encounter, campaign: Campaign, timer: EncounterTimer, reason = '') {
+export async function endTimer(
+	encounter: Encounter,
+	campaign: Campaign,
+	timer: EncounterTimer,
+	reason = '',
+	skipSheetEvent = false,
+) {
 	const target = encounter.combatants.find((combatant) => combatant.key === timer.targetKey);
 	if (!target) return;
 	const stillHeld = new Set(
@@ -1266,10 +1355,14 @@ export async function endTimer(encounter: Encounter, campaign: Campaign, timer: 
 	);
 	const conditions = (timer.conditions || []).filter((condition) => !stillHeld.has(condition));
 	target.conditions = target.conditions.filter((condition) => !conditions.includes(condition));
+	if (conditions.some(isGrappled)) {
+		target.grapplePending = undefined;
+		syncGrappledBy(target);
+	}
 	removeEffects(target, timer.effectIds);
 	const sheetConditions = conditions.filter((condition) => !SERVER_MARKS.includes(condition));
 	const ownSheetKey = timer.sourceKey ? undefined : timer.sheetKey;
-	if (target.kind === 'character' && (sheetConditions.length || ownSheetKey)) {
+	if (!skipSheetEvent && target.kind === 'character' && (sheetConditions.length || ownSheetKey)) {
 		await sendToSheet(campaign, target, MASTER_NAME, 'effectEnd', {
 			title: timer.title,
 			conditions: sheetConditions,
@@ -1280,6 +1373,93 @@ export async function endTimer(encounter: Encounter, campaign: Campaign, timer: 
 	if (timer.sheetKey && !timer.sourceKey) {
 		removeZones(encounter, (zone) => zone.sourceKey === target.key && zone.sheetKey === timer.sheetKey);
 		syncAuraEffects(encounter);
+	}
+	await applyTimerOnEnd(encounter, campaign, timer, target);
+}
+
+/** значение правила со стабильным порядком ключей: одинаковый JSON из разных источников получает один ключ */
+const canonicalValue = (value: unknown): unknown => {
+	if (Array.isArray(value)) return value.map(canonicalValue);
+	if (value && typeof value === 'object') {
+		return Object.fromEntries(
+			Object.entries(value)
+				.filter(([, item]) => item !== undefined)
+				.sort(([first], [second]) => first.localeCompare(second))
+				.map(([key, item]) => [key, canonicalValue(item)]),
+		);
+	}
+	return value;
+};
+
+/** ключ одного эффекта на одной цели: у него бывают таймер бланка, таймер состояний и таймер эффектов */
+function timerOnEndKey(timer: EncounterTimer) {
+	const onEnd = timer.onEnd;
+	if (!onEnd) return undefined;
+	return JSON.stringify(
+		canonicalValue([
+			timer.targetKey,
+			timer.sheetKey || '',
+			onEnd.title || timer.title,
+			onEnd.conditions || [],
+			onEnd.effects || [],
+		]),
+	);
+}
+
+/** незакончившаяся часть того же эффекта на цели: последствия накладываются, когда кончается последняя */
+function hasOnEndPart(encounter: Encounter, timer: EncounterTimer, onceKey: string) {
+	return (encounter.timers || []).some(
+		(candidate) =>
+			candidate.id !== timer.id &&
+			(!!candidate.conditions?.length || !!candidate.effectIds?.length) &&
+			timerOnEndKey(candidate) === onceKey,
+	);
+}
+
+/** последствия окончания эффекта: состояния и эффекты на цель до конца её следующего хода */
+async function applyTimerOnEnd(
+	encounter: Encounter,
+	campaign: Campaign,
+	timer: EncounterTimer,
+	target: EncounterCombatant,
+) {
+	const onEnd = timer.onEnd;
+	if (!onEnd) return;
+	const conditions = (onEnd.conditions || []).slice(0, 10);
+	const endTurns = encounter.active.includes(target.key) ? 2 : 1;
+	const effects = (onEnd.effects || []).slice(0, 10).map((effect) => ({
+		...effect,
+		boundary: 'targetTurnEnd' as const,
+		turns: endTurns,
+	}));
+	if (!conditions.length && !effects.length) return;
+	const onceKey = timerOnEndKey(timer);
+	if (!onceKey) return;
+	if (encounter.onEndFired.includes(onceKey) || encounter.timers?.some((candidate) => candidate.onEndOf === onceKey))
+		return;
+	if (hasOnEndPart(encounter, timer, onceKey)) return;
+	encounter.onEndFired = [...encounter.onEndFired, onceKey];
+	const source = timer.sourceKey
+		? encounter.combatants.find((combatant) => combatant.key === timer.sourceKey)
+		: undefined;
+	const before = new Set((encounter.timers || []).map((candidate) => candidate.id));
+	await applyDirect(encounter, campaign, target, {
+		title: onEnd.title || timer.title,
+		sourceName: source ? combatantTitle(source) : MASTER_NAME,
+		sourceKey: timer.sourceKey,
+		crit: false,
+		fromAttack: false,
+		ignoreDefenses: true,
+		conditions: conditions.length ? conditions : undefined,
+		conditionTimers: conditions.map((condition) => ({
+			condition,
+			boundary: 'targetTurnEnd' as const,
+			turns: endTurns,
+		})),
+		effects: effects.length ? effects : undefined,
+	});
+	for (const added of encounter.timers || []) {
+		if (!before.has(added.id) && added.targetKey === target.key) added.onEndOf = onceKey;
 	}
 }
 
@@ -1323,17 +1503,48 @@ export async function runZone(encounter: Encounter, campaign: Campaign, zone: En
 	}
 }
 
+/** захвативший выбыл, выведен из строя или покинул бой: его захваты кончаются; цель, которую больше никто не держит, освобождается */
+async function endDefeatedGrapples(encounter: Encounter, campaign: Campaign) {
+	for (const target of encounter.combatants) {
+		for (const key of target.grappledBy || []) {
+			const holder = encounter.combatants.find((combatant) => combatant.key === key);
+			const reason = !holder
+				? 'державшего нет в сцене'
+				: holder.outOfCombat
+					? `${combatantTitle(holder)} не в бою`
+					: holder.defeated
+						? `${combatantTitle(holder)} выбывает`
+						: isIncapacitated(holder.conditions)
+							? `${combatantTitle(holder)}: Выход из строя`
+							: '';
+			if (!reason) continue;
+			const rest = (target.grappledBy || []).filter((other) => other !== key);
+			target.grappledBy = rest.length ? rest : undefined;
+			if (rest.length) continue;
+			target.grapplePending = undefined;
+			target.conditions = target.conditions.filter((condition) => !isGrappled(condition));
+			if (target.kind === 'character') {
+				await sendToSheet(campaign, target, MASTER_NAME, 'effectEnd', {
+					title: 'Захват',
+					conditions: ['Grappled'],
+				});
+			}
+			await log(encounter, `${combatantTitle(target)}: Захват — закончился (${reason})`);
+		}
+	}
+}
+
 /**
  * после изменения сцены: истёкшие таймеры снимают эффекты, повторы испытаний уходят целям;
  * снятие может само сдвинуть ход (выбывший), поэтому по кругу, пока есть сработавшие
  */
-/** захват кончился: состояния «пока Схвачена» снимаются вместе с ним */
+/** захват кончился: состояния «пока Захвачена» снимаются вместе с ним */
 export async function endReleasedGrapples(encounter: Encounter, campaign: Campaign) {
 	const held = (encounter.timers || []).filter((timer) => timer.whileGrappled);
 	for (const timer of held) {
 		const target = encounter.combatants.find((combatant) => combatant.key === timer.targetKey);
 		if (!target) continue;
-		if (target.conditions.some((condition) => condition.toLowerCase() === 'grappled')) continue;
+		if (target.conditions.some(isGrappled) || target.grapplePending || target.grappledBy?.length) continue;
 		for (const ended of takeTimers(encounter, (candidate) => candidate.id === timer.id)) {
 			await endTimer(encounter, campaign, ended, 'захват кончился');
 		}
@@ -1386,7 +1597,7 @@ async function offerTurnReactions(encounter: Encounter, campaign: Campaign, key:
 	if (!mover || mover.defeated || mover.outOfCombat) return;
 	for (const monster of encounter.combatants) {
 		if (monster.kind !== 'monster' || monster.key === key || monster.outOfCombat) continue;
-		if (isPlayerSide(monster) === isPlayerSide(mover)) continue;
+		if (sameTeam(monster, mover)) continue;
 		await offerReactions(encounter, campaign, monster, key, {on: edge === 'Start' ? 'turnStart' : 'turnEnd'});
 	}
 }
@@ -1394,6 +1605,10 @@ async function offerTurnReactions(encounter: Encounter, campaign: Campaign, key:
 export async function settleTimers(encounter: Encounter, campaign: Campaign) {
 	await runTurns(encounter, campaign);
 	await offerDeathTraits(encounter, campaign);
+	for (const combatant of encounter.combatants) {
+		if (combatant.kind !== 'character') syncGrappledBy(combatant);
+	}
+	await endDefeatedGrapples(encounter, campaign);
 	await endReleasedGrapples(encounter, campaign);
 	await syncPassiveZones(encounter, snapshotOf);
 	syncAuraEffects(encounter);
@@ -1425,12 +1640,15 @@ export async function settleTimers(encounter: Encounter, campaign: Campaign) {
 				ignoreDefenses: false,
 				ability: timer.saveAbility as AbilityName,
 				dc: timer.saveDc,
+				disadvantage: timer.saveDisadvantage,
 				parts: [],
 				halfOnSuccess: false,
 				timerId: timer.id,
 			});
 		}
 	}
+	await endDefeatedGrapples(encounter, campaign);
+	await endReleasedGrapples(encounter, campaign);
 	await runTurns(encounter, campaign);
 	syncAuraEffects(encounter);
 }

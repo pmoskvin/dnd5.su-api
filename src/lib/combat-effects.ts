@@ -28,13 +28,26 @@ export type CombatantEffect = {
 	damageTypes?: string[];
 };
 
+/** правило эффекта без привязки к участнику и источнику */
+export type EffectRule = Omit<CombatantEffect, 'id' | 'title' | 'sourceKey'>;
+
+/** что цель получает, когда эффект кончается: состояния и эффекты до конца её следующего хода */
+export type EffectOnEnd = {
+	/** название исходного эффекта для журнала */
+	title?: string;
+	conditions?: string[];
+	effects?: EffectRule[];
+};
+
 /** эффект от бланка или мастера: правило и когда оно кончится */
-export type EffectInput = Omit<CombatantEffect, 'id' | 'title' | 'sourceKey'> & {
+export type EffectInput = EffectRule & {
 	boundary?: TimerBoundary;
 	turns?: number;
 	repeatSave?: boolean;
 	endOnDamage?: boolean;
 	sheetKey?: string;
+	/** что цель получает, когда эффект кончается по любой причине */
+	onEnd?: EffectOnEnd;
 };
 
 const KINDS = new Set([
@@ -71,6 +84,8 @@ const KINDS = new Set([
 	'push',
 	'pull',
 	'note',
+	'team',
+	'extraAction',
 ]);
 const BOUNDARIES = new Set(['targetTurnStart', 'targetTurnEnd', 'sourceTurnStart', 'sourceTurnEnd']);
 const MAX_EFFECTS = 10;
@@ -104,7 +119,24 @@ export function cleanEffects(raw: unknown): EffectInput[] {
 			repeatSave: item.repeatSave ? true : undefined,
 			endOnDamage: item.endOnDamage ? true : undefined,
 			sheetKey: text(item.sheetKey, 255),
+			onEnd: cleanOnEnd(item.onEnd),
 		}));
+}
+
+/** последствия окончания из запроса: только состояния и известные эффекты; срок им задаёт сервер */
+export function cleanOnEnd(raw: unknown): EffectOnEnd | undefined {
+	if (!raw || typeof raw !== 'object') return undefined;
+	const input = raw as {title?: unknown; conditions?: unknown; effects?: unknown};
+	const conditions = strings(input.conditions);
+	const effects = cleanEffects(input.effects).map(
+		({boundary, turns, repeatSave, endOnDamage, sheetKey, onEnd, ...rule}) => rule,
+	);
+	if (!conditions?.length && !effects.length) return undefined;
+	return {
+		title: text(input.title, 255),
+		...(conditions?.length ? {conditions} : null),
+		...(effects.length ? {effects} : null),
+	};
 }
 
 const ROLLS: Record<string, string> = {
@@ -125,7 +157,9 @@ export function describeEffect(
 			return effect.set != null
 				? `Скорость ${effect.set}`
 				: effect.multiply
-					? 'Скорость вдвое меньше'
+					? effect.multiply > 1
+						? `Скорость ×${effect.multiply}`
+						: 'Скорость вдвое меньше'
 					: `Скорость ${effect.add && effect.add > 0 ? '+' : ''}${effect.add ?? ''}`;
 		case 'rollMode':
 			return `${effect.mode === 'advantage' ? 'преимущество' : 'помеха'}${rolls ? `: ${rolls}` : ''}`;
@@ -181,6 +215,10 @@ export function describeEffect(
 			return `мгновенная смерть при ${effect.amount ?? ''} ПЗ и меньше`;
 		case 'note':
 			return 'действует';
+		case 'team':
+			return `команда ${effect.set ?? ''}`;
+		case 'extraAction':
+			return 'дополнительное Действие в ходу';
 		default:
 			return effect.kind;
 	}
@@ -194,7 +232,7 @@ export function applyEffects(
 	encounter: Encounter,
 	target: EncounterCombatant,
 	inputs: EffectInput[],
-	context: {title: string; sourceKey?: string; saveAbility?: string; saveDc?: number},
+	context: {title: string; sourceKey?: string; saveAbility?: string; saveDc?: number; saveDisadvantage?: boolean},
 ): string[] {
 	if (!inputs.length) return [];
 	const groups = new Map<
@@ -203,12 +241,14 @@ export function applyEffects(
 	>();
 	const added: CombatantEffect[] = [];
 	for (const input of inputs) {
-		const {boundary, turns, repeatSave, endOnDamage, sheetKey, ...rule} = input;
+		const {boundary, turns, repeatSave, endOnDamage, sheetKey, onEnd, ...rule} = input;
 		const effect: CombatantEffect = {...rule, id: randomUUID(), title: context.title, sourceKey: context.sourceKey};
 		added.push(effect);
 		const isSourceBound = boundary?.startsWith('source');
 		const timed = boundary && turns && turns > 0 && !(isSourceBound && !context.sourceKey);
-		const key = timed ? [boundary, turns, !!repeatSave, !!endOnDamage, sheetKey].join(':') : 'none';
+		const key = timed
+			? [boundary, turns, !!repeatSave, !!endOnDamage, sheetKey, onEnd ? JSON.stringify(onEnd) : ''].join(':')
+			: 'none';
 		const group = groups.get(key) || {
 			ids: [],
 			texts: [],
@@ -221,7 +261,9 @@ export function applyEffects(
 						endOnDamage: !!endOnDamage,
 						saveAbility: repeatSave ? context.saveAbility : undefined,
 						saveDc: repeatSave ? context.saveDc : undefined,
+						saveDisadvantage: (repeatSave && context.saveDisadvantage) || undefined,
 						sheetKey: sheetKey || undefined,
+						onEnd: onEnd ? {...onEnd, title: context.title} : undefined,
 					}
 				: undefined,
 		};

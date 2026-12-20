@@ -7,7 +7,7 @@ import {CampaignCompanion, CompanionItem, CompanionSlot} from '../entity/campaig
 import {Encounter} from '../entity/campaign/Encounter';
 import {CharacterSheet} from '../entity/character/CharacterSheet';
 import {Monster} from '../entity/monster/Monster';
-import {notifyCompanion} from '../lib/combat-pipeline';
+import {notifyCompanion, settleTimers} from '../lib/combat-pipeline';
 import {Context} from '../lib/context.interface';
 import {notifyEncounter, serialized} from '../lib/encounter-access';
 import {refreshRunningEncounter} from '../lib/encounter-roster';
@@ -196,6 +196,7 @@ export class CompanionResolver {
 				ac: companion.ac ?? combatant.ac,
 				conditions: companion.conditions || [],
 			});
+			await settleTimers(fresh, campaign);
 			fresh.version += 1;
 			await fresh.save();
 			await notifyEncounter(campaign, fresh.id);

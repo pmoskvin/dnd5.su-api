@@ -22,7 +22,14 @@ import {Any} from '../Any';
 import {Campaign} from '../entity/campaign/Campaign';
 import {CombatLog} from '../entity/campaign/CombatLog';
 import {CombatRequest} from '../entity/campaign/CombatRequest';
-import {ConditionTimerInput, Encounter, EncounterCombatant, freshEconomy} from '../entity/campaign/Encounter';
+import {
+	CombatEconomy,
+	ConditionTimerInput,
+	Encounter,
+	EncounterCombatant,
+	freshEconomy,
+} from '../entity/campaign/Encounter';
+import {addedSpend, applyEconomy, applySpends, CombatSpendInput} from '../lib/combat-economy';
 import {CharacterSheet, CombatSnapshot} from '../entity/character/CharacterSheet';
 import {
 	applyDamageNow,
@@ -50,6 +57,7 @@ import {
 	offerReactions,
 	endReleasedGrapples,
 	endTimer,
+	syncGrappledBy,
 } from '../lib/combat-pipeline';
 import {syncAuraEffects, syncPassiveZones} from '../lib/combat-passive-zones';
 import {
@@ -71,10 +79,23 @@ import {
 } from '../lib/pending-attacks';
 import {Monster} from '../entity/monster/Monster';
 import {Context} from '../lib/context.interface';
-import {findCombatant, loadEncounter, notifyEncounter, serialized} from '../lib/encounter-access';
+import {
+	assertEncounterNotFinished,
+	findCombatant,
+	loadEncounter,
+	notifyEncounter,
+	serialized,
+} from '../lib/encounter-access';
 
 const LOG_LIMIT = 200;
 const MAX_TARGETS = 30;
+
+type CounterspellAttempt = {
+	/** участник сцены, который пытается отменить заклинание */
+	key: string;
+	/** выбранное Контрзаклинание */
+	option: ResponderOption;
+};
 
 @InputType()
 class DamagePartInput {
@@ -228,9 +249,14 @@ export class CombatResolver {
 			where: {userId: user!.id, campaignId: campaign.id},
 			select: {id: true},
 		});
+		const sheetIds = new Set(sheets.map(({id}) => id));
 		const own = new Set(
 			encounter.combatants
-				.filter((combatant) => sheets.some((sheet) => sheet.id === combatant.sheetId))
+				.filter(
+					(combatant) =>
+						(combatant.sheetId && sheetIds.has(combatant.sheetId)) ||
+						(combatant.ownerSheetId && sheetIds.has(combatant.ownerSheetId)),
+				)
 				.map(({key}) => key),
 		);
 		return pending.filter((request) => own.has(request.targetKey) && request.kind !== 'legendaryResistance');
@@ -239,8 +265,23 @@ export class CombatResolver {
 	/** ответ на запрос, которого ждёт атакующий: попала ли атака после Щита */
 	@Authorized()
 	@Query(() => CombatRequest, {nullable: true})
-	async combatRequest(@Arg('id') id: string) {
-		return CombatRequest.findOne({where: {id}});
+	async combatRequest(@Arg('id') id: string, @Ctx() {user}: Context) {
+		const request = await CombatRequest.findOne({where: {id}});
+		if (!request) return null;
+		const encounter = await Encounter.findOne({where: {id: request.encounterId}});
+		if (!encounter) return null;
+		const campaign = await Campaign.findOne({where: {id: encounter.campaignId}});
+		if (!campaign) return null;
+		if (campaign.masterId === user!.id) return request;
+		const sheetIds = encounter.combatants.flatMap(
+			(combatant) => [combatant.sheetId, combatant.ownerSheetId].filter(Boolean) as string[],
+		);
+		if (!sheetIds.length) return null;
+		const own = await CharacterSheet.findOne({
+			where: {id: In(sheetIds), userId: user!.id},
+			select: {id: true},
+		});
+		return own ? request : null;
 	}
 
 	/** бросок атаки по цели: 20 на кости — всегда попадание и крит, 1 — всегда промах; цель может ответить Щитом */
@@ -258,18 +299,22 @@ export class CombatResolver {
 		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
 		@Arg('turn', () => String, {nullable: true}) turn: string | null,
 		@Arg('restore', () => Any, {nullable: true}) restore: unknown,
+		/** траты хода на атаку: тем же запросом, чтобы Действие не ушло без броска */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	): Promise<AttackOutcome> {
 		const requestId = checkRequestId(rawRequestId);
 		return serialized(encounterId, async () => {
+			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, attackerKey);
+			assertEncounterNotFinished(encounter);
 			const done = await receiptAnswer<AttackOutcome>(encounterId, requestId);
 			if (done) return done;
-			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, attackerKey);
 			assertSameTurn(encounter, turn, attackerKey);
 			const attacker = findCombatant(encounter, attackerKey);
 			const target = findCombatant(encounter, targetKey);
 			if (!isInCombat(encounter, target)) throw new GraphQLError('Этой цели нет в бою');
 			assertPlayerTarget(encounter, target, isMaster);
+			await applySpends(encounter, spends, user!.id, isMaster);
 			await endOnAction(encounter, campaign, attacker.key, 'attack');
 			const snapshot = target.kind === 'character' ? await snapshotOf(target) : null;
 			const defense = snapshot?.defense;
@@ -376,16 +421,20 @@ export class CombatResolver {
 		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
 		@Arg('turn', () => String, {nullable: true}) turn: string | null,
 		@Arg('attackId', () => String, {nullable: true}) attackId: string | null,
+		/** траты хода на урон без атаки: Бонусное действие кары, действие особенности */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
 		const requestId = checkRequestId(rawRequestId);
 		return serialized(encounterId, async () => {
-			if (await receiptAnswer<boolean>(encounterId, requestId)) return true;
 			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, sourceKey || 'master');
+			assertEncounterNotFinished(encounter);
+			if (await receiptAnswer<boolean>(encounterId, requestId)) return true;
 			assertSameTurn(encounter, turn, sourceKey);
 			if (ignoreDefenses && !isMaster) throw new GraphQLError('Защиты отключает только мастер');
 			const target = findCombatant(encounter, targetKey);
 			assertPlayerTarget(encounter, target, isMaster);
+			await applySpends(encounter, spends, user!.id, isMaster);
 			const source = sourceKey ? findCombatant(encounter, sourceKey) : undefined;
 			const sourceName = source ? combatantTitle(source) : MASTER_NAME;
 			const cleanTitle = title.trim().slice(0, 255) || (healing ? 'Исцеление' : 'Урон');
@@ -432,9 +481,11 @@ export class CombatResolver {
 	) {
 		return serialized(encounterId, async () => {
 			const found = await Encounter.findOne({where: {id: encounterId}});
+			if (found) assertEncounterNotFinished(found);
 			const owner = found && pendingOwner(found, attackId);
 			if (!owner) return false;
 			const {encounter, campaign} = await loadEncounter(encounterId, user!.id, owner.key);
+			assertEncounterNotFinished(encounter);
 			if (!dropPendingAttack(encounter, attackId)) return false;
 			encounter.version += 1;
 			await encounter.save();
@@ -450,11 +501,19 @@ export class CombatResolver {
 		@Arg('encounterId') encounterId: string,
 		@Arg('sourceKey') sourceKey: string,
 		@Arg('zone', () => Any) raw: unknown,
+		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
+		@Arg('turn', () => String, {nullable: true}) turn: string | null,
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
+		const requestId = checkRequestId(rawRequestId);
 		return serialized(encounterId, async () => {
-			const {encounter, campaign} = await loadEncounter(encounterId, user!.id, sourceKey);
+			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, sourceKey);
+			assertEncounterNotFinished(encounter);
+			if (await receiptAnswer<boolean>(encounterId, requestId)) return true;
+			assertSameTurn(encounter, turn, sourceKey);
 			const zone = cleanZone(raw, sourceKey);
+			await applySpends(encounter, spends, user!.id, isMaster);
 			zone.insideKeys = zone.insideKeys.filter((key) =>
 				encounter.combatants.some((combatant) => combatant.key === key),
 			);
@@ -465,7 +524,7 @@ export class CombatResolver {
 			}
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
-			await encounter.save();
+			await saveWithReceipt(encounter, requestId, true);
 			await notifyEncounter(campaign, encounter.id);
 			return true;
 		});
@@ -481,11 +540,16 @@ export class CombatResolver {
 		@Ctx() {user}: Context,
 	) {
 		return serialized(encounterId, async () => {
-			const found = await Encounter.findOne({where: {id: encounterId}, select: {id: true, zones: true}});
+			const found = await Encounter.findOne({
+				where: {id: encounterId},
+				select: {id: true, status: true, zones: true},
+			});
+			if (found) assertEncounterNotFinished(found);
 			const owner = found?.zones?.find((zone) => zone.id === zoneId)?.sourceKey;
 			const {encounter, campaign} = await loadEncounter(encounterId, user!.id, owner || 'master').catch(() =>
 				loadEncounter(encounterId, user!.id, 'master'),
 			);
+			assertEncounterNotFinished(encounter);
 			const zone = encounter.zones?.find((candidate) => candidate.id === zoneId);
 			if (!zone) throw new GraphQLError('Зоны уже нет');
 			const valid = [...new Set(keys)].filter((key) =>
@@ -508,11 +572,16 @@ export class CombatResolver {
 	@Mutation(() => Boolean)
 	async removeZone(@Arg('encounterId') encounterId: string, @Arg('zoneId') zoneId: string, @Ctx() {user}: Context) {
 		return serialized(encounterId, async () => {
-			const found = await Encounter.findOne({where: {id: encounterId}, select: {id: true, zones: true}});
+			const found = await Encounter.findOne({
+				where: {id: encounterId},
+				select: {id: true, status: true, zones: true},
+			});
+			if (found) assertEncounterNotFinished(found);
 			const owner = found?.zones?.find((zone) => zone.id === zoneId)?.sourceKey;
 			const {encounter, campaign} = await loadEncounter(encounterId, user!.id, owner || 'master').catch(() =>
 				loadEncounter(encounterId, user!.id, 'master'),
 			);
+			assertEncounterNotFinished(encounter);
 			const zone = encounter.zones?.find((candidate) => candidate.id === zoneId);
 			removeZones(encounter, (candidate) => candidate.id === zoneId);
 			syncAuraEffects(encounter);
@@ -534,15 +603,27 @@ export class CombatResolver {
 		@Arg('encounterId') encounterId: string,
 		@Arg('timerId') timerId: string,
 		@Arg('total', () => Int, {nullable: true}) total: number | null,
+		/** потраченное Действие: тем же запросом, что и проверка */
+		@Arg('economy', () => CombatEconomy, {nullable: true}) economy: CombatEconomy | null,
+		/** траты хода и способностей чудовища тем же запросом */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
 		return serialized(encounterId, async () => {
-			const found = await Encounter.findOne({where: {id: encounterId}, select: {id: true, timers: true}});
+			const found = await Encounter.findOne({
+				where: {id: encounterId},
+				select: {id: true, status: true, timers: true},
+			});
+			if (found) assertEncounterNotFinished(found);
 			const targetKey = found?.timers?.find((timer) => timer.id === timerId)?.targetKey;
 			if (!targetKey) throw new GraphQLError('Эффект уже кончился');
-			const {encounter, campaign} = await loadEncounter(encounterId, user!.id, targetKey);
+			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, targetKey);
+			assertEncounterNotFinished(encounter);
 			const timer = encounter.timers?.find((candidate) => candidate.id === timerId);
 			const target = findCombatant(encounter, targetKey);
+			await applySpends(encounter, spends, user!.id, isMaster);
+			if (economy)
+				applyEconomy(encounter, target, addedSpend(target.economy || freshEconomy(), economy), isMaster);
 			if (!timer?.escape || !isAbility(timer.escape.ability))
 				throw new GraphQLError('Отсюда не освободиться проверкой');
 			let result = total;
@@ -568,9 +649,39 @@ export class CombatResolver {
 			}
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
-			await encounter.save();
+			await saveWithReceipt(encounter, undefined, undefined);
 			await notifyEncounter(campaign, encounter.id);
 			return success;
+		});
+	}
+
+	/**
+	 * траты без броска одним запросом: окно закрыто без запроса боя, Рывок, Отход, вариант черты без броска;
+	 * повтор с тем же requestId ничего не тратит второй раз
+	 */
+	@Authorized()
+	@Mutation(() => Boolean)
+	async combatSpend(
+		@Arg('encounterId') encounterId: string,
+		@Arg('spends', () => [CombatSpendInput]) spends: CombatSpendInput[],
+		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
+		@Arg('turn', () => String, {nullable: true}) turn: string | null,
+		@Ctx() {user}: Context,
+	) {
+		const requestId = checkRequestId(rawRequestId);
+		if (!spends.length) return true;
+		return serialized(encounterId, async () => {
+			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, spends[0].key);
+			assertEncounterNotFinished(encounter);
+			if (await receiptAnswer<boolean>(encounterId, requestId)) return true;
+			if (encounter.status !== 'active') throw new GraphQLError('Бой ещё не начался');
+			assertSameTurn(encounter, turn, spends[0].key);
+			await applySpends(encounter, spends, user!.id, isMaster);
+			await settleTimers(encounter, campaign);
+			encounter.version += 1;
+			await saveWithReceipt(encounter, requestId, true);
+			await notifyEncounter(campaign, encounter.id);
+			return true;
 		});
 	}
 
@@ -586,11 +697,19 @@ export class CombatResolver {
 		@Arg('conditionTimers', () => [ConditionTimerInput], {nullable: true})
 		conditionTimers: ConditionTimerInput[] | null,
 		@Arg('effects', () => Any, {nullable: true}) effects: unknown,
+		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
+		@Arg('turn', () => String, {nullable: true}) turn: string | null,
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
+		const requestId = checkRequestId(rawRequestId);
 		return serialized(encounterId, async () => {
 			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, sourceKey || 'master');
+			assertEncounterNotFinished(encounter);
+			if (await receiptAnswer<boolean>(encounterId, requestId)) return true;
+			assertSameTurn(encounter, turn, sourceKey);
 			const source = sourceKey ? findCombatant(encounter, sourceKey) : undefined;
+			await applySpends(encounter, spends, user!.id, isMaster);
 			const context = {
 				title: title.trim().slice(0, 255) || 'Эффект',
 				sourceName: source ? combatantTitle(source) : MASTER_NAME,
@@ -610,7 +729,7 @@ export class CombatResolver {
 			}
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
-			await encounter.save();
+			await saveWithReceipt(encounter, requestId, true);
 			await notifyEncounter(campaign, encounter.id);
 			return true;
 		});
@@ -635,15 +754,20 @@ export class CombatResolver {
 		@Arg('magic', {nullable: true}) magic: boolean,
 		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
 		@Arg('turn', () => String, {nullable: true}) turn: string | null,
+		@Arg('protectedKeys', () => [String], {nullable: true}) protectedKeys: string[] | null,
+		@Arg('disadvantageKeys', () => [String], {nullable: true}) disadvantageKeys: string[] | null,
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
 		if (!isAbility(ability)) throw new GraphQLError('Неизвестная характеристика');
 		const requestId = checkRequestId(rawRequestId);
 		return serialized(encounterId, async () => {
+			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, sourceKey || 'master');
+			assertEncounterNotFinished(encounter);
 			const done = await receiptAnswer<string>(encounterId, requestId);
 			if (done) return done;
-			const {encounter, campaign, isMaster} = await loadEncounter(encounterId, user!.id, sourceKey || 'master');
 			assertSameTurn(encounter, turn, sourceKey);
+			await applySpends(encounter, spends, user!.id, isMaster);
 			const source = sourceKey ? findCombatant(encounter, sourceKey) : undefined;
 			const save: SaveContext = {
 				title: title.trim().slice(0, 255) || 'Испытание',
@@ -664,8 +788,21 @@ export class CombatResolver {
 			};
 			for (const key of [...new Set(targetKeys)].slice(0, MAX_TARGETS)) {
 				const target = encounter.combatants.find((combatant) => combatant.key === key);
-				if (target && isInCombat(encounter, target) && (isMaster || !target.hidden)) {
-					await resolveSave(encounter, campaign, target, save);
+				if (!target || !isInCombat(encounter, target) || (!isMaster && target.hidden)) continue;
+				if (protectedKeys?.includes(key)) {
+					await finishSave(
+						encounter,
+						campaign,
+						target,
+						{...save, halfOnSuccess: false},
+						true,
+						'Осторожное заклинание',
+					);
+				} else {
+					await resolveSave(encounter, campaign, target, {
+						...save,
+						disadvantage: disadvantageKeys?.includes(key) || undefined,
+					});
 				}
 			}
 			await settleTimers(encounter, campaign);
@@ -686,20 +823,25 @@ export class CombatResolver {
 		@Arg('id') id: string,
 		@Arg('answer', () => Any, {nullable: true}) answer: any,
 		@Arg('skip', {nullable: true}) skip: boolean,
+		/** траты за ответ: Ответное действие */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
 		const found = await CombatRequest.findOne({where: {id}});
 		if (!found) throw new GraphQLError('Вопрос не найден');
 		return serialized(found.encounterId, async () => {
 			const request = await CombatRequest.findOne({where: {id}});
-			if (!request || request.status !== 'pending') throw new GraphQLError('На вопрос уже ответили');
+			if (!request) throw new GraphQLError('На вопрос уже ответили');
 			const who = skip || request.kind === 'legendaryResistance' ? 'master' : request.targetKey;
-			const {encounter, campaign} = await loadEncounter(request.encounterId, user!.id, who);
+			const {encounter, campaign, isMaster} = await loadEncounter(request.encounterId, user!.id, who);
+			assertEncounterNotFinished(encounter);
+			if (request.status !== 'pending') throw new GraphQLError('На вопрос уже ответили');
 			if (!encounter.combatants.some(({key}) => key === request.targetKey)) {
 				request.status = 'skipped';
 				await request.save();
 				return request;
 			}
+			await applySpends(encounter, spends, user!.id, isMaster);
 			const target = findCombatant(encounter, request.targetKey);
 			const payload = request.payload;
 			request.status = skip ? 'skipped' : 'answered';
@@ -745,10 +887,9 @@ export class CombatResolver {
 			} else {
 				request.answer = await this.answerReaction(encounter, campaign, request, target, answer, skip);
 			}
-			await request.save();
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
-			await encounter.save();
+			await saveWithReceipt(encounter, undefined, undefined, [request]);
 			await notifyEncounter(campaign, encounter.id);
 			return request;
 		});
@@ -764,10 +905,17 @@ export class CombatResolver {
 		@Arg('encounterId') encounterId: string,
 		@Arg('casterKey') casterKey: string,
 		@Arg('title') title: string,
+		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
+		@Arg('turn', () => String, {nullable: true}) turn: string | null,
 		@Ctx() {user}: Context,
 	) {
+		const requestId = checkRequestId(rawRequestId);
 		return serialized(encounterId, async () => {
 			const {encounter, campaign} = await loadEncounter(encounterId, user!.id, casterKey);
+			assertEncounterNotFinished(encounter);
+			const done = await receiptAnswer<string | null>(encounterId, requestId);
+			if (done !== undefined) return done;
+			assertSameTurn(encounter, turn, casterKey);
 			if (encounter.status !== 'active') return null;
 			const caster = findCombatant(encounter, casterKey);
 			const spell = title.trim().slice(0, 255) || 'Заклинание';
@@ -777,13 +925,73 @@ export class CombatResolver {
 				await respondersFor(encounter, 'spellCast', caster, snapshotOf),
 				{stage: 'spellCast', title: spell, casterName: combatantTitle(caster), protectedKey: caster.key},
 			);
-			if (!request) return null;
-			await log(encounter, `${combatantTitle(caster)}: сотворяет «${spell}» — ждём ответов`);
+			if (request) await log(encounter, `${combatantTitle(caster)}: сотворяет «${spell}» — ждём ответов`);
 			encounter.version += 1;
-			await encounter.save();
+			const result = request?.id || null;
+			await saveWithReceipt(encounter, requestId, result);
 			await notifyEncounter(campaign, encounter.id);
-			return request.id;
+			return result;
 		});
+	}
+
+	private spendReaction(responder: EncounterCombatant, option: ResponderOption) {
+		if (responder.kind === 'monster') spendMonsterReaction(responder, option as MonsterReactionOption);
+		else responder.economy = {...(responder.economy || freshEconomy()), reactionUsed: true};
+	}
+
+	private async continueCounterspells(
+		encounter: Encounter,
+		campaign: Campaign,
+		caster: EncounterCombatant,
+		payload: any,
+		queue: Responder[][],
+		attempts: CounterspellAttempt[],
+	): Promise<{next?: string; countered?: boolean}> {
+		const [current, ...rest] = attempts;
+		if (!current) {
+			const nextRequest = await askGroups(encounter, campaign, queue, payload);
+			return nextRequest ? {next: nextRequest.id} : {countered: false};
+		}
+		const responder = encounter.combatants.find((candidate) => candidate.key === current.key);
+		if (!responder) return this.continueCounterspells(encounter, campaign, caster, payload, queue, rest);
+		this.spendReaction(responder, current.option);
+		const dc = Number(current.option.dc) || COUNTERSPELL_DC;
+		const isPlayer = caster.kind === 'character' || (caster.kind === 'companion' && !!caster.ownerSheetId);
+		if (isPlayer) {
+			await log(
+				encounter,
+				`${combatantTitle(responder)}: ${current.option.title} — ${payload.casterName}, ${payload.title}: испытание Выносливости, СЛ ${dc}`,
+			);
+			const save = await createRequest(encounter, campaign, 'save', caster.key, {
+				title: `Контрзаклинание против «${payload.title}»`,
+				sourceName: combatantTitle(responder),
+				ability: 'Constitution',
+				dc,
+				counterspell: {cast: payload, queue, rest},
+				...(caster.kind === 'companion'
+					? {
+							companionName: combatantTitle(caster),
+							bonus: saveBonusOf(caster, 'Constitution'),
+							autoFail: autoFailsSave('Constitution', caster.conditions),
+							disadvantage: hasSaveDisadvantage('Constitution', caster.conditions),
+						}
+					: null),
+			});
+			return {next: save.id};
+		}
+		const roll = rollSave(
+			saveBonusOf(caster, 'Constitution'),
+			hasSaveDisadvantage('Constitution', caster.conditions),
+		);
+		const countered = autoFailsSave('Constitution', caster.conditions) || roll.total < dc;
+		await log(
+			encounter,
+			`${combatantTitle(responder)}: ${current.option.title} — ${payload.casterName}, ${payload.title}: испытание Выносливости СЛ ${dc} — ${
+				roll.total
+			} (на кости ${roll.natural}), ${countered ? 'провал, заклинание отменено' : 'успех'}`,
+		);
+		if (countered) return {countered: true};
+		return this.continueCounterspells(encounter, campaign, caster, payload, queue, rest);
 	}
 
 	/**
@@ -799,15 +1007,20 @@ export class CombatResolver {
 		rolled: string,
 	) {
 		const countered = !!payload.autoFail || total < payload.dc;
-		const {cast, queue} = payload.counterspell as {cast: any; queue: Responder[][]};
+		const {cast, queue, rest} = payload.counterspell as {
+			cast: any;
+			queue: Responder[][];
+			rest?: CounterspellAttempt[];
+		};
 		await log(
 			encounter,
 			`${combatantTitle(caster)}: испытание Выносливости против Контрзаклинания (${payload.sourceName}), СЛ ${
 				payload.dc
 			} — ${rolled}, ${countered ? 'провал, заклинание отменено' : 'успех'}`,
 		);
-		const nextRequest = countered ? undefined : await askGroups(encounter, campaign, queue || [], cast);
-		return nextRequest ? {total, next: nextRequest.id} : {total, countered};
+		if (countered) return {total, countered: true};
+		const outcome = await this.continueCounterspells(encounter, campaign, caster, cast, queue || [], rest || []);
+		return outcome.next ? {total, next: outcome.next} : {total, countered: !!outcome.countered};
 	}
 
 	/**
@@ -834,9 +1047,8 @@ export class CombatResolver {
 					const responder = encounter.combatants.find((candidate) => candidate.key === group.key);
 					return option && responder ? [{responder, option}] : [];
 				});
-		for (const {responder, option} of chosen) {
-			if (responder.kind === 'monster') spendMonsterReaction(responder, option as MonsterReactionOption);
-			else responder.economy = {...(responder.economy || freshEconomy()), reactionUsed: true};
+		if (payload.stage !== 'spellCast') {
+			for (const {responder, option} of chosen) this.spendReaction(responder, option);
 		}
 		const choices = Object.fromEntries(chosen.map(({responder, option}) => [responder.key, option.key]));
 		const subject = findCombatant(encounter, payload.protectedKey || request.targetKey);
@@ -948,47 +1160,13 @@ export class CombatResolver {
 		}
 
 		if (payload.stage === 'spellCast') {
-			const counter = chosen.find(({option}) => option.counterspell);
-			if (counter) {
-				const {responder, option} = counter;
-				const dc = Number(option.dc) || COUNTERSPELL_DC;
-				const isPlayer =
-					subject.kind === 'character' || (subject.kind === 'companion' && !!subject.ownerSheetId);
-				if (isPlayer) {
-					await log(
-						encounter,
-						`${combatantTitle(responder)}: ${option.title} — ${payload.casterName}, ${payload.title}: испытание Выносливости, СЛ ${dc}`,
-					);
-					const save = await createRequest(encounter, campaign, 'save', subject.key, {
-						title: `Контрзаклинание против «${payload.title}»`,
-						sourceName: combatantTitle(responder),
-						ability: 'Constitution',
-						dc,
-						counterspell: {cast: {...payload, groups: undefined, queue: undefined}, queue},
-						...(subject.kind === 'companion'
-							? {
-									companionName: combatantTitle(subject),
-									bonus: saveBonusOf(subject, 'Constitution'),
-									autoFail: autoFailsSave('Constitution', subject.conditions),
-									disadvantage: hasSaveDisadvantage('Constitution', subject.conditions),
-								}
-							: null),
-					});
-					return {choices, next: save.id};
-				}
-				const roll = rollSave(
-					saveBonusOf(subject, 'Constitution'),
-					hasSaveDisadvantage('Constitution', subject.conditions),
-				);
-				const countered = autoFailsSave('Constitution', subject.conditions) || roll.total < dc;
-				await log(
-					encounter,
-					`${combatantTitle(responder)}: ${option.title} — ${payload.casterName}, ${payload.title}: испытание Выносливости СЛ ${dc} — ${
-						roll.total
-					} (на кости ${roll.natural}), ${countered ? 'провал, заклинание отменено' : 'успех'}`,
-				);
-				if (!countered && hasNext) return {choices, next: await passOn({})};
-				return {choices, countered};
+			const attempts = chosen
+				.filter(({option}) => option.counterspell)
+				.map(({responder, option}) => ({key: responder.key, option}));
+			if (attempts.length) {
+				const cast = {...payload, groups: undefined, queue: undefined};
+				const outcome = await this.continueCounterspells(encounter, campaign, subject, cast, queue, attempts);
+				return outcome.next ? {choices, next: outcome.next} : {choices, countered: !!outcome.countered};
 			}
 			await log(encounter, `${who} — ${payload.casterName}, ${payload.title}`);
 			if (hasNext) return {choices, next: await passOn({})};
@@ -1048,6 +1226,8 @@ async function syncSnapshotConditions(campaignId: string, sheetId: string, raw: 
 		const next = [...conditions, ...combatant.conditions.filter((condition) => SERVER_MARKS.includes(condition))];
 		const before = JSON.stringify([encounter.zones, encounter.combatants.map((one) => one.effects)]);
 		combatant.conditions = next;
+		if (next.some((condition) => condition.toLowerCase() === 'grappled')) combatant.grapplePending = undefined;
+		syncGrappledBy(combatant);
 		const campaign = await Campaign.findOne({where: {id: campaignId}});
 		if (campaign) await endReleasedGrapples(encounter, campaign);
 		await syncPassiveZones(encounter, snapshotOf);

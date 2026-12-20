@@ -21,6 +21,11 @@ export function findCombatant(encounter: Encounter, key: string): EncounterComba
 	return combatant;
 }
 
+/** боевые изменения после конца сцены запрещены: повтор старого запроса не должен попасть по участникам */
+export function assertEncounterNotFinished(encounter: Encounter) {
+	if (encounter.status === 'finished') throw new GraphQLError('Сцена закончена');
+}
+
 /**
  * сцена с компанией и проверкой прав: who — 'master' или ключ участника, за которого действует игрок;
  * мастер может действовать за любого

@@ -3,10 +3,14 @@ import {GraphQLError} from 'graphql';
 import {FindManyOptions, In, Not} from 'typeorm';
 import {Arg, Authorized, Ctx, Field, InputType, Int, Mutation, ObjectType, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
+import {Any} from '../Any';
 import {Campaign} from '../entity/campaign/Campaign';
 import {CombatLog} from '../entity/campaign/CombatLog';
 import {CombatRequest} from '../entity/campaign/CombatRequest';
 import {Attitude, CombatEconomy, Encounter, EncounterCombatant, freshEconomy} from '../entity/campaign/Encounter';
+import {saveWithReceipt} from '../lib/combat-receipts';
+import {addedSpend, applyEconomy, applySpends, CombatSpendInput, spendMonsterTrait} from '../lib/combat-economy';
+import {cleanOnEnd} from '../lib/combat-effects';
 import {CharacterSheet} from '../entity/character/CharacterSheet';
 import {Monster} from '../entity/monster/Monster';
 import {Context} from '../lib/context.interface';
@@ -14,7 +18,10 @@ import {
 	canReopen,
 	endsUnit,
 	endTurn,
+	cleanTeam,
+	ENEMIES_TEAM,
 	insertIntoOrder,
+	PLAYERS_TEAM,
 	isBloodied,
 	moveInOrder,
 	removeFromOrder,
@@ -27,23 +34,33 @@ import {
 	startLegendary,
 	undoEndTurn,
 	takeTimers,
+	teamOf,
 } from '../lib/encounter-engine';
 import {
 	assertNoPendingChecks,
 	combatantTitle,
+	concentrationQueue,
 	DODGING,
 	endOnAction,
 	endTimer,
 	log,
 	notifyCompanion,
+	setConcentrationQueue,
 	settleTimers,
 	severLimbs,
+	syncGrappledBy,
 } from '../lib/combat-pipeline';
 import {placeSheetCompanions} from '../lib/sheet-companions';
 import {removeZones} from '../lib/combat-zones';
 import {syncAuraEffects} from '../lib/combat-passive-zones';
 import {CampaignCompanion} from '../entity/campaign/CampaignCompanion';
-import {findCombatant, loadEncounter, notifyEncounter, serialized} from '../lib/encounter-access';
+import {
+	assertEncounterNotFinished,
+	findCombatant,
+	loadEncounter,
+	notifyEncounter,
+	serialized,
+} from '../lib/encounter-access';
 import {monsterCombatant} from '../lib/monster-combatant';
 import {regrowLimbs} from '../lib/combat-turns';
 import {monsterHitPoints, monsterInitiativeBonus} from '../lib/monster-stats';
@@ -83,6 +100,10 @@ class CombatantPatch {
 
 	@Field({nullable: true})
 	attitude?: string;
+
+	/** команда от 1 до 10 */
+	@Field(() => Int, {nullable: true})
+	team?: number;
 
 	@Field({nullable: true})
 	surprised?: boolean;
@@ -238,6 +259,7 @@ export class EncounterResolver {
 		@Arg('count', () => Int) count: number,
 		@Arg('name', () => String, {nullable: true}) name: string | null,
 		@Arg('attitude', () => String, {nullable: true}) attitude: string | null,
+		@Arg('team', () => Int, {nullable: true}) team: number | null,
 		@Arg('hidden', {nullable: true}) hidden: boolean,
 		@Arg('outOfCombat', {nullable: true}) outOfCombat: boolean,
 		@Arg('surprised', {nullable: true}) surprised: boolean,
@@ -268,6 +290,7 @@ export class EncounterResolver {
 					hidden,
 					outOfCombat,
 					attitude: ATTITUDES.includes(attitude as Attitude) ? (attitude as Attitude) : 'hostile',
+					team: cleanTeam(team) ?? (attitude === 'friendly' ? PLAYERS_TEAM : ENEMIES_TEAM),
 					surprised: isSurprised,
 					initiative: campaign.groupInitiative ? initiative : rollOne(),
 					initiativeBonus,
@@ -286,9 +309,13 @@ export class EncounterResolver {
 		@Arg('encounterId') encounterId: string,
 		@Arg('key') key: string,
 		@Arg('patch', () => CombatantPatch) patch: CombatantPatch,
+		/** траты хода на правку тем же запросом: смена облика действием */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, 'master', async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
+			if (encounter.status === 'active') await applySpends(encounter, spends, user!.id, true);
 			const combatant = this.combatant(encounter, key);
 			if (patch.name != null && patch.name.trim()) combatant.name = patch.name.trim().slice(0, 255);
 			if (patch.hidden != null) combatant.hidden = patch.hidden;
@@ -303,6 +330,13 @@ export class EncounterResolver {
 			if (patch.attitude != null && ATTITUDES.includes(patch.attitude as Attitude)) {
 				combatant.attitude = patch.attitude as Attitude;
 			}
+			const team = cleanTeam(patch.team);
+			if (team && team !== teamOf(combatant)) {
+				combatant.team = team;
+				combatant.effects = combatant.effects?.filter((effect) => effect.kind !== 'team');
+				if (encounter.status !== 'draft')
+					await log(encounter, `${combatantTitle(combatant)} теперь в команде ${team}`);
+			}
 			if (patch.surprised != null) combatant.surprised = patch.surprised;
 			if (patch.hpMax != null) combatant.hpMax = Math.max(1, patch.hpMax);
 			if (patch.hp != null) {
@@ -311,7 +345,11 @@ export class EncounterResolver {
 				if (combatant.hp > before) regrowLimbs(combatant);
 			}
 			if (patch.ac != null) combatant.ac = patch.ac;
-			if (patch.conditions) combatant.conditions = [...new Set(patch.conditions)];
+			if (patch.conditions) {
+				combatant.conditions = [...new Set(patch.conditions)];
+				combatant.grapplePending = undefined;
+				syncGrappledBy(combatant);
+			}
 			if (patch.deathSaves != null) combatant.deathSaves = patch.deathSaves;
 			if (patch.form != null) {
 				combatant.form = patch.form || undefined;
@@ -437,6 +475,7 @@ export class EncounterResolver {
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, key, async (encounter) => {
+			assertEncounterNotFinished(encounter);
 			const combatant = this.combatant(encounter, key);
 			if (bonus != null) combatant.initiativeBonus = bonus;
 			this.setInitiativeValue(encounter, combatant, value);
@@ -447,6 +486,7 @@ export class EncounterResolver {
 	@Mutation(() => Encounter)
 	async endCombatTurn(@Arg('encounterId') encounterId: string, @Arg('key') key: string, @Ctx() {user}: Context) {
 		return this.change(encounterId, user!.id, key, async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			assertNoPendingChecks(encounter);
 			if (endsUnit(encounter, key)) await severLimbs(encounter, campaign);
 			endTurn(encounter, key, campaign.surpriseRule === 'skipTurn');
@@ -463,25 +503,9 @@ export class EncounterResolver {
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, key, async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			if (encounter.status !== 'active') throw new GraphQLError('Бой ещё не начался');
-			const combatant = this.combatant(encounter, key);
-			const previous = combatant.economy || freshEconomy();
-			const isActing = encounter.active.includes(key) || encounter.reopened.includes(key);
-			const spendsTurn =
-				economy.actionsUsed > previous.actionsUsed ||
-				(economy.bonusUsed && !previous.bonusUsed) ||
-				economy.attacksLeft < previous.attacksLeft;
-			if (spendsTurn && !isActing && campaign.masterId !== user!.id) {
-				throw new GraphQLError('Сейчас не ваш ход');
-			}
-			combatant.economy = {
-				actionsUsed: Math.max(0, Math.min(10, Math.round(economy.actionsUsed))),
-				extraActions: Math.max(0, Math.min(5, Math.round(economy.extraActions))),
-				bonusUsed: !!economy.bonusUsed,
-				reactionUsed: !!economy.reactionUsed,
-				attacksLeft: Math.max(0, Math.min(20, Math.round(economy.attacksLeft))),
-				slotSpellCast: !!economy.slotSpellCast,
-			};
+			applyEconomy(encounter, this.combatant(encounter, key), economy, campaign.masterId === user!.id);
 		});
 	}
 
@@ -489,6 +513,7 @@ export class EncounterResolver {
 	@Mutation(() => Encounter)
 	async undoEndCombatTurn(@Arg('encounterId') encounterId: string, @Arg('key') key: string, @Ctx() {user}: Context) {
 		return this.change(encounterId, user!.id, key, async (encounter) => {
+			assertEncounterNotFinished(encounter);
 			if (!undoEndTurn(encounter, key)) throw new GraphQLError('Ход уже перешёл дальше');
 		});
 	}
@@ -497,6 +522,7 @@ export class EncounterResolver {
 	@Mutation(() => Encounter)
 	async reopenCombatTurn(@Arg('encounterId') encounterId: string, @Arg('key') key: string, @Ctx() {user}: Context) {
 		return this.change(encounterId, user!.id, 'master', async (encounter) => {
+			assertEncounterNotFinished(encounter);
 			if (!canReopen(encounter, key)) {
 				throw new GraphQLError('После этого игрока уже ходил другой игрок');
 			}
@@ -514,6 +540,7 @@ export class EncounterResolver {
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, 'master', async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			assertNoPendingChecks(encounter);
 			resolvePause(encounter, campaign.surpriseRule === 'skipTurn', key || undefined, cost || 1);
 		});
@@ -529,6 +556,7 @@ export class EncounterResolver {
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, 'master', async (encounter) => {
+			assertEncounterNotFinished(encounter);
 			if (!startLegendary(encounter, key, cost || 1)) {
 				throw new GraphQLError('Сейчас это легендарное действие не совершить');
 			}
@@ -549,27 +577,14 @@ export class EncounterResolver {
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, 'master', async (encounter) => {
-			const combatant = this.combatant(encounter, key);
-			const spent = combatant.spentTraits || [];
-			const current = spent.find((trait) => trait.id === traitId);
-			if (current && recharge) throw new GraphQLError(`${title}: ещё не перезарядилось`);
-			if (current && untilTurn) throw new GraphQLError(`${title}: снова — только со следующего хода`);
-			if (current && perDay && current.used >= perDay) throw new GraphQLError(`${title}: на сегодня всё`);
-			combatant.spentTraits = current
-				? spent.map((trait) =>
-						trait.id === traitId ? {...trait, used: trait.used + 1, note: undefined} : trait,
-					)
-				: [
-						...spent,
-						{
-							id: traitId,
-							title,
-							recharge: recharge || undefined,
-							perDay: perDay || undefined,
-							untilTurn: untilTurn || undefined,
-							used: 1,
-						},
-					];
+			assertEncounterNotFinished(encounter);
+			spendMonsterTrait(this.combatant(encounter, key), {
+				id: traitId,
+				title,
+				recharge: recharge ?? undefined,
+				perDay: perDay ?? undefined,
+				untilTurn,
+			});
 		});
 	}
 
@@ -585,21 +600,26 @@ export class EncounterResolver {
 		@Arg('sheetKey') sheetKey: string,
 		@Arg('title') title: string,
 		@Arg('rounds', () => Int) rounds: number,
+		@Arg('onEnd', () => Any, {nullable: true}) rawOnEnd: unknown,
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, key, async (encounter) => {
+			assertEncounterNotFinished(encounter);
 			if (encounter.status !== 'active') return;
 			const target = this.combatant(encounter, key);
+			const timerTitle = title.trim().slice(0, 255) || 'Эффект';
+			const onEnd = cleanOnEnd(rawOnEnd);
 			takeTimers(encounter, (timer) => timer.targetKey === target.key && timer.sheetKey === sheetKey);
 			encounter.timers = [
 				...(encounter.timers || []),
 				{
 					id: randomUUID(),
 					targetKey: target.key,
-					title: title.trim().slice(0, 255) || 'Эффект',
+					title: timerTitle,
 					boundary: 'targetTurnStart',
 					turns: Math.max(1, Math.min(100, Math.round(rounds))),
 					sheetKey: sheetKey.slice(0, 255),
+					onEnd: onEnd ? {...onEnd, title: timerTitle} : undefined,
 				},
 			];
 		});
@@ -615,7 +635,9 @@ export class EncounterResolver {
 		@Ctx() {user}: Context,
 	) {
 		return this.change(encounterId, user!.id, key, async (encounter, campaign) => {
-			takeTimers(encounter, (timer) => timer.targetKey === key && timer.sheetKey === sheetKey);
+			assertEncounterNotFinished(encounter);
+			const own = takeTimers(encounter, (timer) => timer.targetKey === key && timer.sheetKey === sheetKey);
+			for (const timer of own) await endTimer(encounter, campaign, timer, 'эффект закончился', true);
 			const caused = takeTimers(encounter, (timer) => timer.sourceKey === key && timer.sheetKey === sheetKey);
 			for (const timer of caused) await endTimer(encounter, campaign, timer, 'заклинание закончилось');
 			removeZones(encounter, (zone) => zone.sourceKey === key && zone.sheetKey === sheetKey);
@@ -635,12 +657,19 @@ export class EncounterResolver {
 		@Arg('total', () => Int, {nullable: true}) total: number | null,
 		@Ctx() {user}: Context,
 		@Arg('down', {nullable: true}) down?: boolean,
+		@Arg('checkId', {nullable: true}) checkId?: string,
 	) {
 		return this.change(encounterId, user!.id, key, async (encounter) => {
+			assertEncounterNotFinished(encounter);
 			const combatant = this.combatant(encounter, key);
-			const check = combatant.concentrationCheck;
+			const queue = concentrationQueue(combatant);
+			const index = checkId ? queue.findIndex((check) => check.id === checkId) : 0;
+			const check = queue[index];
 			if (!check) return;
-			combatant.concentrationCheck = undefined;
+			setConcentrationQueue(
+				combatant,
+				queue.filter((_, other) => other !== index),
+			);
 			await log(
 				encounter,
 				down
@@ -654,23 +683,59 @@ export class EncounterResolver {
 		});
 	}
 
-	/** участник сотворил заклинание: кончаются эффекты, которые от этого слетают, — Невидимость */
+	/**
+	 * участник сотворил заклинание: кончаются эффекты, которые от этого слетают, — Невидимость; economy — траты хода
+	 * на сотворение, тем же запросом
+	 */
 	@Authorized()
 	@Mutation(() => Encounter)
-	async combatCastSpell(@Arg('encounterId') encounterId: string, @Arg('key') key: string, @Ctx() {user}: Context) {
+	async combatCastSpell(
+		@Arg('encounterId') encounterId: string,
+		@Arg('key') key: string,
+		@Arg('economy', () => CombatEconomy, {nullable: true}) economy: CombatEconomy | null,
+		/** траты хода и способностей чудовища тем же запросом */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
+		@Ctx() {user}: Context,
+	) {
 		return this.change(encounterId, user!.id, key, async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			if (encounter.status !== 'active') return;
+			const combatant = this.combatant(encounter, key);
+			await applySpends(encounter, spends, user!.id, campaign.masterId === user!.id);
+			if (economy)
+				applyEconomy(
+					encounter,
+					combatant,
+					addedSpend(combatant.economy || freshEconomy(), economy),
+					campaign.masterId === user!.id,
+				);
 			await endOnAction(encounter, campaign, key, 'castSpell');
 		});
 	}
 
-	/** Уклонение: до начала своего следующего хода атаки по участнику с помехой */
+	/** Уклонение: до начала своего следующего хода атаки по участнику с помехой; economy — потраченное Действие */
 	@Authorized()
 	@Mutation(() => Encounter)
-	async combatDodge(@Arg('encounterId') encounterId: string, @Arg('key') key: string, @Ctx() {user}: Context) {
-		return this.change(encounterId, user!.id, key, async (encounter) => {
+	async combatDodge(
+		@Arg('encounterId') encounterId: string,
+		@Arg('key') key: string,
+		@Arg('economy', () => CombatEconomy, {nullable: true}) economy: CombatEconomy | null,
+		/** траты хода и способностей чудовища тем же запросом */
+		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
+		@Ctx() {user}: Context,
+	) {
+		return this.change(encounterId, user!.id, key, async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			if (encounter.status !== 'active') return;
 			const combatant = this.combatant(encounter, key);
+			await applySpends(encounter, spends, user!.id, campaign.masterId === user!.id);
+			if (economy)
+				applyEconomy(
+					encounter,
+					combatant,
+					addedSpend(combatant.economy || freshEconomy(), economy),
+					campaign.masterId === user!.id,
+				);
 			if (!combatant.conditions.includes(DODGING)) combatant.conditions = [...combatant.conditions, DODGING];
 			takeTimers(encounter, (timer) => timer.targetKey === key && !!timer.conditions?.includes(DODGING));
 			encounter.timers = [
@@ -692,6 +757,7 @@ export class EncounterResolver {
 	@Mutation(() => Encounter)
 	async skipCombatTurn(@Arg('encounterId') encounterId: string, @Ctx() {user}: Context) {
 		return this.change(encounterId, user!.id, 'master', async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			assertNoPendingChecks(encounter);
 			if (!encounter.pause) await severLimbs(encounter, campaign);
 			skipUnit(encounter, campaign.surpriseRule === 'skipTurn');
@@ -701,8 +767,10 @@ export class EncounterResolver {
 	@Authorized()
 	@Mutation(() => Encounter)
 	async rollbackEncounter(@Arg('encounterId') encounterId: string, @Ctx() {user}: Context) {
-		return this.change(encounterId, user!.id, 'master', async (encounter) => {
+		return this.change(encounterId, user!.id, 'master', async (encounter, campaign) => {
+			assertEncounterNotFinished(encounter);
 			if (!rollback(encounter)) throw new GraphQLError('Откатывать некуда');
+			await syncRoster(encounter, campaign.surpriseRule === 'skipTurn');
 		});
 	}
 
@@ -714,7 +782,10 @@ export class EncounterResolver {
 		@Arg('index', () => Int) index: number,
 		@Ctx() {user}: Context,
 	) {
-		return this.change(encounterId, user!.id, 'master', async (encounter) => moveInOrder(encounter, key, index));
+		return this.change(encounterId, user!.id, 'master', async (encounter) => {
+			assertEncounterNotFinished(encounter);
+			moveInOrder(encounter, key, index);
+		});
 	}
 
 	private setInitiativeValue(encounter: Encounter, combatant: EncounterCombatant, value: number) {
@@ -750,7 +821,7 @@ export class EncounterResolver {
 			await mutate(encounter, campaign);
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
-			await encounter.save();
+			await saveWithReceipt(encounter, undefined, undefined);
 			await this.notify(campaign, encounter);
 			return isMaster ? this.forMaster(encounter) : this.forPlayers(encounter);
 		});

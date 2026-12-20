@@ -7,7 +7,7 @@ import {CharacterSheet} from '../entity/character/CharacterSheet';
 import {Monster} from '../entity/monster/Monster';
 import {monsterSaveBonuses} from './combat-saves';
 import {notifyEncounter, serialized} from './encounter-access';
-import {insertIntoOrder, removeFromOrder, rollInitiative} from './encounter-engine';
+import {insertIntoOrder, PLAYERS_TEAM, removeFromOrder, rollInitiative} from './encounter-engine';
 import {monsterInitiativeBonus} from './monster-stats';
 
 /** персонажи компании: новых добавить, ушедших из компании убрать */
@@ -34,6 +34,7 @@ export async function syncRoster(encounter: Encounter, skipRule = false) {
 			name: sheet.name || 'Персонаж без имени',
 			hidden: false,
 			attitude: 'friendly',
+			team: PLAYERS_TEAM,
 			surprised: false,
 			initiative: null,
 			initiativeBonus: 0,
@@ -84,6 +85,7 @@ async function syncCompanions(encounter: Encounter, sheetIds: Set<string>, skipR
 			tokenPath: companion.tokenPath,
 			hidden: false,
 			attitude: 'friendly',
+			team: PLAYERS_TEAM,
 			surprised: false,
 			initiative: encounter.status === 'draft' ? null : rollInitiative(initiativeBonus, false),
 			initiativeBonus,

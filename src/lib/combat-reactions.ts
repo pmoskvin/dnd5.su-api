@@ -1,6 +1,6 @@
 import type {Encounter, EncounterCombatant} from '../entity/campaign/Encounter';
 import type {CombatSnapshot} from '../entity/character/CharacterSheet';
-import {isIncapacitatedCombatant} from './encounter-engine';
+import {isIncapacitatedCombatant, sameTeam} from './encounter-engine';
 import {isReady, MonsterReactionOption, monsterSpellDc, reactionTraits, TraitRow} from './monster-reactions';
 
 /**
@@ -62,7 +62,6 @@ export type SheetResponderOption = ResponderOption & {stage: ReactStage; ally?: 
 const onOf = (reaction: RawReaction) => (Array.isArray(reaction.on) ? reaction.on : [reaction.on || '']);
 
 /** сторона участника: существа мастера защищают друг друга, персонажи и спутники — друг друга */
-const sideOf = (combatant: EncounterCombatant) => (combatant.kind === 'monster' ? 'master' : 'players');
 
 /**
  * подходит ли разметка ответа к стадии; self — отвечает сама цель (свои ответы на атаку и урон идут прежним путём,
@@ -158,7 +157,7 @@ export async function respondersFor(
 	for (const candidate of ordered) {
 		const isSelf = candidate.key === subject.key;
 		if (!canReact(candidate)) continue;
-		const sameSide = sideOf(candidate) === sideOf(subject);
+		const sameSide = sameTeam(candidate, subject);
 		if (stage === 'spellCast' ? sameSide : !sameSide) continue;
 		if (isSelf && stage !== 'save') continue;
 		let options: ResponderOption[] = [];

@@ -12,8 +12,11 @@ import {Encounter} from '../entity/campaign/Encounter';
 import {CharacterSheet} from '../entity/character/CharacterSheet';
 import {User} from '../entity/User';
 import {Context} from '../lib/context.interface';
+import {closeSheetTransfers, withReturnedTransfer} from '../lib/campaign-transfers';
+import {checkRequestId} from '../lib/combat-receipts';
 import {refreshRunningEncounter} from '../lib/encounter-roster';
-import {publishCampaignChange} from '../lib/sheet-events';
+import {publishCampaignChange, publishSheetChange} from '../lib/sheet-events';
+import {UsersDataSource} from '../users-data-source';
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODE_LENGTH = 6;
@@ -95,24 +98,75 @@ class MasterCampaign {
 
 const COINS = ['cp', 'sp', 'ep', 'gp', 'pp'];
 
-/** у отправителя есть то, что он передаёт: монеты на себе и во вместилищах, предметы во всех записях */
-function checkStock(data: any, kind: string, payload: any) {
-	if (kind === 'coins') {
-		const places = [data?.coins || {}, ...Object.values(data?.containerCoins || {})] as Record<string, number>[];
-		for (const coin of COINS) {
-			const wanted = Number(payload?.coins?.[coin]) || 0;
-			if (wanted < 0) throw new GraphQLError('Неверное количество монет');
-			const owned = places.reduce((total, place) => total + (Number(place?.[coin]) || 0), 0);
-			if (wanted > owned) throw new GraphQLError('Столько монет у персонажа нет');
-		}
+const canonicalPayload = (value: any): any => {
+	if (Array.isArray(value)) return value.map(canonicalPayload);
+	if (!value || typeof value !== 'object') return value;
+	return Object.fromEntries(
+		Object.keys(value)
+			.sort()
+			.map((key) => [key, canonicalPayload(value[key])]),
+	);
+};
+
+/** уменьшает монеты в одном месте бланка; место — ключ вместилища, пустая строка — на персонаже */
+function takeCoins(data: any, payload: any) {
+	const place = typeof payload?.place === 'string' ? payload.place : '';
+	const amounts = payload?.coins || {};
+	const current = {...(place ? data?.containerCoins?.[place] : data?.coins)};
+	for (const coin of COINS) {
+		const wanted = Number(amounts?.[coin]) || 0;
+		if (!Number.isInteger(wanted) || wanted < 0) throw new GraphQLError('Неверное количество монет');
+		const owned = Number(current[coin]) || 0;
+		if (wanted > owned) throw new GraphQLError('Столько монет у персонажа нет');
+		current[coin] = owned - wanted;
 	}
-	if (kind === 'item') {
-		const wanted = Number(payload?.quantity) || 0;
-		const owned = ((data?.equipment || []) as {itemId: string; quantity: number}[])
-			.filter((entry) => entry.itemId === payload?.itemId)
-			.reduce((total, entry) => total + (Number(entry.quantity) || 0), 0);
-		if (wanted < 1 || wanted > owned) throw new GraphQLError('Столько таких предметов у персонажа нет');
-	}
+	if (!place) return {...data, coins: current};
+	const containerCoins = {...(data?.containerCoins || {})};
+	if (COINS.some((coin) => current[coin])) containerCoins[place] = current;
+	else delete containerCoins[place];
+	return {...data, containerCoins};
+}
+
+/** уменьшает переданные записи снаряжения; опустевшие убираются, содержимое вынутого вместилища остаётся на персонаже */
+function takeItems(data: any, payload: any) {
+	const quantity = Number(payload?.quantity);
+	if (!Number.isInteger(quantity) || quantity < 1) throw new GraphQLError('Неверное количество предметов');
+	const keys = Array.isArray(payload?.entryKeys) ? payload.entryKeys.map(String) : [];
+	const entries = Array.isArray(data?.equipment) ? data.equipment : [];
+	const fits = (entry: any) => (keys.length ? keys.includes(String(entry?.key)) : entry?.itemId === payload?.itemId);
+	const owned = entries
+		.filter((entry: any) => fits(entry) && entry?.itemId === payload?.itemId)
+		.reduce((total: number, entry: any) => total + (Number(entry?.quantity) || 0), 0);
+	if (owned < quantity) throw new GraphQLError('Столько таких предметов у персонажа нет');
+	let left = quantity;
+	const removed: string[] = [];
+	const equipment = entries.flatMap((entry: any) => {
+		if (!left || !fits(entry) || entry?.itemId !== payload?.itemId) return [entry];
+		const taken = Math.min(left, Number(entry?.quantity) || 0);
+		left -= taken;
+		if (taken < entry.quantity) return [{...entry, quantity: entry.quantity - taken}];
+		removed.push(String(entry.key));
+		return [];
+	});
+	if (left) throw new GraphQLError('Столько таких предметов у персонажа нет');
+	return {
+		...data,
+		equipment: equipment.map((entry: any) =>
+			entry?.containerKey && removed.includes(String(entry.containerKey))
+				? {...entry, containerKey: undefined}
+				: entry,
+		),
+		attunement: (Array.isArray(data?.attunement) ? data.attunement : []).filter(
+			(key: string) => !removed.includes(key),
+		),
+	};
+}
+
+/** списание передаваемого из бланка отправителя в той же транзакции, где создаётся передача */
+function takeStock(data: any, kind: string, payload: any) {
+	if (kind === 'coins') return takeCoins(data, payload);
+	if (kind === 'item') return takeItems(data, payload);
+	return data;
 }
 
 const heldDice = (sheet: CharacterSheet, pending: CampaignTransfer[]) => [
@@ -299,9 +353,28 @@ export class CampaignResolver {
 		@Arg('toSheetId') toSheetId: string,
 		@Arg('kind') kind: string,
 		@Arg('payload', () => Any) payload: any,
+		@Arg('requestId', () => String, {nullable: true}) rawRequestId: string | null,
 		@Ctx() {user}: Context,
 	) {
 		if (!TRANSFER_KINDS.includes(kind as TransferKind)) throw new GraphQLError('Неизвестный вид передачи');
+		const requestId = checkRequestId(rawRequestId);
+		const receipt = async () => {
+			if (!requestId) return null;
+			const existing = await CampaignTransfer.findOne({where: {id: requestId}});
+			if (!existing) return null;
+			const same =
+				existing.campaignId === campaignId &&
+				(existing.fromSheetId || null) === (fromSheetId || null) &&
+				existing.toSheetId === toSheetId &&
+				existing.kind === kind &&
+				JSON.stringify(canonicalPayload(existing.payload)) === JSON.stringify(canonicalPayload(payload));
+			if (!same) throw new GraphQLError('Номер запроса уже использован');
+			if (existing.fromSheetId) await this.findOwnSheet(existing.fromSheetId, user!.id);
+			else await this.findMastered(existing.campaignId, user!.id);
+			return existing;
+		};
+		const repeated = await receipt();
+		if (repeated) return repeated;
 		const campaign = await Campaign.findOne({where: {id: campaignId}});
 		if (!campaign) throw new GraphQLError('Компания не найдена');
 		let fromName = MASTER_NAME;
@@ -309,29 +382,65 @@ export class CampaignResolver {
 			const from = await this.findOwnSheet(fromSheetId, user!.id);
 			if (from.campaignId !== campaignId) throw new GraphQLError('Ваш бланк не в этой компании');
 			fromName = from.name || 'Персонаж без имени';
-			checkStock(from.data, kind, payload);
 		} else if (campaign.masterId !== user!.id) {
 			throw new GraphQLError('Передавать без бланка может только мастер');
 		}
-		const to = await CharacterSheet.findOne({where: {id: toSheetId, campaignId}});
-		if (!to) throw new GraphQLError('Получателя нет в компании');
 
-		if (kind === 'die') {
-			const pending = await CampaignTransfer.find({where: {toSheetId, kind: 'die', status: 'pending'}});
-			if (heldDice(to, pending).includes(String(payload?.kind))) {
-				throw new GraphQLError(`У персонажа «${to.name}» уже есть ${payload?.title || 'такая кость'}`);
+		let transfer: CampaignTransfer | undefined;
+		let sender: CharacterSheet | undefined;
+		try {
+			transfer = await UsersDataSource.transaction(async (manager) => {
+				const sheets = manager.getRepository(CharacterSheet);
+				const transfers = manager.getRepository(CampaignTransfer);
+				const sheetIds = [...new Set([fromSheetId, toSheetId].filter(Boolean) as string[])].sort();
+				const locked = new Map<string, CharacterSheet>();
+				for (const sheetId of sheetIds) {
+					const sheet = await sheets
+						.createQueryBuilder('sheet')
+						.setLock('pessimistic_write')
+						.where('sheet.id = :sheetId', {sheetId})
+						.getOne();
+					if (sheet) locked.set(sheetId, sheet);
+				}
+				if (fromSheetId) {
+					const from = locked.get(fromSheetId);
+					if (!from || from.campaignId !== campaignId) throw new GraphQLError('Ваш бланк не в этой компании');
+					if (kind === 'item' || kind === 'coins') {
+						from.data = takeStock(from.data, kind, payload);
+						from.version += 1;
+						await sheets.save(from);
+						sender = from;
+					}
+				}
+				const to = locked.get(toSheetId);
+				if (!to || to.campaignId !== campaignId) throw new GraphQLError('Получателя нет в компании');
+				if (kind === 'die') {
+					const pending = await transfers.find({where: {toSheetId, kind: 'die', status: 'pending'}});
+					if (heldDice(to, pending).includes(String(payload?.kind))) {
+						throw new GraphQLError(`У персонажа «${to.name}» уже есть ${payload?.title || 'такая кость'}`);
+					}
+				}
+				return transfers.save(
+					transfers.create({
+						...(requestId ? {id: requestId} : null),
+						campaignId,
+						fromSheetId: fromSheetId || undefined,
+						fromName,
+						toSheetId,
+						kind,
+						payload,
+						status: 'pending',
+					}),
+				);
+			});
+		} catch (error) {
+			if ((error as {code?: string})?.code === 'ER_DUP_ENTRY') {
+				const replayed = await receipt();
+				if (replayed) return replayed;
 			}
+			throw error;
 		}
-
-		const transfer = await CampaignTransfer.create({
-			campaignId,
-			fromSheetId: fromSheetId || undefined,
-			fromName,
-			toSheetId,
-			kind,
-			payload,
-			status: 'pending',
-		}).save();
+		if (sender) publishSheetChange([sender.userId], {id: sender.id, version: sender.version});
 		await this.notify(campaign);
 		return transfer;
 	}
@@ -344,24 +453,50 @@ export class CampaignResolver {
 		if (!transfer) throw new GraphQLError('Передача не найдена');
 		await this.findOwnSheet(transfer.toSheetId, user!.id);
 		if (transfer.status !== 'pending') throw new GraphQLError('На передачу уже ответили');
-		transfer.status = accept ? 'accepted' : 'declined';
-		await transfer.save();
+		const status = accept ? 'accepted' : 'declined';
+		const {affected} = await CampaignTransfer.update({id, status: 'pending'}, {status});
+		if (!affected) throw new GraphQLError('На передачу уже ответили');
+		transfer.status = status;
 		await this.notifyById(transfer.campaignId);
 		return transfer;
 	}
 
-	/** отправитель отзывает ждущую передачу или забирает отклонённую назад */
+	/** отправитель отзывает ждущую передачу или забирает отклонённую назад; имущество возвращается той же транзакцией */
 	@Authorized()
 	@Mutation(() => CampaignTransfer)
 	async closeTransfer(@Arg('id') id: string, @Ctx() {user}: Context) {
-		const transfer = await CampaignTransfer.findOne({where: {id}});
-		if (!transfer) throw new GraphQLError('Передача не найдена');
-		if (transfer.fromSheetId) await this.findOwnSheet(transfer.fromSheetId, user!.id);
-		else await this.findMastered(transfer.campaignId, user!.id);
-		if (transfer.status === 'pending') transfer.status = 'cancelled';
-		else if (transfer.status === 'declined') transfer.status = 'closed';
-		else throw new GraphQLError('Передача уже закрыта');
-		await transfer.save();
+		const found = await CampaignTransfer.findOne({where: {id}});
+		if (!found) throw new GraphQLError('Передача не найдена');
+		if (found.fromSheetId) await this.findOwnSheet(found.fromSheetId, user!.id);
+		else await this.findMastered(found.campaignId, user!.id);
+		const wanted = found.status === 'pending' ? 'cancelled' : found.status === 'declined' ? 'closed' : null;
+		if (!wanted) throw new GraphQLError('Передача уже закрыта');
+		let sender: CharacterSheet | undefined;
+		const transfer = await UsersDataSource.transaction(async (manager) => {
+			const transfers = manager.getRepository(CampaignTransfer);
+			const sheets = manager.getRepository(CharacterSheet);
+			const current = await transfers.findOne({where: {id}});
+			if (!current) throw new GraphQLError('Передача не найдена');
+			const status = current.status === 'pending' ? 'cancelled' : current.status === 'declined' ? 'closed' : null;
+			if (!status) throw new GraphQLError('Передача уже закрыта');
+			const {affected} = await transfers.update({id, status: current.status}, {status});
+			if (!affected) throw new GraphQLError('Передача уже закрыта');
+			if (current.fromSheetId && (current.kind === 'item' || current.kind === 'coins')) {
+				const sheet = await sheets
+					.createQueryBuilder('sheet')
+					.setLock('pessimistic_write')
+					.where('sheet.id = :sheetId', {sheetId: current.fromSheetId})
+					.getOne();
+				if (!sheet) throw new GraphQLError('Лист персонажа не найден');
+				sheet.data = withReturnedTransfer(sheet.data, current);
+				sheet.version += 1;
+				await sheets.save(sheet);
+				sender = sheet;
+			}
+			current.status = status;
+			return current;
+		});
+		if (sender) publishSheetChange([sender.userId], {id: sender.id, version: sender.version});
 		await this.notifyById(transfer.campaignId);
 		return transfer;
 	}
@@ -383,8 +518,12 @@ export class CampaignResolver {
 	}
 
 	private async leave(sheetId: string, campaignId: string) {
-		await CharacterSheet.update({id: sheetId}, {campaignId: null as any});
-		await CampaignTransfer.update({toSheetId: sheetId, campaignId, status: 'pending'}, {status: 'declined'});
+		const returned = await UsersDataSource.transaction(async (manager) => {
+			const outcome = await closeSheetTransfers(manager, sheetId, campaignId, true);
+			await manager.update(CharacterSheet, {id: sheetId}, {campaignId: null as any});
+			return outcome;
+		});
+		if (returned) publishSheetChange([returned.userId], {id: sheetId, version: returned.version});
 		await refreshRunningEncounter(campaignId);
 		await this.notifyById(campaignId);
 	}

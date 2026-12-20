@@ -3,7 +3,7 @@ import type {CombatSnapshot} from '../entity/character/CharacterSheet';
 import {CombatantEffect, cleanEffects, EffectInput} from './combat-effects';
 import {EncounterZone} from './combat-zones';
 import {isAbility} from './combat-saves';
-import {isPlayerSide} from './encounter-engine';
+import {sameTeam} from './encounter-engine';
 import {monsterPassives} from './monster-passives';
 import {randomUUID} from 'crypto';
 
@@ -168,7 +168,7 @@ export function syncAuraEffects(encounter: Encounter) {
 			const target = byKey.get(key);
 			if (!target || target.defeated) continue;
 			if (key === owner?.key && !aura.self) continue;
-			const isAlly = !!owner && isPlayerSide(target) === isPlayerSide(owner);
+			const isAlly = !!owner && sameTeam(target, owner);
 			if (key !== owner?.key && aura.to === 'allies' && !isAlly) continue;
 			if (key !== owner?.key && aura.to === 'enemies' && isAlly) continue;
 			const effects = cleanEffects(aura.effects).map(
