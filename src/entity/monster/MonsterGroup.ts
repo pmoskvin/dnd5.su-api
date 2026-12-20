@@ -30,6 +30,11 @@ export class MonsterGroup extends TimestampedEntity {
 	@Field({nullable: true})
 	parentId?: string | null;
 
+	/** Народ, к которому относится группа: по нему чудовище ссылается на играбельный вид */
+	@Column({type: 'varchar', nullable: true})
+	@Field(() => String, {nullable: true})
+	peopleId?: string | null;
+
 	@Column({type: 'longtext', nullable: true})
 	@Field({nullable: true})
 	description: string;

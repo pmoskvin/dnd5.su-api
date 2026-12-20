@@ -21,10 +21,10 @@ export class NameSet extends TimestampedEntity {
 	@Field()
 	genitive: string;
 
-	/** Вид справочника, к которому относится набор; у ящеролюдов и табакси его нет */
-	@Column({type: 'varchar', nullable: true})
-	@Field(() => String, {nullable: true})
-	specieId?: string | null;
+	/** Виды справочника, которым подходят имена набора: у гитов — гитьянки и гитзераи, у людей — ещё и генази */
+	@Column({type: 'json'})
+	@Field(() => [String])
+	specieIds: string[];
 
 	/** Подпись кнопки «все народы» в генераторе, когда группы делятся не по народам: «Любое звучание» */
 	@Column({type: 'varchar', nullable: true})

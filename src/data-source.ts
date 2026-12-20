@@ -44,6 +44,7 @@ import {MonsterLair} from './entity/monster/MonsterLair';
 import {MonsterTrait} from './entity/monster/MonsterTrait';
 import {Origin} from './entity/origin/Origin';
 import {Specie} from './entity/specie/Specie';
+import {People} from './entity/people/People';
 import {Spell} from './entity/spell/Spell';
 import {LegacySpell} from './entity/spell/LegacySpell';
 import {SubClass} from './entity/class/SubClass';
@@ -107,6 +108,7 @@ export const AppDataSource = new DataSource({
 		MonsterTrait,
 		Origin,
 		Specie,
+		People,
 		Spell,
 		LegacySpell,
 		MaterialComponent,

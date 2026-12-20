@@ -46,6 +46,11 @@ export class Specie extends TimestampedEntity {
 	@Field(() => Any, {nullable: true})
 	props: any;
 
+	/** Народ, чей общий лор показывается на вкладке «Описание»: у эладрина и морского эльфа — эльфы */
+	@Column({type: 'varchar', nullable: true})
+	@Field(() => String, {nullable: true})
+	peopleId?: string | null;
+
 	// humanoid
 	@Column()
 	@Field()

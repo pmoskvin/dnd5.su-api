@@ -9,6 +9,7 @@ import {ClassResolver} from './resolvers/ClassResolver';
 import {FeaturesResolver} from './resolvers/FeaturesResolver';
 import {SpellResolver} from './resolvers/SpellResolver';
 import {SpecieResolver} from './resolvers/SpecieResolver';
+import {MonsterGroupPeopleResolver, PeopleResolver, SpeciePeopleResolver} from './resolvers/PeopleResolver';
 import {SubClassResolver} from './resolvers/SubClassResolver';
 import {OriginResolver} from './resolvers/OriginResolver';
 import {FeatResolver} from './resolvers/FeatResolver';
@@ -51,6 +52,9 @@ export function createSchema(): Promise<GraphQLSchema> {
 			SpellResolver,
 			MaterialComponentResolver,
 			SpecieResolver,
+			PeopleResolver,
+			SpeciePeopleResolver,
+			MonsterGroupPeopleResolver,
 			OriginResolver,
 			FeatResolver,
 			MonsterResolver,
