@@ -7,17 +7,21 @@ import {Feature} from '../entity/feature/Feature';
 import {SubClass} from '../entity/class/SubClass';
 import {Spell} from '../entity/spell/Spell';
 import {In} from 'typeorm';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 @Resolver(() => Class)
 @Service()
 export class ClassResolver {
 	@Query((returns) => [Class])
-	async classes(@Arg('ids', () => [String], {nullable: true}) ids?: string[]) {
-		const query = Class.createQueryBuilder('class').orderBy('class.title', 'ASC');
+	async classes(
+		@Arg('ids', () => [String], {nullable: true}) ids?: string[],
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
+		const query = Class.createQueryBuilder('class').orderBy('class.title', 'ASC').addOrderBy('class.id', 'ASC');
 		if (ids) {
 			query.andWhere('class.id IN (:...ids)', {ids});
 		}
-		return query.getMany();
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@FieldResolver(() => SubClass)

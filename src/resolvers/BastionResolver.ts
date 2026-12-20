@@ -2,6 +2,8 @@ import {Arg, Authorized, Mutation, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
 import {Bastion} from '../entity/Bastion';
 import {BastionInput} from '../inputs/BastionInput';
+import {BastionFilterInput} from '../inputs/BastionFilterInput';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const KINDS = ['basic', 'special'];
@@ -10,8 +12,11 @@ const KINDS = ['basic', 'special'];
 @Service()
 export class BastionResolver {
 	@Query(() => [Bastion])
-	async bastions() {
-		return Bastion.createQueryBuilder('bastion')
+	async bastions(
+		@Arg('filters', () => BastionFilterInput, {nullable: true}) filters?: BastionFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
+		const query = Bastion.createQueryBuilder('bastion')
 			.select([
 				'bastion.id',
 				'bastion.title',
@@ -25,7 +30,24 @@ export class BastionResolver {
 			])
 			.orderBy('bastion.sortOrder', 'ASC')
 			.addOrderBy('bastion.title', 'ASC')
-			.getMany();
+			.addOrderBy('bastion.id', 'ASC');
+
+		if (filters?.kinds?.length) {
+			query.andWhere('bastion.kind IN (:...kinds)', {kinds: filters.kinds});
+		}
+
+		if (filters?.levels?.length) {
+			query.andWhere('bastion.level IN (:...levels)', {levels: filters.levels});
+		}
+
+		if (filters?.orders?.length) {
+			query.andWhere(
+				`(${filters.orders.map((_, index) => `FIND_IN_SET(:order${index}, bastion.orders)`).join(' OR ')})`,
+				Object.fromEntries(filters.orders.map((order, index) => [`order${index}`, order])),
+			);
+		}
+
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query(() => Bastion)

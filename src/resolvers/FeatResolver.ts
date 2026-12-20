@@ -5,6 +5,7 @@ import {stemLikeTerms} from '../search/text';
 import {FeatInput} from '../inputs/FeatInput';
 import {FeatFilterInput} from '../inputs/FeatFilterInput';
 import {Ability} from '../enums';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const ALL_ABILITIES = Object.values(Ability);
 
@@ -42,8 +43,11 @@ function abilityIncreases(features: {props?: any; choose?: any}[]): Set<string> 
 @Service()
 export class FeatResolver {
 	@Query(() => [Feat])
-	async feats(@Arg('filters', () => FeatFilterInput, {nullable: true}) filters?: FeatFilterInput) {
-		const query = Feat.createQueryBuilder('feat').addOrderBy('feat.title', 'ASC');
+	async feats(
+		@Arg('filters', () => FeatFilterInput, {nullable: true}) filters?: FeatFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
+		const query = Feat.createQueryBuilder('feat').addOrderBy('feat.title', 'ASC').addOrderBy('feat.id', 'ASC');
 
 		if (filters?.categories?.length) {
 			query.andWhere('feat.category IN (:...categories)', {categories: filters.categories});
@@ -56,13 +60,16 @@ export class FeatResolver {
 			);
 		}
 
-		if (!filters?.abilities?.length) return query.getMany();
+		if (!filters?.abilities?.length) return sliceWindow(await query.getMany(), window);
 
 		const feats = await query.leftJoinAndSelect('feat.features', 'features').getMany();
-		return feats.filter((feat) => {
-			const increases = abilityIncreases(feat.features || []);
-			return filters.abilities.some((ability) => increases.has(ability));
-		});
+		return sliceWindow(
+			feats.filter((feat) => {
+				const increases = abilityIncreases(feat.features || []);
+				return filters.abilities.some((ability) => increases.has(ability));
+			}),
+			window,
+		);
 	}
 
 	@Query(() => Feat)

@@ -2,6 +2,8 @@ import {Arg, Authorized, FieldResolver, Mutation, Query, Resolver, Root} from 't
 import {Service} from 'typedi';
 import {Rule} from '../entity/Rule';
 import {RuleInput} from '../inputs/RuleInput';
+import {RuleFilterInput} from '../inputs/RuleFilterInput';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -11,11 +13,46 @@ const SHORT = ['rule.id', 'rule.title', 'rule.originalTitle', 'rule.alternativeT
 @Service()
 export class RuleResolver {
 	@Query(() => [Rule])
-	async rules() {
-		return Rule.createQueryBuilder('rule')
-			.select([...SHORT, 'rule.updatedAt', 'rule.source'])
+	async rules(
+		@Arg('filters', () => RuleFilterInput, {nullable: true}) filters?: RuleFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
+		const query = Rule.createQueryBuilder('rule')
+			.leftJoinAndSelect('rule.parent', 'parent')
+			.select([...SHORT, 'rule.updatedAt', 'rule.source', 'parent.id', 'parent.title', 'parent.originalTitle'])
 			.orderBy('rule.title', 'ASC')
-			.getMany();
+			.addOrderBy('rule.id', 'ASC');
+
+		const scope = [];
+		const scopeParams: Record<string, string[]> = {};
+		if (filters?.ids?.length) {
+			scope.push('rule.id IN (:...ids)');
+			scopeParams.ids = filters.ids;
+		}
+		if (filters?.parentIds?.length) {
+			scope.push('rule.parentId IN (:...parentIds)');
+			scopeParams.parentIds = filters.parentIds;
+		}
+		if (scope.length) {
+			query.andWhere(`(${scope.join(' OR ')})`, scopeParams);
+		}
+
+		if (filters?.tags?.length) {
+			const tags = `CASE WHEN rule.tags IS NOT NULL AND rule.tags <> '' THEN rule.tags ELSE parent.tags END`;
+			query.andWhere(
+				`(${filters.tags.map((_, index) => `FIND_IN_SET(:tag${index}, ${tags})`).join(' OR ')})`,
+				Object.fromEntries(filters.tags.map((tag, index) => [`tag${index}`, tag])),
+			);
+		}
+
+		if (filters?.sources?.length) {
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `JSON_SEARCH(rule.source, 'one', :source${index}) IS NOT NULL`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, source])),
+			);
+		}
+
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query(() => Rule)
@@ -26,6 +63,7 @@ export class RuleResolver {
 	@FieldResolver(() => Rule, {nullable: true, description: 'Семейство, в которое входит статья'})
 	async parent(@Root() rule: Rule) {
 		if (!rule.parentId) return null;
+		if (rule.parent !== undefined) return rule.parent;
 		return Rule.findOne({where: {id: rule.parentId}, select: ['id', 'title', 'originalTitle']});
 	}
 

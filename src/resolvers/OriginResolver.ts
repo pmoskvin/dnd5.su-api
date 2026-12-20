@@ -5,6 +5,7 @@ import {stemLikeTerms} from '../search/text';
 import {OriginInput} from '../inputs/OriginInput';
 import {Ability} from '../enums';
 import {OriginFilterInput} from '../inputs/OriginFilterInput';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const ruAbilities: Record<Ability, string> = {
 	[Ability.Strength]: 'Сила',
@@ -19,8 +20,11 @@ const ruAbilities: Record<Ability, string> = {
 @Service()
 export class OriginResolver {
 	@Query((returns) => [Origin])
-	async origins(@Arg('filters', () => OriginFilterInput, {nullable: true}) filters?: OriginFilterInput) {
-		const query = Origin.createQueryBuilder('origin').orderBy('origin.title', 'ASC');
+	async origins(
+		@Arg('filters', () => OriginFilterInput, {nullable: true}) filters?: OriginFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
+		const query = Origin.createQueryBuilder('origin').orderBy('origin.title', 'ASC').addOrderBy('origin.id', 'ASC');
 
 		if (filters?.abilities?.length) {
 			query.andWhere(
@@ -35,7 +39,7 @@ export class OriginResolver {
 			);
 		}
 
-		return query.getMany();
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query((returns) => [Origin])

@@ -4,13 +4,20 @@ import {Specie} from '../entity/specie/Specie';
 import {stemLikeTerms} from '../search/text';
 import {SpecieInput} from '../inputs/SpecieInput';
 import {Feature} from '../entity/feature/Feature';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 @Resolver(() => Specie)
 @Service()
 export class SpecieResolver {
 	@Query((returns) => [Specie])
-	async species() {
-		return Specie.createQueryBuilder('specie').orderBy('specie.title', 'ASC').getMany();
+	async species(@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput) {
+		return sliceWindow(
+			await Specie.createQueryBuilder('specie')
+				.orderBy('specie.title', 'ASC')
+				.addOrderBy('specie.id', 'ASC')
+				.getMany(),
+			window,
+		);
 	}
 
 	@Query((returns) => [Specie])

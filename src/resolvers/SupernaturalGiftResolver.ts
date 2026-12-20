@@ -3,6 +3,8 @@ import {Service} from 'typedi';
 import {SupernaturalGift} from '../entity/SupernaturalGift';
 import {Bastion} from '../entity/Bastion';
 import {SupernaturalGiftInput} from '../inputs/SupernaturalGiftInput';
+import {SupernaturalGiftFilterInput} from '../inputs/SupernaturalGiftFilterInput';
+import {ListWindowInput, sliceWindow} from '../inputs/ListWindowInput';
 
 const ID_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 const KINDS = ['blessing', 'charm'];
@@ -11,11 +13,36 @@ const KINDS = ['blessing', 'charm'];
 @Service()
 export class SupernaturalGiftResolver {
 	@Query(() => [SupernaturalGift])
-	async supernaturalGifts() {
-		return SupernaturalGift.createQueryBuilder('gift')
-			.select(['gift.id', 'gift.title', 'gift.originalTitle', 'gift.alternativeTitles', 'gift.kind', 'gift.bastionId', 'gift.source', 'gift.updatedAt'])
+	async supernaturalGifts(
+		@Arg('filters', () => SupernaturalGiftFilterInput, {nullable: true}) filters?: SupernaturalGiftFilterInput,
+		@Arg('window', () => ListWindowInput, {nullable: true}) window?: ListWindowInput,
+	) {
+		const query = SupernaturalGift.createQueryBuilder('gift')
+			.select([
+				'gift.id',
+				'gift.title',
+				'gift.originalTitle',
+				'gift.alternativeTitles',
+				'gift.kind',
+				'gift.bastionId',
+				'gift.source',
+				'gift.updatedAt',
+			])
 			.orderBy('gift.title', 'ASC')
-			.getMany();
+			.addOrderBy('gift.id', 'ASC');
+
+		if (filters?.kinds?.length) {
+			query.andWhere('gift.kind IN (:...kinds)', {kinds: filters.kinds});
+		}
+
+		if (filters?.sources?.length) {
+			query.andWhere(
+				`(${filters.sources.map((_, index) => `JSON_SEARCH(gift.source, 'one', :source${index}) IS NOT NULL`).join(' OR ')})`,
+				Object.fromEntries(filters.sources.map((source, index) => [`source${index}`, source])),
+			);
+		}
+
+		return sliceWindow(await query.getMany(), window);
 	}
 
 	@Query(() => SupernaturalGift)
@@ -26,7 +53,10 @@ export class SupernaturalGiftResolver {
 	@FieldResolver(() => Bastion, {nullable: true, description: 'Помещение Оплота, которое даёт эти чары'})
 	async bastion(@Root() gift: SupernaturalGift) {
 		if (!gift.bastionId) return null;
-		return Bastion.findOne({where: {id: gift.bastionId}, select: ['id', 'title', 'originalTitle', 'kind', 'level']});
+		return Bastion.findOne({
+			where: {id: gift.bastionId},
+			select: ['id', 'title', 'originalTitle', 'kind', 'level'],
+		});
 	}
 
 	@Mutation(() => SupernaturalGift)
