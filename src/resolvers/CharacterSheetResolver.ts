@@ -14,6 +14,12 @@ export const SHEET_CONFLICT = 'SHEET_CONFLICT';
 
 const nameOf = (data: any) => (typeof data?.name === 'string' ? data.name.slice(0, 255) : '');
 
+const dieKinds = (data: any) =>
+	((data?.grantedDice || []) as {kind: string}[])
+		.map(({kind}) => kind)
+		.sort()
+		.join();
+
 @Resolver(() => CharacterSheet)
 @Service()
 export class CharacterSheetResolver {
@@ -61,7 +67,13 @@ export class CharacterSheetResolver {
 		publishSheetChange([saved.userId], {id, version: saved.version, clientId});
 		if (saved.campaignId) {
 			const campaign = await Campaign.findOne({where: {id: saved.campaignId}});
-			if (campaign) publishCampaignChange([campaign.masterId], campaign.id);
+			if (campaign) {
+				const diceChanged = dieKinds(sheet.data) !== dieKinds(saved.data);
+				const players = diceChanged
+					? await CharacterSheet.find({where: {campaignId: campaign.id}, select: {userId: true}})
+					: [];
+				publishCampaignChange([campaign.masterId, ...players.map(({userId}) => userId)], campaign.id);
+			}
 		}
 		return saved;
 	}

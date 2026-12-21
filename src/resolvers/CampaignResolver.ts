@@ -457,7 +457,7 @@ export class CampaignResolver {
 		const {affected} = await CampaignTransfer.update({id, status: 'pending'}, {status});
 		if (!affected) throw new GraphQLError('На передачу уже ответили');
 		transfer.status = status;
-		await this.notifyById(transfer.campaignId);
+		if (!accept || transfer.kind !== 'die') await this.notifyById(transfer.campaignId);
 		return transfer;
 	}
 
