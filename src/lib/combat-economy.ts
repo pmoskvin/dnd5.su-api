@@ -24,7 +24,9 @@ export function applyEconomy(
 		(economy.bonusUsed && !previous.bonusUsed) ||
 		economy.attacksLeft < previous.attacksLeft ||
 		(economy.openAttackMade || 0) > (previous.openAttackMade || 0) ||
-		(!!economy.nickAttackUsed && !previous.nickAttackUsed);
+		(!!economy.nickAttackUsed && !previous.nickAttackUsed) ||
+		(economy.weaponChangeAttacks || []).some((attack) => !previous.weaponChangeAttacks?.includes(attack)) ||
+		(!!economy.objectInteractionUsed && !previous.objectInteractionUsed);
 	if (spendsTurn && !isActing && !isMaster) {
 		throw new GraphQLError('Сейчас не ваш ход', {extensions: {code: 'NOT_YOUR_TURN'}});
 	}
@@ -34,6 +36,11 @@ export function applyEconomy(
 	}
 	const counter = (value: number | undefined, max: number) =>
 		value == null ? undefined : Math.max(0, Math.min(max, Math.round(value)));
+	const attacksMade = counter(economy.attacksMade, MAX_TURN_ATTACKS);
+	const changeAttacks = weaponChangeAttacks(economy.weaponChangeAttacks, attacksMade || 0);
+	if (changeAttacks.length < new Set(economy.weaponChangeAttacks).size) {
+		throw new GraphQLError('Достать или убрать оружие можно один раз за атаку');
+	}
 	combatant.economy = {
 		actionsUsed: Math.max(0, Math.min(10, Math.round(economy.actionsUsed))),
 		extraActions: Math.max(0, Math.min(5, Math.round(economy.extraActions))),
@@ -59,8 +66,17 @@ export function applyEconomy(
 			? [...new Set(economy.lightAttackKeys.map(String).slice(0, 20))]
 			: undefined,
 		lightExtraAttackUsed: !!economy.lightExtraAttackUsed,
+		attacksMade,
+		weaponChangeAttacks: changeAttacks.length ? changeAttacks : undefined,
+		objectInteractionUsed: !!economy.objectInteractionUsed,
 	};
 }
+
+const MAX_TURN_ATTACKS = 50;
+
+/** смены оружия по атакам: только у совершённых атак хода и заранее — у одной следующей */
+const weaponChangeAttacks = (attacks: number[] | undefined, attacksMade: number) =>
+	[...new Set(attacks || [])].filter((attack) => attack >= 1 && attack <= attacksMade + 1);
 
 /** способность чудовища с перезарядкой, «N в день» или «до следующего хода»; ячейка и «в день» заклинания */
 @InputType()
@@ -200,6 +216,9 @@ export function addedSpend(previous: CombatEconomy, economy: CombatEconomy): Com
 			: economyAttacks < previousAttacks
 				? previous.openAttackMade
 				: counter(previous.openAttackMade, economy.openAttackMade);
+	const changeAttacks = [
+		...new Set([...(previous.weaponChangeAttacks || []), ...(economy.weaponChangeAttacks || [])]),
+	];
 	const lightAttackKeys = [...new Set([...(previous.lightAttackKeys || []), ...(economy.lightAttackKeys || [])])];
 	return {
 		actionsUsed: Math.max(previous.actionsUsed, economy.actionsUsed),
@@ -223,5 +242,8 @@ export function addedSpend(previous: CombatEconomy, economy: CombatEconomy): Com
 			Math.max(previous.extraActions, economy.extraActions) > 0,
 		lightAttackKeys: lightAttackKeys.length ? lightAttackKeys : undefined,
 		lightExtraAttackUsed: !!previous.lightExtraAttackUsed || !!economy.lightExtraAttackUsed,
+		attacksMade: counter(previous.attacksMade, economy.attacksMade),
+		weaponChangeAttacks: changeAttacks.length ? changeAttacks : undefined,
+		objectInteractionUsed: !!previous.objectInteractionUsed || !!economy.objectInteractionUsed,
 	};
 }

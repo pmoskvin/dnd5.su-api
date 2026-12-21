@@ -80,6 +80,18 @@ export class CombatEconomy {
 	/** дополнительная атака свойства Лёгкое в этот ход уже совершена — бонусным действием или мастерством Быстрое */
 	@Field({nullable: true})
 	lightExtraAttackUsed?: boolean;
+
+	/** сколько атак действия Атака совершено за ход, во всех действиях Атака вместе */
+	@Field(() => Int, {nullable: true})
+	attacksMade?: number;
+
+	/** номера атак хода, вместе с которыми уже достали или убрали оружие; номер следующей — достали до атаки */
+	@Field(() => [Int], {nullable: true})
+	weaponChangeAttacks?: number[];
+
+	/** бесплатное взаимодействие с одним предметом за ход уже потрачено на смену оружия */
+	@Field({nullable: true})
+	objectInteractionUsed?: boolean;
 }
 
 export const freshEconomy = (): CombatEconomy => ({
@@ -539,7 +551,7 @@ export class SaveResult {
 	@Field({nullable: true})
 	rolled?: string;
 
-	/** урон после устойчивостей; 0 — урона нет */
+	/** урон после устойчивостей; 0 — урона нет; пусто — урон ещё ждёт ответа на реакцию */
 	@Field(() => Int, {nullable: true})
 	damage?: number;
 
