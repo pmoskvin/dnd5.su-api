@@ -22,6 +22,7 @@ import {CharacterSheet, CombatSnapshot, ReactionOption} from '../entity/characte
 import {Monster} from '../entity/monster/Monster';
 import {
 	applyDefenses,
+	AppliedDamage,
 	concentrationDc,
 	DamagePart,
 	Defenses,
@@ -102,10 +103,14 @@ export type SaveContext = DamageContext & {
 	parts: DamagePart[];
 	/** при успехе половина урона; иначе — ничего */
 	halfOnSuccess: boolean;
+	/** урон при любом исходе: испытание только от состояний и эффектов */
+	fullOnSuccess?: boolean;
 	/** повтор испытания против эффекта: успех снимает этот таймер */
 	timerId?: string;
 	/** пачка целей одного испытания: итоги видны мастеру в окне черты */
 	batchId?: string;
+	/** цель испытания: по ней после отложенного урона обновляется итог пачки */
+	targetKey?: string;
 	/** испытание против заклинания: у Устойчивости к магии преимущество */
 	magic?: boolean;
 	/** помеха к испытанию и его повторам: Непреодолимое заклинание */
@@ -135,6 +140,19 @@ export function recordSave(
 		});
 	}
 	encounter.saveResults = list.slice(-SAVE_RESULTS_KEPT);
+}
+
+/** урон отложенного или сразу применённого испытания в уже записанный итог пачки */
+export function recordSaveDamage(encounter: Encounter, save: SaveContext, applied: AppliedDamage) {
+	if (!save.batchId || !save.targetKey) return;
+	const types = [...new Set(applied.parts.map((part) => part.type).filter(Boolean))];
+	let found = false;
+	const list = (encounter.saveResults || []).map((row) => {
+		if (row.batchId !== save.batchId || row.targetKey !== save.targetKey) return row;
+		found = true;
+		return {...row, damage: applied.total, damageType: types.length === 1 ? types[0] : undefined};
+	});
+	if (found) encounter.saveResults = list;
 }
 
 export async function log(encounter: Encounter, text: string) {
@@ -265,50 +283,82 @@ export function reduceParts(parts: DamagePart[], by: number): DamagePart[] {
 export const scaleParts = (parts: DamagePart[], share: number): DamagePart[] =>
 	share === 1 ? parts : parts.map((part) => ({...part, amount: Math.floor(part.amount * share)}));
 
-/** реакции персонажа на урон от атаки: подходят ли по виду урона */
-const damageReactions = (snapshot: CombatSnapshot | null, parts: DamagePart[]): ReactionOption[] =>
+/**
+ * реакции персонажа на урон: attackDamage — только от атаки, anyDamage — от любого;
+ * подходят ли по виду урона
+ */
+const damageReactions = (snapshot: CombatSnapshot | null, parts: DamagePart[], fromAttack: boolean): ReactionOption[] =>
 	(snapshot?.reactions || []).filter(
 		(option) =>
-			option.on === 'attackDamage' &&
+			(option.on === 'anyDamage' || (fromAttack && option.on === 'attackDamage')) &&
 			(!option.damageTypes?.length || parts.some((part) => part.type && option.damageTypes!.includes(part.type))),
 	);
 
-/** урон цели: персонажу с подходящим ответным действием сначала уходит вопрос, остальным — сразу */
+/** чем закончилась отправка урона: ждёт ответа или уже применён */
+export type DamageDelivery = {
+	/** создан вопрос о реакциях, урон и контекст применятся после него */
+	pending: boolean;
+	/** урон применён сразу: итог после защит */
+	applied?: AppliedDamage;
+};
+
+type DamageDeliveryHooks = {
+	/** контекст вопроса: чему нужно ждать ответа вместе с уроном */
+	contextForQuestion?: (context: DamageContext) => DamageContext;
+	/** что выполнить перед немедленным уроном, если вопроса не будет */
+	beforeImmediate?: () => Promise<void>;
+};
+
+/**
+ * урон цели: с подходящими ответными действиями сначала уходит вопрос, без них сразу;
+ * спутнику внутри бланка — всегда сразу
+ */
 export async function deliverDamage(
 	encounter: Encounter,
 	campaign: Campaign,
 	target: EncounterCombatant,
 	parts: DamagePart[],
 	context: DamageContext,
-) {
-	if (context.fromAttack) {
+	hooks: DamageDeliveryHooks = {},
+	note = '',
+): Promise<DamageDelivery> {
+	if (!target.sheetCompanionKey && parts.some((part) => part.amount > 0)) {
 		const options =
 			target.kind === 'monster'
-				? damageReactionsOf(await monsterReactions(target), parts)
+				? damageReactionsOf(await monsterReactions(target), parts, context.fromAttack)
 				: target.kind === 'character'
-					? damageReactions(await snapshotOf(target), parts)
+					? damageReactions(await snapshotOf(target), parts, context.fromAttack)
 					: [];
 		/** сначала сама цель (Невероятное уклонение), потом союзники рядом (Перехват, Верный телохранитель) */
 		const responders = [
 			...(options.length ? [{key: target.key, options}] : []),
-			...(await respondersFor(encounter, 'damage', target, snapshotOf)),
+			...(await respondersFor(encounter, 'damage', target, snapshotOf, context.fromAttack)),
 		];
-		const request = await askReactions(encounter, campaign, responders as Responder[], {
-			stage: 'damage',
-			title: context.title,
-			attackerName: context.sourceName,
-			total: parts.reduce((sum, part) => sum + part.amount, 0),
-			parts,
-			context,
-			protectedKey: target.key,
-			protectedName: combatantTitle(target),
-		});
-		if (request) {
-			await log(encounter, `${context.sourceName} → ${combatantTitle(target)}: ${context.title} — ждём ответов`);
-			return;
+		if (responders.length) {
+			const questionContext = hooks.contextForQuestion?.(context) || context;
+			const request = await askReactions(encounter, campaign, responders as Responder[], {
+				stage: 'damage',
+				title: context.title,
+				attackerName: context.sourceName,
+				total: parts.reduce((sum, part) => sum + part.amount, 0),
+				parts,
+				context: questionContext,
+				notes: note,
+				protectedKey: target.key,
+				protectedName: combatantTitle(target),
+			});
+			if (request) {
+				await log(
+					encounter,
+					`${context.sourceName} → ${combatantTitle(target)}: ${context.title}${note} — ждём ответов`,
+				);
+				return {pending: true};
+			}
 		}
 	}
-	await applyDamageNow(encounter, campaign, target, parts, context);
+	await hooks.beforeImmediate?.();
+	const applied = await applyDamageNow(encounter, campaign, target, parts, context, note);
+	return {pending: false, applied};
 }
 
 /** снижение урона от особенностей: Мастер тяжёлых доспехов, Кольцо теплоты — до устойчивостей */
@@ -492,6 +542,7 @@ async function applyDamageCore(
 	}
 	if (target.kind === 'companion') {
 		await changeCompanionHp(campaign, target, -applied.total);
+		await dropCompanionAtZero(encounter, campaign, target);
 		return applied;
 	}
 	if (target.kind === 'monster') {
@@ -749,9 +800,17 @@ async function changeSheetCompanionHp(
 	}
 }
 
+/** спутник компании на 0 ПЗ выбывает, как чудовище, если мастер не включил ему испытания против смерти */
+export async function dropCompanionAtZero(encounter: Encounter, campaign: Campaign, target: EncounterCombatant) {
+	if (target.kind !== 'companion' || target.hp !== 0 || target.deathSaves || target.defeated) return;
+	target.defeated = true;
+	removeFromOrder(encounter, target.key, campaign.surpriseRule === 'skipTurn');
+	await log(encounter, `${combatantTitle(target)} выбывает`);
+}
+
 /**
  * ПЗ спутника: урон сначала снимает Временные ПЗ, лечение их не трогает; пишется и в сцену, и в спутника,
- * чтобы игрок видел их в бланке. На 0 ПЗ спутник не выбывает — дальше решают игрок и мастер
+ * чтобы игрок видел их в бланке
  */
 export async function changeCompanionHp(campaign: Campaign, target: EncounterCombatant, delta: number) {
 	const companion = target.companionId ? await CampaignCompanion.findOne({where: {id: target.companionId}}) : null;
@@ -939,10 +998,12 @@ export async function finishSave(
 		(target.kind === 'character'
 			? !!(await snapshotOf(target))?.evasion
 			: !!(await monsterPassive(target, 'evasion')));
-	const share = saveDamageShare(success, save.halfOnSuccess, evasion);
+	const share = saveDamageShare(success, save.halfOnSuccess, evasion, save.fullOnSuccess);
 	const parts = scaleParts(save.parts, share);
 	const note = `: ${saveTitle(save)} — ${rolled}, ${success ? 'успех' : 'провал'}${evasion ? ', Изворотливость' : ''}`;
-	const context = success ? {...save, conditions: undefined, effects: undefined} : {...save, effects: undefined};
+	const context: SaveContext = success
+		? {...save, targetKey: target.key, conditions: undefined, effects: undefined}
+		: {...save, targetKey: target.key, effects: undefined};
 	if (save.timerId) {
 		const secondFail = success
 			? undefined
@@ -966,22 +1027,31 @@ export async function finishSave(
 		}
 		return;
 	}
-	if (!success && save.effects?.length) await applyContextEffects(encounter, campaign, target, save);
 	const status = success ? 'success' : 'fail';
 	if (parts.every((part) => part.amount === 0)) {
+		if (!success && save.effects?.length) await applyContextEffects(encounter, campaign, target, save);
 		recordSave(encounter, save, target, {status, rolled, damage: 0});
 		await log(encounter, `${save.sourceName} → ${combatantTitle(target)}: ${save.title}${note} — урона нет`);
 		if (context.conditions?.length) await applyConditions(encounter, campaign, target, context);
 		return;
 	}
-	const applied = await applyDamageNow(encounter, campaign, target, parts, context, note);
-	const types = [...new Set(applied.parts.map((part) => part.type).filter(Boolean))];
-	recordSave(encounter, save, target, {
-		status,
-		rolled,
-		damage: applied.total,
-		damageType: types.length === 1 ? types[0] : undefined,
-	});
+	recordSave(encounter, save, target, {status, rolled});
+	const delivery = await deliverDamage(
+		encounter,
+		campaign,
+		target,
+		parts,
+		context,
+		{
+			contextForQuestion: (current) =>
+				!success && save.effects?.length ? {...current, effects: save.effects} : current,
+			beforeImmediate: async () => {
+				if (!success && save.effects?.length) await applyContextEffects(encounter, campaign, target, save);
+			},
+		},
+		note,
+	);
+	if (!delivery.pending && delivery.applied) recordSaveDamage(encounter, context, delivery.applied);
 }
 
 /** невосприимчивость к состояниям на время: Умиротворение, Аура верности; магический сон — Наследие фей, Транс */
@@ -1497,7 +1567,7 @@ export async function runZone(encounter: Encounter, campaign: Campaign, zone: En
 			magic: !zone.notMagic,
 		});
 	} else if (parts.length) {
-		await applyDamageNow(encounter, campaign, target, parts, context);
+		await deliverDamage(encounter, campaign, target, parts, context);
 	} else {
 		await applyDirect(encounter, campaign, target, context);
 	}

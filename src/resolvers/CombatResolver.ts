@@ -2,13 +2,7 @@ import {rollD20} from '../lib/encounter-engine';
 import {cleanResponders, Responder, ResponderOption, respondersFor} from '../lib/combat-reactions';
 import {assertSameTurn, checkRequestId, receiptAnswer, saveWithReceipt} from '../lib/combat-receipts';
 import {rollZoneDamage} from '../lib/combat-zones';
-import {
-	damageReactionsOf,
-	hitReactions,
-	MonsterReactionOption,
-	monsterReactions,
-	spendMonsterReaction,
-} from '../lib/monster-reactions';
+import {hitReactions, MonsterReactionOption, monsterReactions, spendMonsterReaction} from '../lib/monster-reactions';
 import type {DamagePart} from '../lib/combat-damage';
 import {randomUUID} from 'crypto';
 import {cleanSheetCompanions, syncSheetCompanions} from '../lib/sheet-companions';
@@ -50,6 +44,7 @@ import {
 	MASTER_NAME,
 	SERVER_MARKS,
 	reduceParts,
+	recordSaveDamage,
 	resolveSave,
 	runZone,
 	SaveContext,
@@ -62,6 +57,7 @@ import {
 import {syncAuraEffects, syncPassiveZones} from '../lib/combat-passive-zones';
 import {
 	ABILITY_GENITIVE,
+	AbilityName,
 	autoFailsSave,
 	hasSaveDisadvantage,
 	isAbility,
@@ -158,7 +154,12 @@ export class CombatResolver {
 		const reactions = (Array.isArray(snapshot?.reactions) ? snapshot.reactions : []).slice(0, 10).map((option) => ({
 			key: String(option.key).slice(0, 255),
 			title: String(option.title).slice(0, 255),
-			on: option.on === 'hit' ? ('hit' as const) : ('attackDamage' as const),
+			on:
+				option.on === 'hit'
+					? ('hit' as const)
+					: option.on === 'anyDamage'
+						? ('anyDamage' as const)
+						: ('attackDamage' as const),
 			acBonus: option.acBonus != null ? number(option.acBonus) : undefined,
 			halveDamage: option.halveDamage || undefined,
 			reduceDamage: option.reduceDamage ? String(option.reduceDamage).slice(0, 64) : undefined,
@@ -598,8 +599,8 @@ export class CombatResolver {
 	}
 
 	/**
-	 * освободиться действием: проверка против СЛ таймера — Сеть, Паутина; игрок присылает итог броска, существу мастера
-	 * бросает сервер с модификатором характеристики. Успех снимает состояния таймера
+	 * освободиться действием: проверка против СЛ таймера — Сеть, Паутина, Захват; игрок присылает итог броска, существу
+	 * мастера бросает сервер с модификатором характеристики. Успех снимает состояния таймера
 	 */
 	@Authorized()
 	@Mutation(() => Boolean)
@@ -612,6 +613,8 @@ export class CombatResolver {
 		/** траты хода и способностей чудовища тем же запросом */
 		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
 		@Ctx() {user}: Context,
+		/** из Захвата — Сила (Атлетика) или Ловкость (Акробатика) на выбор */
+		@Arg('ability', () => String, {nullable: true}) chosenAbility?: string | null,
 	) {
 		return serialized(encounterId, async () => {
 			const found = await Encounter.findOne({
@@ -630,19 +633,33 @@ export class CombatResolver {
 				applyEconomy(encounter, target, addedSpend(target.economy || freshEconomy(), economy), isMaster);
 			if (!timer?.escape || !isAbility(timer.escape.ability))
 				throw new GraphQLError('Отсюда не освободиться проверкой');
+			const isGrapple = !!timer.conditions?.some((condition) => condition.toLowerCase() === 'grappled');
+			const grappleAbilities: AbilityName[] = ['Strength', 'Dexterity'];
+			const escapeAbility: AbilityName = timer.escape.ability;
+			let ability =
+				isGrapple && chosenAbility && grappleAbilities.some((candidate) => candidate === chosenAbility)
+					? (chosenAbility as AbilityName)
+					: escapeAbility;
 			let result = total;
 			let rolled = '';
 			if (result == null) {
 				if (target.kind !== 'monster' || !target.monsterId) throw new GraphQLError('Нужен итог проверки');
 				const monster = await Monster.findOne({where: {id: target.monsterId}});
+				if (isGrapple && monster && !chosenAbility) {
+					ability = grappleAbilities.reduce((best, candidate) =>
+						monsterAbilityModifier(monster, candidate) > monsterAbilityModifier(monster, best)
+							? candidate
+							: best,
+					);
+				}
 				const natural = rollD20();
-				result = natural + (monster ? monsterAbilityModifier(monster, timer.escape.ability) : 0);
+				result = natural + (monster ? monsterAbilityModifier(monster, ability) : 0);
 				rolled = ` (на кости ${natural})`;
 			}
 			const success = result >= timer.escape.dc;
 			await log(
 				encounter,
-				`${combatantTitle(target)}: освободиться от «${timer.title}» — проверка ${ABILITY_GENITIVE[timer.escape.ability]}, СЛ ${
+				`${combatantTitle(target)}: освободиться от «${timer.title}» — проверка ${ABILITY_GENITIVE[ability]}, СЛ ${
 					timer.escape.dc
 				}: ${result}${rolled}, ${success ? 'успех' : 'провал'}`,
 			);
@@ -761,6 +778,7 @@ export class CombatResolver {
 		@Arg('protectedKeys', () => [String], {nullable: true}) protectedKeys: string[] | null,
 		@Arg('disadvantageKeys', () => [String], {nullable: true}) disadvantageKeys: string[] | null,
 		@Arg('spends', () => [CombatSpendInput], {nullable: true}) spends: CombatSpendInput[] | null,
+		@Arg('fullOnSuccess', () => Boolean, {nullable: true}) fullOnSuccess: boolean | null,
 		@Ctx() {user}: Context,
 	) {
 		if (!isAbility(ability)) throw new GraphQLError('Неизвестная характеристика');
@@ -784,6 +802,7 @@ export class CombatResolver {
 				dc: Math.max(1, Math.min(40, Math.round(dc))),
 				parts: cleanParts(parts),
 				halfOnSuccess,
+				fullOnSuccess: !!fullOnSuccess || undefined,
 				conditions: conditions?.slice(0, 10),
 				conditionTimers: conditionTimers?.slice(0, 10),
 				effects: cleanEffects(effects),
@@ -1138,7 +1157,7 @@ export class CombatResolver {
 			if (total > 0 && hasNext) {
 				return {choices, next: await passOn({parts, total, protectedKey: victimKey, notes: allNotes})};
 			}
-			await applyDamageNow(
+			const applied = await applyDamageNow(
 				encounter,
 				campaign,
 				findCombatant(encounter, victimKey),
@@ -1146,6 +1165,13 @@ export class CombatResolver {
 				payload.context,
 				allNotes,
 			);
+			if (payload.context?.ability) {
+				const saveDamage =
+					payload.context.targetKey && victimKey !== payload.context.targetKey
+						? {parts: [], total: 0}
+						: applied;
+				recordSaveDamage(encounter, payload.context as SaveContext, saveDamage);
+			}
 			return {choices};
 		}
 

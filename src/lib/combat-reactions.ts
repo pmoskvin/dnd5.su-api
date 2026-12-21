@@ -1,7 +1,14 @@
 import type {Encounter, EncounterCombatant} from '../entity/campaign/Encounter';
 import type {CombatSnapshot} from '../entity/character/CharacterSheet';
 import {isIncapacitatedCombatant, sameTeam} from './encounter-engine';
-import {isReady, MonsterReactionOption, monsterSpellDc, reactionTraits, TraitRow} from './monster-reactions';
+import {
+	damageReactionCause,
+	isReady,
+	MonsterReactionOption,
+	monsterSpellDc,
+	reactionTraits,
+	TraitRow,
+} from './monster-reactions';
 
 /**
  * стадии, на которых бой ждёт ответов: бросок атаки до итога, урон до нанесения, проваленное испытание, сотворение
@@ -20,6 +27,8 @@ export type ResponderOption = {
 	negateDamage?: boolean;
 	/** урон меньше на бросок или число: Перехват */
 	reduceDamage?: string;
+	/** повод ответа на урон: только урон атаки или любой урон */
+	damageOn?: 'attackDamage' | 'anyDamage';
 	/** принимает удар на себя: Верный телохранитель */
 	redirect?: boolean;
 	/** к итогу испытания: Полезное предчувствие (+1d4), Всплеск изобретательности (+2) */
@@ -120,12 +129,24 @@ function monsterOptions(stage: ReactStage, trait: TraitRow, isSelf: boolean): Re
 	const variants: {key: string; title: string; props: any}[] = Array.isArray(trait.props?.options)
 		? trait.props.options
 		: [];
+	const withCause = (option: ResponderOption, reaction: RawReaction): ResponderOption =>
+		stage === 'damage' ? {...option, damageOn: damageReactionCause(reaction.on)} : option;
 	return [
-		...(own && fits(stage, own, isSelf) ? [{...optionOf(trait.id, trait.title, own), ...limits}] : []),
+		...(own && fits(stage, own, isSelf)
+			? [{...withCause(optionOf(trait.id, trait.title, own), own), ...limits}]
+			: []),
 		...variants.flatMap((variant) => {
 			const reaction: RawReaction | undefined = variant.props?.reaction;
 			return reaction && fits(stage, reaction, isSelf)
-				? [{...optionOf(`${trait.id}:${variant.key}`, `${trait.title}: ${variant.title}`, reaction), ...limits}]
+				? [
+						{
+							...withCause(
+								optionOf(`${trait.id}:${variant.key}`, `${trait.title}: ${variant.title}`, reaction),
+								reaction,
+							),
+							...limits,
+						},
+					]
 				: [];
 		}),
 	];
@@ -139,13 +160,15 @@ const canReact = (combatant: EncounterCombatant) =>
 
 /**
  * кто может ответить на событие и чем: для атаки и урона — союзники цели рядом (расстояние решают сами), для испытания —
- * сама цель и союзники, для заклинания — противники заклинателя. Сначала цель, потом остальные по порядку Инициативы
+ * сама цель и союзники, для заклинания — противники заклинателя. Сначала цель, потом остальные по порядку Инициативы.
+ * damageFromAttack=false отбрасывает ответы, которые работают только против урона атаки
  */
 export async function respondersFor(
 	encounter: Encounter,
 	stage: ReactStage,
 	subject: EncounterCombatant,
 	snapshotOf: (combatant: EncounterCombatant) => Promise<CombatSnapshot | null | undefined>,
+	damageFromAttack?: boolean,
 ): Promise<Responder[]> {
 	const ordered = [
 		subject,
@@ -174,6 +197,9 @@ export async function respondersFor(
 			options = ((snapshot?.responders || []) as SheetResponderOption[]).filter(
 				(option) => option.stage === stage && (isSelf ? !option.ally : stage === 'spellCast' || !!option.ally),
 			);
+		}
+		if (stage === 'damage' && damageFromAttack === false) {
+			options = options.filter((option) => option.damageOn === 'anyDamage');
 		}
 		if (options.length) responders.push({key: candidate.key, options});
 	}
@@ -215,6 +241,7 @@ export function cleanResponders(raw: unknown): SheetResponderOption[] | undefine
 			acBonus: integer(item.acBonus),
 			halveDamage: !!item.halveDamage || undefined,
 			reduceDamage: text(item.reduceDamage, 32),
+			damageOn: item.damageOn === 'anyDamage' ? ('anyDamage' as const) : undefined,
 			redirect: !!item.redirect || undefined,
 			addRoll: text(item.addRoll, 32),
 			counterspell: !!item.counterspell || undefined,

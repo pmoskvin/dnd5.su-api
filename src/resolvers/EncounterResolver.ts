@@ -369,7 +369,10 @@ export class EncounterResolver {
 			}
 			if (patch.initiative != null) this.setInitiativeValue(encounter, combatant, patch.initiative);
 			const skipRule = campaign.surpriseRule === 'skipTurn';
-			const dropsOut = combatant.kind === 'monster' && combatant.hp === 0 && !combatant.deathSaves;
+			const dropsOut =
+				(combatant.kind === 'monster' || combatant.kind === 'companion') &&
+				combatant.hp === 0 &&
+				!combatant.deathSaves;
 			if ((patch.defeated || (patch.hp != null && dropsOut)) && !combatant.defeated) {
 				combatant.defeated = true;
 				removeFromOrder(encounter, key, skipRule);

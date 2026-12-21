@@ -76,6 +76,17 @@ export async function monsterSpellDc(monsterId: string): Promise<number | undefi
 
 const onList = (reaction: RawReaction) => (Array.isArray(reaction.on) ? reaction.on : [reaction.on || '']);
 
+/** повод реакции на урон: атака в поводах делает его только атакой, один damaged — любым уроном */
+export function damageReactionCause(on: string | string[] | undefined): 'attackDamage' | 'anyDamage' {
+	const list = Array.isArray(on) ? on : [on || ''];
+	return list.includes('damaged') &&
+		!list.includes('hit') &&
+		!list.includes('attacked') &&
+		!list.includes('allyAttacked')
+		? 'anyDamage'
+		: 'attackDamage';
+}
+
 /** во что превращается разметка реакции: стадия попадания, стадия урона или ничего (решает мастер сам) */
 function optionOf(key: string, title: string, trait: TraitRow, props: any): MonsterReactionOption | undefined {
 	const reaction: RawReaction | undefined = props?.reaction;
@@ -107,7 +118,7 @@ function optionOf(key: string, title: string, trait: TraitRow, props: any): Mons
 		return {
 			key,
 			title,
-			on: 'attackDamage',
+			on: byAttack ? 'attackDamage' : 'anyDamage',
 			halveDamage: reaction.halveDamage || undefined,
 			negateDamage: reaction.negateDamage || undefined,
 			reduceDamage: reaction.reduceDamage,
@@ -160,11 +171,11 @@ export const hitReactions = (
 			(option.forceMiss || (attack.natural !== 20 && attack.total < attack.ac + (option.acBonus || 0))),
 	);
 
-/** реакции на урон от атаки: подходят ли по виду урона */
-export const damageReactionsOf = (options: MonsterReactionOption[], parts: DamagePart[]) =>
+/** реакции на урон: attackDamage — только от атаки, anyDamage — от любого; подходят ли по виду урона */
+export const damageReactionsOf = (options: MonsterReactionOption[], parts: DamagePart[], fromAttack: boolean) =>
 	options.filter(
 		(option) =>
-			option.on === 'attackDamage' &&
+			(option.on === 'anyDamage' || (fromAttack && option.on === 'attackDamage')) &&
 			(!option.damageTypes?.length || parts.some((part) => part.type && option.damageTypes!.includes(part.type))),
 	);
 

@@ -101,10 +101,17 @@ export function rollSave(bonus: number, disadvantage: boolean, advantage = false
 }
 
 /**
- * какая доля урона проходит: half — при успехе половина (Огненный шар), иначе при успехе ничего;
- * Изворотливость в испытании Ловкости на половину урона: при провале половина, при успехе ничего
+ * какая доля урона проходит: half — при успехе половина (Огненный шар), иначе при успехе ничего; full — урон при любом
+ * исходе, испытание только от состояний (Раскалённый металл); Изворотливость в испытании Ловкости на половину урона: при
+ * провале половина, при успехе ничего
  */
-export function saveDamageShare(success: boolean, halfOnSuccess: boolean, evasion: boolean): number {
+export function saveDamageShare(
+	success: boolean,
+	halfOnSuccess: boolean,
+	evasion: boolean,
+	fullOnSuccess?: boolean,
+): number {
+	if (fullOnSuccess) return 1;
 	if (evasion && halfOnSuccess) return success ? 0 : 0.5;
 	if (success) return halfOnSuccess ? 0.5 : 0;
 	return 1;

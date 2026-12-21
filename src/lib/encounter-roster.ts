@@ -95,7 +95,7 @@ async function syncCompanions(encounter: Encounter, sheetIds: Set<string>, skipR
 			bloodied: false,
 			conditions: companion.conditions || [],
 			saveBonuses: monster ? monsterSaveBonuses(monster) : undefined,
-			deathSaves: true,
+			deathSaves: false,
 			turnEnded: false,
 			defeated: false,
 		};

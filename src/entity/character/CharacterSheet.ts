@@ -42,8 +42,8 @@ export type CombatSnapshot = {
 export type ReactionOption = {
 	key: string;
 	title: string;
-	/** hit — по нему попала атака; attackDamage — урон от атаки, до урона */
-	on: 'hit' | 'attackDamage';
+	/** hit — по нему попала атака; attackDamage — урон от атаки, anyDamage — любой урон, до урона */
+	on: 'hit' | 'attackDamage' | 'anyDamage';
 	acBonus?: number;
 	halveDamage?: boolean;
 	/** урон меньше на бросок: игрок бросает его, когда отвечает */
