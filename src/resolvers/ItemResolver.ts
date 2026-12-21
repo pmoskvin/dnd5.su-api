@@ -82,7 +82,11 @@ export class ItemResolver {
 		}
 
 		if (filters?.reqAttune) {
-			query.andWhere('item.reqAttune IS NOT NULL');
+			query.andWhere('item.reqAttune = 1');
+		}
+
+		if (filters?.noAttune) {
+			query.andWhere('(item.reqAttune IS NULL OR item.reqAttune = 0)');
 		}
 
 		if (filters?.curse) {

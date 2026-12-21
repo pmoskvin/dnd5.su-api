@@ -27,6 +27,9 @@ export class ItemFilterInput {
 	@Field({nullable: true})
 	reqAttune?: boolean;
 
+	@Field({nullable: true, description: 'Не требует настроенности'})
+	noAttune?: boolean;
+
 	@Field({nullable: true})
 	curse?: boolean;
 
