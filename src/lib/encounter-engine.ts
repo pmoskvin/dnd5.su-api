@@ -1,7 +1,7 @@
 import {GraphQLError} from 'graphql';
 import {randomInt} from 'crypto';
 import {freshEconomy} from '../entity/campaign/Encounter';
-import {fireZones} from './combat-zones';
+import {fireZones, resetZoneHits} from './combat-zones';
 import type {Encounter, EncounterCombatant, EncounterSnapshot, EncounterTimer} from '../entity/campaign/Encounter';
 
 const HISTORY_LIMIT = 20;
@@ -126,6 +126,7 @@ function snapshot(encounter: Encounter): EncounterSnapshot {
 }
 
 function beginUnit(encounter: Encounter, index: number, skipRule: boolean, guard = 0) {
+	resetZoneHits(encounter);
 	if (!encounter.order.length) {
 		encounter.active = [];
 		return;
@@ -167,6 +168,7 @@ function finishUnit(encounter: Encounter, skipRule: boolean, guard = 0) {
 		fireZones(encounter, key, 'End');
 		(encounter.turnFired ||= []).push({key, edge: 'End'});
 	}
+	resetZoneHits(encounter);
 	const side: 'players' | 'master' = keys.some((key) => combatants.get(key) && isPlayerSide(combatants.get(key)!))
 		? 'players'
 		: 'master';
@@ -330,6 +332,7 @@ export function rollback(encounter: Encounter) {
 	const previous = history[history.length - 1];
 	Object.assign(encounter, JSON.parse(JSON.stringify(previous)));
 	encounter.history = history;
+	resetZoneHits(encounter);
 	return true;
 }
 

@@ -16,6 +16,10 @@ export type EncounterZone = {
 	sheetKey?: string;
 	triggers: ZoneTrigger[];
 	insideKeys: string[];
+	/** срабатывает на существе один раз за ход: any — при любом поводе, enter — ограничен только повторный вход */
+	oncePerTurn?: 'any' | 'enter';
+	/** на ком зона с oncePerTurn уже сработала в этом ходу; сбрасывается на границе хода */
+	hitKeys?: string[];
 	/** заклинатель внутри своей зоны не страдает: Духовные стражи */
 	excludeSelf?: boolean;
 	save?: {ability: AbilityName; dc: number; halfOnSuccess: boolean};
@@ -60,6 +64,7 @@ export function cleanZone(raw: any, sourceKey?: string): EncounterZone {
 		),
 		insideKeys: strings(raw?.insideKeys, 255) || [],
 		excludeSelf: raw?.excludeSelf ? true : undefined,
+		oncePerTurn: raw?.oncePerTurn === 'any' || raw?.oncePerTurn === 'enter' ? raw.oncePerTurn : undefined,
 		save: save
 			? {
 					ability: save.ability,
@@ -111,11 +116,24 @@ export function removeZones(encounter: Encounter, match: (zone: EncounterZone) =
 	encounter.zones = kept.length ? kept : null;
 }
 
+/** сработает ли зона на существе сейчас: у зоны «один раз за ход» повод засчитывается, второй в том же ходу — нет */
+export function claimZoneHit(zone: EncounterZone, key: string, trigger: ZoneTrigger): boolean {
+	if (!zone.oncePerTurn || (zone.oncePerTurn === 'enter' && trigger !== 'enter')) return true;
+	if (zone.hitKeys?.includes(key)) return false;
+	zone.hitKeys = [...(zone.hitKeys || []), key];
+	return true;
+}
+
+/** ход сменился: зоны «один раз за ход» снова срабатывают на всех */
+export function resetZoneHits(encounter: Encounter) {
+	for (const zone of encounter.zones || []) zone.hitKeys = undefined;
+}
+
 /** граница хода участника: зоны с ним внутри и таким поводом срабатывают после изменения сцены */
 export function fireZones(encounter: Encounter, key: string, edge: 'Start' | 'End') {
 	const trigger: ZoneTrigger = edge === 'Start' ? 'turnStart' : 'turnEnd';
 	for (const zone of encounter.zones || []) {
-		if (zone.triggers.includes(trigger) && zone.insideKeys.includes(key)) {
+		if (zone.triggers.includes(trigger) && zone.insideKeys.includes(key) && claimZoneHit(zone, key, trigger)) {
 			(encounter.zoneFired ||= []).push({zoneId: zone.id, targetKey: key});
 		}
 	}

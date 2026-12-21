@@ -13,7 +13,7 @@ import type {DamagePart} from '../lib/combat-damage';
 import {randomUUID} from 'crypto';
 import {cleanSheetCompanions, syncSheetCompanions} from '../lib/sheet-companions';
 import {acWithEffects, cleanEffects} from '../lib/combat-effects';
-import {addZone, cleanZone, removeZones} from '../lib/combat-zones';
+import {addZone, claimZoneHit, cleanZone, removeZones} from '../lib/combat-zones';
 import {GraphQLError} from 'graphql';
 import {Arg, Authorized, Ctx, Field, InputType, Int, Mutation, ObjectType, Query, Resolver} from 'type-graphql';
 import {Service} from 'typedi';
@@ -520,7 +520,9 @@ export class CombatResolver {
 			addZone(encounter, zone);
 			await log(encounter, `${zone.title}: зона${zone.notes?.length ? ` — ${zone.notes.join(', ')}` : ''}`);
 			if (zone.triggers.includes('created')) {
-				for (const key of zone.insideKeys) await runZone(encounter, campaign, zone, key);
+				for (const key of zone.insideKeys) {
+					if (claimZoneHit(zone, key, 'created')) await runZone(encounter, campaign, zone, key);
+				}
 			}
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
@@ -558,7 +560,9 @@ export class CombatResolver {
 			const entered = valid.filter((key) => !zone.insideKeys.includes(key));
 			zone.insideKeys = valid;
 			if (zone.triggers.includes('enter')) {
-				for (const key of entered) await runZone(encounter, campaign, zone, key);
+				for (const key of entered) {
+					if (claimZoneHit(zone, key, 'enter')) await runZone(encounter, campaign, zone, key);
+				}
 			}
 			await settleTimers(encounter, campaign);
 			encounter.version += 1;
